@@ -234,6 +234,17 @@ RSpec.describe Preflight do
     end
   end
 
+  describe ".answering?" do
+    it "is true while something listens on the port, false once it stops" do
+      server = TCPServer.new("127.0.0.1", 0)
+      port = server.addr[1]
+      expect(described_class.answering?(port)).to be(true)
+
+      server.close
+      expect(described_class.answering?(port)).to be(false)
+    end
+  end
+
   describe "#report" do
     let(:ruby_version) { "3.3.6" }
     let(:busy_ports) { [ 6379 ] }

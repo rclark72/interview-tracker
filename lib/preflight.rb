@@ -37,11 +37,14 @@ class Preflight
     other: "Install a C compiler (cc) and make with your package manager."
   }.freeze
 
+  # Both loopback addresses: a server bound to localhost may listen on either.
   def self.answering?(port)
-    Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
-    true
-  rescue SystemCallError, SocketError
-    false
+    %w[127.0.0.1 ::1].any? do |host|
+      Socket.tcp(host, port, connect_timeout: 1).close
+      true
+    rescue SystemCallError, SocketError
+      false
+    end
   end
 
   # check_web_port is false when bin/setup won't start the server. Redis's
