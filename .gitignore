@@ -8,6 +8,9 @@ labels.csv
 # The made-up sample set for the bin/rails replay specs.
 !/spec/fixtures/files/replay/labels.csv
 !/spec/fixtures/files/replay/gmail/*.eml
+# The committed synthetic Emails that every full replay scores separately.
+!/replay/synthetic/labels.csv
+!/replay/synthetic/*.eml
 
 # Rails
 /.bundle
