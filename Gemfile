@@ -49,6 +49,10 @@ end
 group :test do
   # Blocks real network access in specs
   gem "webmock"
+
+  # System specs drive the UI in headless Chrome over CDP; no chromedriver needed
+  gem "capybara"
+  gem "cuprite"
 end
 
 group :development do

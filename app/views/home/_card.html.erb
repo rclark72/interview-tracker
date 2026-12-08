@@ -1,0 +1,24 @@
+<article class="card" data-board-target="card" data-action="pointerdown->board#grab"
+         data-url="<%= opportunity_stage_path(opportunity) %>" data-name="<%= org_name(opportunity) || opportunity.role_title %>"
+         data-stage="<%= opportunity.stage %>" id="<%= dom_id(opportunity) %>">
+  <div class="row nowrap">
+    <%= org_monogram(opportunity) %>
+    <div>
+      <% if opportunity.company %>
+        <div class="co"><%= opportunity.company.name %></div>
+        <% if opportunity.agency %><div class="ag">via <%= opportunity.agency.name %></div><% end %>
+      <% elsif opportunity.agency %>
+        <div class="co"><%= opportunity.agency.name %></div>
+        <div class="ag">Agency · Company not known yet</div>
+      <% else %>
+        <div class="co mute">Company not known yet</div>
+      <% end %>
+    </div>
+  </div>
+  <% if opportunity.role_title.present? %><div class="role"><%= opportunity.role_title %></div><% end %>
+  <% if !opportunity.open? %>
+    <div class="nl"><span class="st st-<%= opportunity.stage %>"><%= stage_label(opportunity.stage) %></span></div>
+  <% elsif interview %>
+    <div class="nl int"><%= interview_kind(interview) %> · <%= interview_when(interview) %></div>
+  <% end %>
+</article>

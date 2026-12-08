@@ -25,7 +25,9 @@ entered again.
 bundle exec rspec
 ```
 
-Specs need no network (WebMock blocks it) and no Redis (Sidekiq runs in fake mode), and use
-fixed test-only encryption keys.
+Specs need no network (WebMock blocks everything but the test server on localhost) and no Redis
+(Sidekiq runs in fake mode), and use fixed test-only encryption keys. System specs (`spec/system`)
+drive headless Chrome through Cuprite, so they need Chrome installed but no chromedriver; set
+`BROWSER_PATH` to use another Chrome or Chromium.
 
 `tools/sample_fetcher` is a separate tool with its own Gemfile; see its README.

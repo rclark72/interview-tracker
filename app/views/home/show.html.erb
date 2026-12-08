@@ -1,0 +1,54 @@
+<% content_for :title, "Interview Tracker" %>
+
+<header class="top">
+  <h1 class="grow">Interview Tracker</h1>
+  <%# The Review list drawer and polling arrive in later slices. %>
+  <button type="button" disabled title="The Review list arrives in a later build">Review list <b>0</b></button>
+  <button type="button" disabled title="Sync arrives with Inbox polling">Sync now</button>
+</header>
+
+<section class="week" aria-label="This week">
+  <div class="wk-d latecol" data-day="overdue">
+    <div class="wk-h">Overdue</div>
+    <% if @home.overdue.empty? %><span class="sm mute">none</span><% end %>
+  </div>
+  <% @home.days.each do |day| %>
+    <div class="wk-d <%= "today" if day.today? %>" data-day="<%= day.date.iso8601 %>">
+      <div class="wk-h"><%= l(day.date, format: "%a %-d") %><%= " · today" if day.today? %></div>
+      <% day.interviews.each do |interview| %>
+        <div class="wk-i int">
+          <b><%= org_name(interview.opportunity) || "Company not known yet" %></b><br>
+          <%= interview_time(interview) %> · <%= interview_kind(interview) %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<div data-controller="board">
+  <section class="board" aria-label="Opportunities by Stage">
+    <% @home.columns.each do |column, opportunities| %>
+      <div class="col" data-board-target="column" data-column="<%= column %>">
+        <h2><%= column_label(column) %><span class="mute"><%= opportunities.size %></span></h2>
+        <% opportunities.each do |opportunity| %>
+          <%= render "card", opportunity:, interview: @home.next_interview(opportunity) %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <%= form_with url: "", method: :patch, data: { board_target: "form" }, html: { hidden: true } do %>
+    <input type="hidden" name="stage" data-board-target="stage">
+  <% end %>
+
+  <dialog class="panel close-dialog" data-board-target="closeDialog" data-action="close->board#cancel">
+    <h2>Close <span data-board-target="closeName"></span></h2>
+    <p class="mute">Which final Stage?</p>
+    <div class="row">
+      <% Stage::FINAL.each do |stage| %>
+        <button type="button" data-action="board#close" data-stage="<%= stage %>"><%= stage_label(stage) %></button>
+      <% end %>
+      <button type="button" class="link" data-action="board#cancel">Cancel</button>
+    </div>
+  </dialog>
+</div>
