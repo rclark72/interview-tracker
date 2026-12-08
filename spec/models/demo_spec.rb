@@ -49,6 +49,17 @@ RSpec.describe Demo do
       expect([ Opportunity, Company, Agency, Contact, Email, Inbox, Flag, FollowUp ].map(&:count)).to all(eq(0))
       expect(Setting.current).to have_attributes(demo_loaded: false, open_setup_step: "mail", first_run?: true)
     end
+
+    it "gives back the time zone the owner chose before the demo, which it was dated in" do
+      Setting.create!(time_zone: "Berlin").complete_setup_step!("time_zone", "done")
+      Demo.start!(time_zone: "America/Chicago")
+      Demo.reset!(time_zone: "America/Los_Angeles")
+
+      Demo.leave!
+
+      expect(Setting.current.time_zone).to eq("Berlin")
+      expect(Setting.current.setup_step_state("time_zone")).to eq("done")
+    end
   end
 
   # Both ways out keep what the owner saved for real and reset the rest of Settings.

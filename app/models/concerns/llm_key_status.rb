@@ -28,6 +28,9 @@ module LlmKeyStatus
   end
 
   class_methods do
+    # Every provider's status columns.
+    def key_status_columns = self::LLM_PROVIDERS.keys.flat_map { [ :"#{_1}_key_failure", :"#{_1}_key_can_search" ] }
+
     def llm_key_failure_headline(provider, failure)
       format(KEY_FAILURE_HEADLINES.fetch(failure.to_sym), provider: self::LLM_PROVIDERS.fetch(provider))
     end

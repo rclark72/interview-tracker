@@ -4,6 +4,7 @@
 class Setting < ApplicationRecord
   include LlmKeyStatus
   include SetupProgress
+  include DemoState
 
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
