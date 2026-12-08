@@ -23,6 +23,17 @@ Rails.application.routes.draw do
           post :skip
         end
       end
+      # Choosing a provider sets the model in use; a key typed is saved and tested at once.
+      resource :llm, only: :update do
+        post :test
+      end
+      # The First Inbox: a new password is saved and tested at once, as in Settings.
+      resources :inboxes, only: %i[create update] do
+        post :test, on: :member
+      end
+      resource :brandfetch, only: :update do
+        post :test
+      end
     end
   end
 

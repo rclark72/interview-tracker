@@ -1,1 +1,19 @@
-<%# logos %>
+<%# The Company logos step: the help, then the Brandfetch client ID and Save and test. Locals: setting. %>
+<p>Optional. Companies show their logo instead of their initials.</p>
+<%= render "setups/help", steps: SetupsHelper::BRANDFETCH_HELP %>
+<%= form_with url: setup_brandfetch_path, method: :patch, id: "setup-brandfetch-form" do |form| %>
+  <div class="field">
+    <%= form.label :client_id, "Brandfetch client ID", for: "setup_brandfetch_client_id" %>
+    <%= form.text_field :client_id, id: "setup_brandfetch_client_id", autocomplete: "off",
+          placeholder: setting.brandfetch_client_id ? "Saved. Type a new one to replace it." : "Paste the client ID" %>
+  </div>
+  <div class="row">
+    <%= form.submit "Save and test", data: { turbo_submits_with: "Testing…" } %>
+    <% if setting.brandfetch_client_id %>
+      <%= form.button "Test again", formaction: test_setup_brandfetch_path, name: "_method", value: "post",
+            data: { turbo_submits_with: "Testing…" } %>
+    <% end %>
+  </div>
+<% end %>
+<%= render "settings/key_test", result: @key_test if @key_test&.subject == "brandfetch" %>
+<p class="mute sm">Logos load straight from Brandfetch, so it sees which Companies you open.</p>

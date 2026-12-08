@@ -2,8 +2,7 @@ module Setup
   # Continue and Skip for now on the setup checklist. Continue saves the time zone on its step,
   # and on the LLM key, First Inbox and Company logos steps needs something saved first; a saved
   # key that failed its test still counts. Only the LLM key and Company logos can be skipped.
-  class StepsController < ApplicationController
-    skip_before_action :open_welcome_on_first_run
+  class StepsController < SetupsController
     before_action :set_step
 
     NOTHING_SAVED = {

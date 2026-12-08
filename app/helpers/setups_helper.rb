@@ -15,10 +15,11 @@ module SetupsHelper
 
   # Each help step is [text, link text, link]. Sources for the links: #113, and the research on
   # claude/project-thread-aqmnwy at 9be34e4, docs/research/onboarding-keys.md. The model and its
-  # two-month cost are #113's measured figures (#107).
+  # two-month cost is #113's measured figure (#107); the model is
+  # Setting.setup_model_for the provider.
   LLM_HELP = {
     "anthropic" => {
-      model: "claude-haiku-5-5", cost: "about $1.60",
+      cost: "about $1.60",
       steps: [
         [ "Sign in or create an account at", "platform.claude.com", "https://platform.claude.com/" ],
         [ "Buy credits under Settings, Billing. The API is prepaid: $5 lasts months.", "Open Billing", "https://platform.claude.com/settings/billing" ],
@@ -27,7 +28,7 @@ module SetupsHelper
       ]
     },
     "openai" => {
-      model: "gpt-6-luna", cost: "about $1.60",
+      cost: "about $1.60",
       steps: [
         [ "Sign in at", "platform.openai.com", "https://platform.openai.com/" ],
         [ "Add payment details and buy the $5 minimum. Auto-reload is on by default; turn it off if you like.", "Open Billing", "https://platform.openai.com/account/billing/overview" ],
@@ -36,7 +37,7 @@ module SetupsHelper
       ]
     },
     "gemini" => {
-      model: "gemini-3.5-flash-lite", cost: "about $3",
+      cost: "about $3",
       steps: [
         [ "Sign in to Google AI Studio and click Create API key.", "Open AI Studio keys", "https://aistudio.google.com/apikey" ],
         [ "Reading your mail works on the free tier. Company profiles search the web, which needs billing: prepay $5 on the key's project." ],

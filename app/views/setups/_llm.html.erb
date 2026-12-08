@@ -1,1 +1,33 @@
-<%# llm %>
+<%# The LLM key step: provider choices with their model and two-month cost, the help, then the
+    key and Save and test. Locals: setting. %>
+<% provider = setting.llm_provider %>
+<% name = Setting::LLM_PROVIDERS.fetch(provider) %>
+<fieldset class="setup-choice">
+  <legend>Provider</legend>
+  <% SetupsHelper::LLM_HELP.each do |choice, help| %>
+    <%= button_to setup_llm_path, method: :patch, params: { provider: choice }, form_class: "inline",
+          class: class_names("setup-opt", on: choice == provider), aria: { pressed: choice == provider } do %>
+      <b><%= Setting::LLM_PROVIDERS.fetch(choice) %></b>
+      <span class="mute sm"><%= Setting::LLM_MODELS.dig(Setting.setup_model_for(choice), :name) %>, <%= help[:cost] %> for two months</span>
+    <% end %>
+  <% end %>
+</fieldset>
+<% help = SetupsHelper::LLM_HELP.fetch(provider) %>
+<%= render "setups/help", steps: help[:steps], after: help[:after] %>
+<%= form_with url: setup_llm_path, method: :patch, id: "setup-llm-form" do |form| %>
+  <div class="field">
+    <%= form.label :key, "#{name} API key", for: "setup_llm_key" %>
+    <%= form.password_field :key, id: "setup_llm_key", autocomplete: "off",
+          placeholder: setting.llm_key_saved? ? "Saved. Type a new one to replace it." : "Paste the key" %>
+  </div>
+  <div class="row">
+    <%= form.submit "Save and test", data: { turbo_submits_with: "Testing…" } %>
+    <% if setting.llm_key_saved? %>
+      <%= form.button "Test again", formaction: test_setup_llm_path, name: "_method", value: "post",
+            data: { turbo_submits_with: "Testing…" } %>
+    <% end %>
+  </div>
+<% end %>
+<% if (result = llm_key_test_results[provider]) %>
+  <%= render "settings/llm_key_test", result: %>
+<% end %>

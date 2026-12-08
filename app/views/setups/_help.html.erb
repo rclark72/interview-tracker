@@ -1,0 +1,7 @@
+<%# "Where do I find this?", open by default above the fields: short numbered steps with deep
+    links to the provider's own pages (SetupsHelper). Locals: steps, after (optional). %>
+<details class="setup-help" open>
+  <summary>Where do I find this?</summary>
+  <%= setup_help_steps(steps) %>
+  <% if local_assigns[:after] %><p class="mute sm"><%= after %></p><% end %>
+</details>
