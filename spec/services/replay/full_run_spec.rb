@@ -12,7 +12,7 @@ RSpec.describe Replay::FullRun do
       @calls = []
     end
 
-    def provider = Setting::LLM_MODELS.dig(model, :provider)
+    def provider = Setting::LLM_MODELS.dig(model, :provider) || "anthropic"
 
     def call(instructions:, input:, schema:)
       subject = input[/^Subject: (.*)$/, 1]
@@ -67,10 +67,15 @@ RSpec.describe Replay::FullRun do
     }
   end
 
+  # Each run starts from an empty database, as the command's throwaway one is.
   def run(llm = ScriptedLlm.new(answers), **options)
     out = StringIO.new
-    status = described_class.new(Replay::Samples.new(@dir), llm:, owner_addresses: [ "owner@home.example" ],
-                                 out:, **options).run
+    status = nil
+    ApplicationRecord.transaction(requires_new: true) do
+      status = described_class.new(Replay::Samples.new(@dir), llm:, owner_addresses: [ "owner@home.example" ],
+                                   out:, **options).run
+      raise ActiveRecord::Rollback
+    end
     [ status, out.string ]
   end
 
@@ -145,5 +150,84 @@ RSpec.describe Replay::FullRun do
     expect(report).to include("Unlabelled, not scored: 1", "Interview Emails: 3 caught, 0 missed")
     expect(row(report, "gmail/g-8.eml")).to include("cut", "relevant: #1")
     expect(row(report, "gmail/g-1.eml")).not_to include("cut")
+  end
+
+  def saved_runs
+    Dir[File.join(@dir, "replay-runs/*.json")].map { JSON.parse(File.read(_1)) }.sort_by { _1["started_at"] }
+  end
+
+  describe "saved runs" do
+    it "saves each run in the samples folder with the model, prompt version, raw answers, tokens and time" do
+      _, report = run
+
+      saved = saved_runs.sole
+      expect(saved).to include("model" => "claude-haiku-5-5", "provider" => "anthropic",
+                               "prompt_version" => Extraction::Prompt::VERSION, "preparer_version" => EmailPreparer::VERSION)
+      expect(saved["duration_ms"]).to be >= 0
+      first = saved["emails"].find { _1["file"] == "gmail/g-1.eml" }
+      expect(first).to include("label" => "interview", "result" => "relevant: #1 Startup, Engineer, screening")
+      expect(first["answer"]).to include("model" => "claude-haiku-5-5", "prompt_version" => Extraction::Prompt::VERSION,
+                                         "input_tokens" => 1_000, "output_tokens" => 200, "duration_ms" => 50,
+                                         "reused" => false, "error" => nil)
+      expect(JSON.parse(first["answer"]["raw_answer"])).to include("relevant" => true)
+      expect(saved["emails"].find { _1["file"] == "gmail/g-4.eml" }).to include("result" => "filtered (noise_list)", "answer" => nil)
+      expect(File.read(File.join(@dir, "replay-runs/#{saved['id']}.md"))).to eq(report)
+    end
+
+    it "reuses a saved answer when the model, prompt version and prepared text are unchanged" do
+      run
+      llm = ScriptedLlm.new(answers)
+
+      _, report = run(llm)
+
+      expect(llm.calls).to be_empty
+      expect(report).to include("LLM calls: 0 new, 4 reused, 0 failed", "Interview Emails: 3 caught, 0 missed")
+      expect(row(report, "gmail/g-2.eml")).to include("relevant: #1 Startup, Engineer, screening")
+      expect(saved_runs.last["emails"].find { _1["file"] == "gmail/g-1.eml" }["answer"]).to include("reused" => true, "input_tokens" => 1_000)
+    end
+
+    it "calls again for an Email whose prepared text changed, and for one whose call failed" do
+      run(ScriptedLlm.new(answers.merge("Quick update" => LlmClient::Failed.new("Timeout", duration_ms: 120_000))))
+      path = File.join(@dir, "gmail/g-6.eml")
+      File.binwrite(path, File.binread(path).sub("sleep.", "sleep well."))
+      llm = ScriptedLlm.new(answers)
+
+      _, report = run(llm)
+
+      expect(llm.calls).to contain_exactly("Quick update", "Ten tips for your next interview")
+      expect(report).to include("LLM calls: 2 new, 2 reused, 0 failed")
+    end
+
+    it "calls again for another model, and for every Email when fresh" do
+      run
+      other = ScriptedLlm.new(answers, model: "gpt-6-luna")
+      run(other)
+      fresh = ScriptedLlm.new(answers)
+      run(fresh, fresh: true)
+
+      expect(other.calls.size).to eq(4)
+      expect(fresh.calls.size).to eq(4)
+    end
+  end
+
+  it "shows tokens, time and cost from the app's price table, counting reused answers apart" do
+    _, first = run
+    _, second = run
+
+    # Claude Haiku 5.5: $0.10 in and $0.50 out per million tokens; 4 answers of 1,000 in and 200 out.
+    expect(first).to include("Tokens: 4000 in, 800 out, 0.2 s answering", "Cost: $0.0008 for 4 answers, $0.0008 of it new")
+    expect(second).to include("Cost: $0.0008 for 4 answers, $0.0000 of it new")
+  end
+
+  it "says so when the model has no price" do
+    _, report = run(ScriptedLlm.new(answers, model: "made-up-model"))
+
+    expect(report).to include("Cost: unknown, made-up-model is not in the price table")
+  end
+
+  it "refuses a database that already holds Emails" do
+    Email.create!(email_attributes)
+
+    expect { run }.to raise_error(Replay::Error, /empty database/)
   end
 end

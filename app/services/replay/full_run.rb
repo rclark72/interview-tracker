@@ -10,8 +10,9 @@ module Replay
   # the Prefilter; those it passes are prepared, sent to the LLM and applied.
   class FullRun
     # What happened to one sample, read straight after it was applied.
+    # answer is what the LLM said, as saved for reuse, or nil when no call was made.
     Outcome = Data.define(:sample, :sent, :prefilter_rule, :filtered, :relevant, :reason, :error, :cut,
-                          :landed) do
+                          :landed, :answer) do
       def classified? = !sent && (filtered || !relevant.nil?)
       def relevant? = relevant == true
       def missed? = sample.interview? && !sent && !relevant?
@@ -27,6 +28,12 @@ module Replay
         "relevant: " + landed.map { |o| "##{o[:id]} #{[ o[:company] || '-', o[:role] || '-', o[:stage] ].join(', ')}" }.join("; ")
       end
 
+      def reused? = answer&.fetch(:reused) == true
+      def failed? = !answer.nil? && answer[:raw_answer].nil?
+      def new_call? = !answer.nil? && !reused? && !failed?
+
+      def to_h = { file: sample.file, label: sample.label, result: verdict, cut:, answer: }
+
       # Why it wasn't counted as interview mail.
       def why
         return "prefilter: #{prefilter_rule}" if filtered
@@ -36,17 +43,30 @@ module Replay
       end
     end
 
-    def initialize(samples, llm:, owner_addresses:, out: $stdout)
+    def initialize(samples, llm:, owner_addresses:, fresh: false, out: $stdout)
       @samples = samples
-      @llm = llm
+      @runs = Runs.new(samples.dir)
+      @llm = Answers.new(llm, saved: @runs.answers, fresh:)
       @owner_addresses = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
       @out = out
     end
 
     def run
+      raise Error, "Replay needs an empty database, and this one holds Emails." if Email.exists?
+
+      started_at = Time.current
+      clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       @files = {}
       outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
-      @out.puts FullReport.new(outcomes, dir: @samples.dir, model: @llm.model, opportunities:).to_s
+      run = {
+        id: @runs.new_id(started_at, @llm.model), model: @llm.model, provider: @llm.provider,
+        prompt_version: Extraction::Prompt::VERSION, preparer_version: EmailPreparer::VERSION,
+        started_at: started_at.iso8601(3), duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - clock) * 1000).round,
+        emails: outcomes.map(&:to_h)
+      }
+      report = FullReport.new(outcomes, dir: @samples.dir, run:, opportunities:).to_s
+      @runs.save(run, report)
+      @out.puts report
       0
     end
 
@@ -61,7 +81,7 @@ module Replay
       return outcome(sample, email) if decision.stop?
 
       EmailPreparer.call(email)
-      extraction = ExtractionCall.main(email, client: @llm)
+      extraction = ExtractionCall.main(email, client: @llm.for(email))
       landed = extraction.answered? ? ExtractionApplier.call(extraction) : []
       outcome(sample, email.reload, extraction:, landed:)
     end
@@ -69,7 +89,16 @@ module Replay
     def outcome(sample, email, sent: false, extraction: nil, landed: [])
       Outcome.new(sample:, sent:, prefilter_rule: email.prefilter_rule, filtered: email.filtered?,
                   relevant: email.checked? ? email.relevant : nil, reason: email.relevance_reason,
-                  error: extraction&.error, cut: email.prepared_text_cut?, landed: landed.map { snapshot(_1) })
+                  error: extraction&.error, cut: email.prepared_text_cut?, landed: landed.map { snapshot(_1) },
+                  answer: extraction && answer(extraction))
+    end
+
+    def answer(extraction)
+      {
+        model: extraction.model, prompt_version: extraction.prompt_version, prepared_text_sha256: @llm.digest,
+        raw_answer: extraction.raw_answer, input_tokens: extraction.input_tokens, output_tokens: extraction.output_tokens,
+        duration_ms: extraction.duration_ms, reused: @llm.reused, error: extraction.error
+      }
     end
 
     # What extraction made, for the owner to eyeball: Participants and Interviews have no labels.

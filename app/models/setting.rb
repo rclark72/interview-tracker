@@ -2,12 +2,14 @@
 # in use. Saved keys are never shown again, only replaced.
 class Setting < ApplicationRecord
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
-  # The candidates from the LLM research. The pick is made with the replay tool.
+  # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
+  # from each one's price: USD per million tokens in and out, standard tier, as researched on
+  # 2026-12-08 (issue #2). Recheck before relying on the Gemini ones.
   LLM_MODELS = {
-    "claude-haiku-5-5" => { provider: "anthropic", name: "Claude Haiku 5.5" },
-    "gpt-6-luna" => { provider: "openai", name: "GPT-6 Luna" },
-    "gemini-3.5-flash-lite" => { provider: "gemini", name: "Gemini 3.5 Flash-Lite" },
-    "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite" }
+    "claude-haiku-5-5" => { provider: "anthropic", name: "Claude Haiku 5.5", price: { input: 0.10, output: 0.50 } },
+    "gpt-6-luna" => { provider: "openai", name: "GPT-6 Luna", price: { input: 0.10, output: 0.50 } },
+    "gemini-3.5-flash-lite" => { provider: "gemini", name: "Gemini 3.5 Flash-Lite", price: { input: 0.30, output: 2.50 } },
+    "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite", price: { input: 0.25, output: 1.50 } }
   }.freeze
   KEY_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_api_key" }.freeze
 

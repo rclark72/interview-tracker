@@ -2,11 +2,11 @@ module Replay
   # The Markdown report of a full replay: classification misses (missed interview mail first, then
   # passed Lookalikes), then every sample with its result.
   class FullReport
-    def initialize(outcomes, dir:, model:, opportunities:)
+    def initialize(outcomes, dir:, run:, opportunities:)
       @outcomes = outcomes
       @opportunities = opportunities
       @dir = dir
-      @model = model
+      @run = run
     end
 
     def to_s
@@ -19,14 +19,17 @@ module Replay
     private
 
     def heading
-      "# Replay with #{@model}, prompt version #{Extraction::Prompt::VERSION}\n\n" \
-        "#{@outcomes.size} samples from #{@dir}, in date order."
+      "# Replay with #{@run[:model]}, prompt version #{@run[:prompt_version]}\n\n" \
+        "Run #{@run[:id]}: #{@outcomes.size} samples from #{@dir}, in date order."
     end
 
     def summary
       interview = classified.select { _1.sample.interview? }
       lookalike = classified.select { _1.sample.lookalike? }
       [
+        "- LLM calls: #{@outcomes.count(&:new_call?)} new, #{@outcomes.count(&:reused?)} reused, #{@outcomes.count(&:failed?)} failed",
+        tokens_line,
+        cost_line,
         "- Interview Emails: #{interview.count(&:relevant?)} caught, #{interview.count(&:missed?)} missed",
         "- Lookalikes: #{lookalike.count { !_1.relevant? }} stopped, #{lookalike.count(&:relevant?)} passed",
         "- Sent by the owner, not classified: #{@outcomes.count(&:sent)}",
@@ -34,6 +37,24 @@ module Replay
         *Scoring::FIELDS.map { |field| score_line(field) },
         "- Threads on one Opportunity: #{threads.count(&:consistent?)} of #{threads.size}"
       ].join("\n")
+    end
+
+    def answered = @outcomes.map(&:answer).compact.reject { _1[:raw_answer].nil? }
+
+    def tokens_line
+      seconds = answered.sum { _1[:duration_ms].to_i } / 1000.0
+      "- Tokens: #{answered.sum { _1[:input_tokens].to_i }} in, #{answered.sum { _1[:output_tokens].to_i }} out, " \
+        "#{seconds.round(1)} s answering; the run took #{(@run[:duration_ms] / 1000.0).round(1)} s"
+    end
+
+    # What every answer would cost from the model's price, and what this run spent on new calls.
+    def cost_line
+      price = Setting::LLM_MODELS.dig(@run[:model], :price)
+      return "- Cost: unknown, #{@run[:model]} is not in the price table" unless price
+
+      cost = ->(answers) { answers.sum { (_1[:input_tokens].to_i * price[:input] + _1[:output_tokens].to_i * price[:output]) / 1_000_000.0 } }
+      "- Cost: $#{format('%.4f', cost.(answered))} for #{answered.size} answers, " \
+        "$#{format('%.4f', cost.(answered.reject { _1[:reused] }))} of it new"
     end
 
     def checks = @checks ||= @outcomes.flat_map { Scoring.checks(_1) }
