@@ -20,7 +20,7 @@ RSpec.describe "Settings Inboxes", type: :system do
     added = Inbox.find_by!(address: "work@gmail.example")
 
     within("#inbox-#{added.id}") { click_button "Test connection" }
-    expect(page).to have_text("Connected to Gmail as work@gmail.example.")
+    expect(page).to have_text("Connected. Found All Mail.")
     expect(added.reload).to be_connected
 
     within("#inbox-#{used.id}") { click_button "Pause" }

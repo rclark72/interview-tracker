@@ -1,6 +1,7 @@
 module Settings
   # Adds, saves, tests, pauses, resumes and removes Inboxes. A blank password field keeps the saved
-  # password. The provider is chosen when an Inbox is added and never changes.
+  # password; a new one is tested at once, and kept even if the test fails. The provider is chosen
+  # when an Inbox is added and never changes.
   class InboxesController < SettingsController
     SERVER_FIELDS = %i[host port security login sent_mailbox].freeze
 
@@ -9,7 +10,7 @@ module Settings
     def create
       @inbox = Inbox.new(params.fetch(:inbox, {}).permit(:provider, *SERVER_FIELDS, :address, :app_password).compact_blank)
       if @inbox.save
-        redirect_to settings_path(anchor: inbox_anchor(@inbox)), status: :see_other, notice: "#{@inbox.address} added."
+        redirect_after_save(notice: "#{@inbox.address} added.")
       else
         render_settings(status: :unprocessable_content, new_inbox: @inbox)
       end
@@ -17,7 +18,7 @@ module Settings
 
     def update
       if @inbox.update(inbox_params)
-        redirect_to settings_path(anchor: inbox_anchor(@inbox)), status: :see_other, notice: "#{@inbox.address} saved."
+        redirect_after_save(notice: "#{@inbox.address} saved.")
       else
         render_settings(status: :unprocessable_content, inboxes: { @inbox.id => @inbox })
       end
@@ -28,8 +29,7 @@ module Settings
       return render_settings(status: :unprocessable_content, inboxes: { @inbox.id => @inbox }) unless @inbox.update(inbox_params)
       return redirect_to(settings_path, status: :see_other, alert: "Save an app password for #{@inbox.address} first.") unless @inbox.password_saved?
 
-      result = InboxConnectionTest.call(@inbox)
-      redirect_to settings_path(anchor: inbox_anchor(@inbox)), status: :see_other, flash: { (result.ok? ? :notice : :alert) => result.message }
+      redirect_with_key_test(InboxConnectionTest.call(@inbox), form: inbox_anchor(@inbox))
     end
 
     def pause
@@ -55,6 +55,15 @@ module Settings
 
     private
 
+    # Tests a newly saved password straight away, and shows its result with the notice.
+    def redirect_after_save(notice:)
+      if @inbox.saved_change_to_app_password? && @inbox.password_saved?
+        return redirect_with_key_test(InboxConnectionTest.call(@inbox), form: inbox_anchor(@inbox), notice:)
+      end
+
+      redirect_to settings_path(anchor: inbox_anchor(@inbox)), status: :see_other, notice:
+    end
+
     def set_inbox
       @inbox = Inbox.find(params[:id])
     end
@@ -68,7 +77,5 @@ module Settings
       permitted.delete(:address) if permitted[:address].blank?
       permitted
     end
-
-    def inbox_anchor(inbox) = "inbox-#{inbox.id}"
   end
 end

@@ -24,11 +24,11 @@ RSpec.describe "Settings", type: :request do
     post settings_inboxes_path, params: { inbox: { provider: "fastmail", address: "owner@fastmail.example" } }
     fastmail = Inbox.fastmail.sole
     post test_settings_inbox_path(fastmail), params: { inbox: { app_password: "fm-secret" } }
-    expect(flash[:notice]).to eq("Connected to Fastmail as owner@fastmail.example.")
+    expect(flash[:key_test]).to include("outcome" => "connected", "subject" => "fastmail")
     patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-secret", llm_model: "claude-haiku-5-5" } }
 
     expect(Inbox.gmail.order(:id).pluck(:address)).to eq(%w[owner@gmail.example work@gmail.example])
-    expect(Inbox.gmail.first).to have_attributes(app_password: "abcdefghijklmnop", status: "not_set_up")
+    expect(Inbox.gmail.first).to have_attributes(app_password: "abcdefghijklmnop", status: "connected")
     expect(fastmail.reload).to be_connected
     expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant-secret", llm_ready?: true)
 
@@ -99,7 +99,7 @@ RSpec.describe "Settings", type: :request do
     allow(Imap::Session).to receive(:connect).and_return(refusing, server)
 
     post test_settings_inbox_path(inbox)
-    expect(flash[:alert]).to include("refused the login")
+    expect(flash[:key_test]["outcome"]).to start_with("refused")
     expect(inbox.reload).to be_failing
 
     post test_settings_inbox_path(inbox)
@@ -111,7 +111,7 @@ RSpec.describe "Settings", type: :request do
 
     post test_settings_inbox_path(inbox), params: { _method: "post", inbox: { address: "owner@gmail.example" } }
 
-    expect(flash[:notice]).to eq("Connected to Gmail as owner@gmail.example.")
+    expect(flash[:key_test]).to include("outcome" => "connected", "subject" => "gmail")
   end
 
   it "still renders with a failing Inbox whose saved secrets can't be decrypted" do
@@ -202,5 +202,22 @@ RSpec.describe "Settings", type: :request do
     patch settings_quiet_periods_path, params: { setting: { interviewing_quiet_days: "20", anthropic_api_key: "" } }
 
     expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant", interviewing_quiet_days: 20)
+  end
+
+  it "warns before the fields where a Gmail or Fastmail account may not be able to connect, more strongly at work or school" do
+    personal = Inbox.create!(provider: :gmail, address: "owner@gmail.com")
+    work = Inbox.create!(provider: :gmail, address: "owner@work.example")
+    gmail = "Work and school Google accounts often block app passwords, and only your admin can change that. " \
+            "Accounts that sign in only with a security key, or use Advanced Protection, have no App passwords page " \
+            "and need another Inbox."
+
+    get settings_path
+
+    page = Nokogiri::HTML(response.body)
+    warning = ->(scope) { page.css("#{scope} .provider-warning").map { _1.text.squish } }
+    expect(warning.("#new-inbox")).to eq([ gmail, "Fastmail Basic plans can't read mail over IMAP, so they can't be an Inbox here." ])
+    expect(warning.("#inbox-#{personal.id}")).to eq([ gmail ])
+    expect(warning.("#inbox-#{work.id}")).to eq([ "This looks like a work or school account. #{gmail}" ])
+    expect(page.at_css("#inbox-#{work.id} .provider-warning strong").text).to eq("This looks like a work or school account.")
   end
 end

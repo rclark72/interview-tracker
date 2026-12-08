@@ -6,16 +6,21 @@ class Inbox < ApplicationRecord
   # Everywhere else INBOX, Sent and Archive are read: Sent and Archive as the server names them
   # (special-use flags), else by the name given here when the server has that folder. Providers
   # without a thread id group Conversations by reply headers. Proton Mail is read through Bridge
-  # on this Mac, which serves IMAP on localhost with a self-signed certificate.
+  # on this Mac, which serves IMAP on localhost with a self-signed certificate. A warning is shown
+  # before the fields when an account may not be able to connect at all (onboarding spec section 5).
   PROVIDERS = {
     "gmail" => {
       name: "Gmail", host: "imap.gmail.com", all_mail: "[Gmail]/All Mail",
       message_attr: "X-GM-MSGID", thread_attr: "X-GM-THRID",
-      app_password_url: "https://myaccount.google.com/apppasswords"
+      app_password_url: "https://myaccount.google.com/apppasswords",
+      warning: "Work and school Google accounts often block app passwords, and only your admin can change that. " \
+               "Accounts that sign in only with a security key, or use Advanced Protection, have no App passwords page " \
+               "and need another Inbox."
     },
     "fastmail" => {
       name: "Fastmail", host: "imap.fastmail.com", sent: "Sent", archive: "Archive", thread_attr: "THREADID",
-      app_password_url: "https://www.fastmail.help/hc/articles/360058752854"
+      app_password_url: "https://www.fastmail.help/hc/articles/360058752854",
+      warning: "Fastmail Basic plans can't read mail over IMAP, so they can't be an Inbox here."
     },
     "yahoo" => {
       name: "Yahoo", host: "imap.mail.yahoo.com", sent: "Sent", archive: "Archive",
@@ -104,6 +109,9 @@ class Inbox < ApplicationRecord
   end
 
   def provider_name = PROVIDER_NAMES.fetch(provider)
+
+  # A Gmail Inbox at the owner's work or school: its Google admin decides whether app passwords work.
+  def google_workspace? = gmail? && !address.to_s.downcase.end_with?("@gmail.com", "@googlemail.com")
   def security_name = SECURITIES.fetch(security)
 
   def paused? = paused_at?

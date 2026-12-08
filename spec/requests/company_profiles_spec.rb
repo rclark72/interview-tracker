@@ -54,6 +54,9 @@ RSpec.describe "The Company profile", type: :request do
   end
 
   it "saves the Brandfetch client ID in Settings" do
+    stub_request(:get, "https://cdn.brandfetch.io/domain/brandfetch.com?c=id-123")
+      .to_return(status: 200, headers: { "Content-Type" => "image/svg+xml" })
+
     patch settings_brandfetch_path, params: { setting: { brandfetch_client_id: " id-123 " } }
 
     expect(Setting.current.brandfetch_client_id).to eq("id-123")

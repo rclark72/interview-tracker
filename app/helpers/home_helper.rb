@@ -27,7 +27,7 @@ module HomeHelper
   def logo_url(company)
     domain = company && (company.profile&.logo_domain || company.domain_names.first)
     client_id = brandfetch_client_id
-    "https://cdn.brandfetch.io/domain/#{ERB::Util.url_encode(domain)}?c=#{ERB::Util.url_encode(client_id)}" if domain && client_id
+    Brandfetch.logo_url(domain, client_id) if domain && client_id
   end
 
   def stage_label(stage)
