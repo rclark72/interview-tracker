@@ -18,4 +18,15 @@ RSpec.describe Setting do
   it "only offers the candidate models" do
     expect(Setting.new(llm_model: "gpt-2")).not_to be_valid
   end
+
+  it "copies itself, unsaved, with another model in use, counting a key it can't decrypt as not saved" do
+    Setting.current.update!(openai_api_key: "sk-openai-secret", anthropic_api_key: "sk-ant-secret")
+    Setting.connection.execute("UPDATE settings SET anthropic_api_key = 'not encrypted with these keys'")
+
+    copy = Setting.current.reload.with_model("gpt-6-luna")
+
+    expect(copy).to have_attributes(new_record?: true, llm_model: "gpt-6-luna", openai_api_key: "sk-openai-secret",
+                                    anthropic_api_key: nil)
+    expect(Setting.current.reload.llm_model).to eq("claude-haiku-5-5")
+  end
 end

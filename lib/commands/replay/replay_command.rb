@@ -44,7 +44,7 @@ module Rails::Command
       1
     end
 
-    # An unsaved copy of the checkout's Setting, with --model in place of the model in use.
+    # The checkout's Setting, unsaved, with --model in place of the model in use.
     def setting
       saved = real_database? && Setting.table_exists? ? Setting.current : Setting.new
       model = options[:model].presence || saved.llm_model
@@ -53,15 +53,7 @@ module Rails::Command
         raise Replay::Error, "#{model} is not a model the app knows. Pick one of: #{Setting::LLM_MODELS.keys.join(', ')}."
       end
 
-      keys = Setting::KEY_COLUMNS.values.index_with { |column| saved_key(saved, column) }
-      Setting.new(llm_model: model, **keys)
-    end
-
-    # A key that can't be decrypted, because the encryption keys were lost, counts as not saved.
-    def saved_key(setting, column)
-      setting.public_send(column)
-    rescue ActiveRecord::Encryption::Errors::Base
-      nil
+      saved.with_model(model)
     end
 
     # The owner's addresses mark their own sent mail: the sample fetcher's variables, and the

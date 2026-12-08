@@ -4,7 +4,9 @@ class Setting < ApplicationRecord
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
   # from each one's price: USD per million tokens in and out, standard tier, as researched on
-  # 2026-12-08 (issue #2). Recheck before relying on the Gemini ones.
+  # 2026-12-08 (issue #2). Claude Haiku 5.5 (prompts up to 100k tokens) and GPT-6 Luna really do
+  # cost the same; both were confirmed on the providers' own pages on 2026-12-08. The Gemini ones
+  # are unconfirmed: the research's copies of Google's price page disagreed, so recheck them.
   LLM_MODELS = {
     "claude-haiku-5-5" => { provider: "anthropic", name: "Claude Haiku 5.5", price: { input: 0.10, output: 0.50 } },
     "gpt-6-luna" => { provider: "openai", name: "GPT-6 Luna", price: { input: 0.10, output: 0.50 } },
@@ -34,6 +36,12 @@ class Setting < ApplicationRecord
     read_attribute_before_type_cast(KEY_COLUMNS.fetch(provider)).present?
   end
 
+  # An unsaved copy with another model in use, for one replay run. A key that can't be decrypted,
+  # because the encryption keys were lost, counts as not saved.
+  def with_model(model)
+    self.class.new(llm_model: model, **KEY_COLUMNS.values.index_with { decryptable_key(_1) })
+  end
+
   # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.
   def llm_ready? = llm_key_saved?
 
@@ -45,5 +53,13 @@ class Setting < ApplicationRecord
 
   def filtered_senders_prompted!
     self.class.current.tap { _1.update!(filtered_senders_prompted_at: Time.current) unless _1.filtered_senders_prompted_at }
+  end
+
+  private
+
+  def decryptable_key(column)
+    public_send(column)
+  rescue ActiveRecord::Encryption::Errors::Base
+    nil
   end
 end
