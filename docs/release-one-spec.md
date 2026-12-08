@@ -298,7 +298,7 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   the next Interview, else the owner's next Follow-up (pink when overdue), else "Waiting on them"
   in grey. A dot means it has open review items.
 - Dragging a card to a column is a hand Stage change; dropping on Closed asks which final Stage.
-  Dragging a card onto another starts a hand merge.
+  Dragging a card onto another opens the hand merge dialog for the two.
 - A header button with the count opens the Review list drawer. A "Sync now" button runs a poll.
 
 ### Opportunity page
@@ -345,9 +345,14 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   Review list.
 - Review list drawer: Flags (Confirm / Undo), Suggested changes (Use it / Keep mine), Merge
   suggestions (Merge… / Not the same), each linking to its Opportunity and source Email.
-- A hand merge opens a picker listing only the fields that differ, with a radio for each. The
-  Stage radio starts on whichever side is furthest along (Rejected and Withdrawn count as
-  furthest, Ghosted as just short of the Stage it came from). Hand merges also exist for Companies and Contacts.
+- A hand merge opens as a dialog over the page it starts from (the address also works as a page).
+  Picking the other record shows Home board cards: Suggested first with the reason, then the same
+  Company, then everything else, with a search box. The two are then compared side by side, with
+  what each brings along counted, a row for each field that differs, and a click on the value to
+  keep. The Opportunity furthest along carries on, or the older one on a tie (Rejected and
+  Withdrawn count as furthest, Ghosted as just short of the Stage it came from), and its Stage is
+  shown, not picked. Merging closes the dialog and leaves the owner where they were. Hand merges
+  also exist for Companies and Contacts.
 - Filtered emails have a page: sender, subject, date, the rule, and "Check this email".
 
 ## 13. Replay and evaluation

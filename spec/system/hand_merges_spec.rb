@@ -22,66 +22,97 @@ RSpec.describe "Hand merges", type: :system do
     find(".card", text: title)
   end
 
-  # The picker: one group per differing field, a radio for each side's value.
-  def picker_field(label)
-    find("fieldset", text: /\A#{label}/)
+  # The compare view in the merge dialog: one labelled row per field that differs.
+  def expect_compare_for(fields)
+    within("dialog.mg-dialog[open]") do
+      expect(page).to have_css("h2", text: "Merge two")
+      expect(all(".mg-label").map(&:text)).to eq(fields)
+    end
   end
 
-  def expect_picker_for(fields)
-    expect(page).to have_css("h1", text: "Merge")
-    expect(all("fieldset legend").map(&:text)).to eq(fields)
-  end
-
-  it "merges from a Merge suggestion, listing only the fields that differ" do
+  it "merges from a Merge suggestion in a dialog over the board, keeping the one further along" do
     MergeSuggestion.suggest!(platform, duplicate, reason: :similar_role)
 
     visit root_path(review: "open")
     within("#review-list") { click_link "Merge…" }
 
-    expect_picker_for([ "Stage", "Agency", "Title", "Compensation" ])
-    within(picker_field("Stage")) do
-      expect(page).to have_checked_field("Screening").and have_unchecked_field("Applied")
+    expect_compare_for([ "Stage", "Agency", "Title", "Compensation" ])
+    within("dialog.mg-dialog[open]") do
+      expect(find(".mg-col", text: /carries on/i)).to have_text("Platform Engineering Lead")
+      expect(find(".mg-fixed")).to have_text("Screening")
+      expect(page).to have_no_field("picks[stage]")
+      expect(page).to have_checked_field("Harborline Talent")
+      choose "Platform Lead"
+      click_button "Merge"
     end
-    within(picker_field("Agency")) { expect(page).to have_checked_field("Harborline Talent") }
-    within(picker_field("Title")) { choose "Platform Engineering Lead" }
-    click_button "Merge"
 
-    expect(page).to have_css("h1", text: "Northwind Freight")
     expect(page).to have_text("Merged.")
-    expect(page).to have_css("details.conv:has(li#email_#{email.id})", text: "Platform role at Northwind")
-    expect(platform.reload).to have_attributes(role_title: "Platform Engineering Lead", stage: "screening",
-                                               agency: harbor, role_compensation: "€120k")
-    expect(platform.interviews.size).to eq(1)
-    expect(duplicate.reload.merged_into).to eq(platform)
+    expect(page).to have_css("#review-list", text: "Review list")
+    expect(page).to have_css(".card", count: 1)
+    expect(duplicate.reload).to have_attributes(role_title: "Platform Lead", stage: "screening",
+                                                agency: harbor, role_compensation: "€120k")
+    expect(duplicate.interviews.size).to eq(1)
+    expect(platform.reload.merged_into).to eq(duplicate)
     expect(MergeSuggestion.last).to be_merged
 
-    visit root_path
-    expect(page).to have_link("Review list 0")
-    expect(page).to have_css(".card", count: 1)
+    visit opportunity_path(duplicate)
+    expect(page).to have_css("details.conv:has(li#email_#{email.id})", text: "Platform role at Northwind")
   end
 
-  it "merges with another Opportunity picked from its page" do
+  it "merges with another Opportunity picked from cards on its page" do
+    MergeSuggestion.suggest!(platform, duplicate, reason: :similar_role)
+    Opportunity.start!(stage: "applied", role_title: "Somewhere else")
+
     visit opportunity_path(platform)
     click_link "Merge with…"
-    click_link "Northwind Freight · Platform Engineering Lead"
 
-    expect_picker_for([ "Stage", "Agency", "Title", "Compensation" ])
-    within(picker_field("Stage")) { choose "Screening" }
-    click_button "Merge"
+    within("dialog.mg-dialog[open]") do
+      expect(all(".mg-group h3").map { _1.text.split(" ·").first.downcase }).to eq([ "suggested", "everything else" ])
+      expect(find(".mg-group", text: /suggested/i)).to have_text("Same Company, similar Role titles")
+      fill_in "Search Opportunities", with: "somewhere"
+      expect(page).to have_css(".mg-card", count: 1)
+      fill_in "Search Opportunities", with: ""
+      click_link "Platform Engineering Lead"
+    end
+
+    expect_compare_for([ "Stage", "Agency", "Title", "Compensation" ])
+    within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_text("Merged.")
-    expect(platform.reload).to have_attributes(stage: "screening", role_title: "Platform Lead")
+    expect(page).to have_current_path(opportunity_path(duplicate))
+    expect(duplicate.reload).to have_attributes(stage: "screening", role_title: "Platform Engineering Lead")
   end
 
-  it "starts a merge when one card is dragged onto another" do
+  it "closes the dialog without merging" do
+    visit opportunity_path(platform)
+    click_link "Merge with…"
+    within("dialog.mg-dialog[open]") { find(".mg-x").click }
+
+    expect(page).to have_no_css("dialog.mg-dialog[open]")
+    expect(page).to have_current_path(opportunity_path(platform))
+    expect(platform.reload.merged_into).to be_nil
+  end
+
+  it "opens the merge dialog when one card is dragged onto another" do
     visit root_path
     card("Platform Engineering Lead").drag_to(card("Platform Lead"))
 
-    expect_picker_for([ "Stage", "Agency", "Title", "Compensation" ])
-    click_button "Merge"
+    expect_compare_for([ "Stage", "Agency", "Title", "Compensation" ])
+    within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_text("Merged.")
-    expect(duplicate.reload.merged_into).to eq(platform)
+    expect(page).to have_css(".card", count: 1)
+    expect(platform.reload.merged_into).to eq(duplicate)
+  end
+
+  it "shows the same merge as a page when its address is visited" do
+    visit new_opportunity_merge_path(platform, other_id: duplicate.id)
+
+    expect(page).to have_css(".mg-page h2", text: "Merge two Opportunities")
+    click_button "Merge"
+
+    expect(page).to have_current_path(opportunity_path(duplicate))
+    expect(page).to have_text("Merged.")
   end
 
   it "sends a merged-away Opportunity's page on to the one it went into" do
@@ -98,11 +129,13 @@ RSpec.describe "Hand merges", type: :system do
 
     visit opportunity_path(platform)
     within(".company") { click_link "Merge with another Company…" }
-    click_link "Northwind Freight GmbH"
+    within("dialog.mg-dialog[open]") { click_link "Northwind Freight GmbH" }
 
-    expect_picker_for([ "Name", "Notes" ])
-    within(picker_field("Notes")) { expect(page).to have_checked_field("The German arm") }
-    click_button "Merge"
+    expect_compare_for([ "Name", "Notes" ])
+    within("dialog.mg-dialog[open]") do
+      expect(page).to have_checked_field("The German arm")
+      click_button "Merge"
+    end
 
     expect(page).to have_css("h1", text: "Northwind Freight")
     expect(page).to have_text("Merged.")
@@ -119,11 +152,13 @@ RSpec.describe "Hand merges", type: :system do
 
     visit opportunity_path(platform)
     within(".company li", text: "Jo Park") { click_link "Merge…" }
-    click_link "Joanna Park"
+    within("dialog.mg-dialog[open]") { click_link "Joanna Park" }
 
-    expect_picker_for([ "Name" ])
-    within(picker_field("Name")) { choose "Joanna Park" }
-    click_button "Merge"
+    expect_compare_for([ "Name" ])
+    within("dialog.mg-dialog[open]") do
+      choose "Joanna Park"
+      click_button "Merge"
+    end
 
     expect(page).to have_text("Merged.")
     within(".company") { expect(page).to have_text("Joanna Park") }

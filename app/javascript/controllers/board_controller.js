@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
 
 // Drag a card to a column to change its Stage by hand. Dropping on Closed asks which final
-// Stage first. Dropping a card onto another card starts a hand merge into the card dropped on.
+// Stage first. Dropping a card onto another card opens the hand merge dialog for the two.
 // Built on pointer events rather than HTML drag and drop, so it works with a mouse, a pen or a
 // finger.
 export default class extends Controller {
@@ -55,7 +55,7 @@ export default class extends Controller {
     if (target) {
       const url = new URL(target.dataset.boardMergeUrlParam, window.location.href)
       url.searchParams.set("other_id", drag.params.id)
-      Turbo.visit(url.toString())
+      Turbo.visit(url.toString(), { frame: "merge_dialog" })
       return
     }
     if (!column) return

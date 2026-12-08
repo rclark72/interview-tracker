@@ -18,7 +18,7 @@
       <%= select_tag :stage, options_for_select(Stage::ALL.map { [ stage_label(_1), _1 ] }, o.stage),
             data: { action: "autosubmit#submit" } %>
     <% end %>
-    <%= link_to "Merge with…", new_opportunity_merge_path(o), class: "btn" %>
+    <%= link_to "Merge with…", new_opportunity_merge_path(o), class: "btn", data: { turbo_frame: "merge_dialog" } %>
     <% unless o.stage == "withdrawn" %>
       <%= button_to "Not interested", opportunity_stage_path(o), method: :patch, params: { stage: "withdrawn" },
             form_class: "inline", title: "Move this Opportunity to Withdrawn: you're not pursuing it" %>
