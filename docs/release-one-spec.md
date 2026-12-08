@@ -349,7 +349,9 @@ Source: [Replay and evaluation tool](https://github.com/rclark72/interview-track
   new calls.
 - About 10 synthetic Emails are committed with their own labels (blunt rejection, vague
   rejection, ATS rejection, offer, comp call, reference request, owner withdrawing, agency says
-  filled, and similar), scored separately and marked synthetic.
+  filled, and similar), scored separately and marked synthetic. They live in `replay/synthetic/`,
+  are replayed by every full run from their own empty database, and are reported in a separate
+  "Synthetic Emails" section.
 - `--prefilter-only` runs the rules with no LLM call, treating earlier labelled interview Emails'
   senders and threads as known, and reports the deciding rule for each. It exits non-zero if any
   labelled interview Email is stopped. Otherwise replay reports only, with no thresholds and no
