@@ -10,13 +10,12 @@ module Imap
     # only a new password (or a successful Test connection) fixes it, so the Inbox is failing.
     class LoginRefused < StandardError; end
 
-    # The saved password can't be decrypted, because the encryption keys changed.
+    # The saved password can't be decrypted, because the encryption keys changed. The server was
+    # never asked, so a key test mustn't say it refused.
     class PasswordUnreadable < LoginRefused; end
 
     # Everything else that can go wrong talking to a server. These are worth retrying later.
-    NETWORK_ERRORS = [
-      Net::IMAP::Error, IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError, Timeout::Error
-    ].freeze
+    NETWORK_ERRORS = [ Net::IMAP::Error, *NetworkErrors ].freeze
 
     module_function
 

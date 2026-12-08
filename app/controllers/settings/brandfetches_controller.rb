@@ -6,9 +6,10 @@ module Settings
     def update
       setting = Setting.current
       if setting.update(brandfetch_client_id: params.dig(:setting, :brandfetch_client_id).to_s.strip.presence)
-        return redirect_to(settings_path, status: :see_other, notice: "Brandfetch client ID removed.") unless setting.brandfetch_client_id
+        notice = "Brandfetch client ID saved."
+        return redirect_to(settings_path, status: :see_other, notice:) unless setting.brandfetch_client_id
 
-        redirect_with_key_test(brandfetch_test(setting), notice: "Brandfetch client ID saved.")
+        redirect_with_key_test(brandfetch_test(setting), form: "brandfetch", notice:)
       else
         render_settings(status: :unprocessable_content, setting:)
       end
@@ -19,11 +20,12 @@ module Settings
       setting = Setting.current
       return redirect_to(settings_path, status: :see_other, alert: "Save a Brandfetch client ID first.") unless setting.brandfetch_client_id
 
-      redirect_with_key_test(brandfetch_test(setting))
+      redirect_with_key_test(brandfetch_test(setting), form: "brandfetch")
     end
 
     private
 
+    # The Referer is the one a browser showing logos here sends: Brandfetch blocks hotlinks without one.
     def brandfetch_test(setting) = BrandfetchTest.call(setting.brandfetch_client_id, referer: "#{request.base_url}/")
   end
 end

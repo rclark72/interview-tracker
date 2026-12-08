@@ -184,6 +184,7 @@ button.val:hover { background: var(--bg); }
 .key-test-ok { background: var(--okbg); color: var(--ok); }
 .key-test-bad { background: var(--hotbg); }
 .key-test-bad b { color: var(--hot); }
+.provider-warning { padding: 6px 10px; border-radius: 6px; background: var(--lockbg); color: var(--lock); max-width: 40rem; }
 
 /* Review list: the header button, the drawer, its items, and the dot on a card that needs review. */
 a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }

@@ -27,7 +27,7 @@ polls at once, wherever the app runs.
 Open `/settings` to save each Inbox's address and app password, test the connection, save an API
 key per LLM provider with the model in use, and set each Stage's Quiet period in days (Applied 30,
 Screening 14, Interviewing 14, Offer 10 by default). Pick the time zone every date and time is shown
-in there too (Eastern by default). Saved secrets are never shown again, only replaced. Saving an Inbox app password or the Brandfetch client ID tests it at once and names the likely cause of a failure; it stays saved either way. A banner on every page lists what is left to set up, and another names any Inbox whose
+in there too (Eastern by default). Saved secrets are never shown again, only replaced. A banner on every page lists what is left to set up, and another names any Inbox whose
 login was refused: it is not read again until a new password is saved or Test connection succeeds.
 
 Each Company gets a Company profile looked up from the web when it is first seen: what it does,

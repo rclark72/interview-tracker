@@ -2,19 +2,10 @@ require "net/http"
 
 # Tests a Brandfetch client ID as soon as it is saved, and from Test again: fetches one known logo
 # with it and reads the x-bf-error header Brandfetch answers a bad request with. The image itself
-# is thrown away. Copy: docs/onboarding-spec.md section 5 and issue #113.
+# is thrown away, never stored or shown (ADR 0001). Outcomes: docs/onboarding-spec.md section 5.
 class BrandfetchTest
   KNOWN_DOMAIN = "brandfetch.com"
   TIMEOUT = 10
-  NETWORK_ERRORS = [ IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError, Timeout::Error ].freeze
-  # x-bf-error reasons in the owner's words; any other reason is shown as Brandfetch gives it.
-  REASONS = {
-    "client_id_required" => "no client ID",
-    "client_id_invalid_signature" => "invalid client ID",
-    "hotlink_blocked" => "hotlinking blocked",
-    "quota_exceeded" => "quota exceeded"
-  }.freeze
-  FIX_URL = "https://developers.brandfetch.com/register"
 
   def self.call(client_id, **options)
     new(client_id, **options).call
@@ -27,17 +18,10 @@ class BrandfetchTest
   end
 
   def call
-    response = fetch
-    reason = response["x-bf-error"].presence
-    reason ||= "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-    return result(outcome: :logos_work, ok: true, message: "Logos work.") unless reason
-
-    result(outcome: :rejected, ok: false, server_said: reason,
-           message: "Brandfetch rejected this client ID (#{REASONS.fetch(reason, reason)}). Copy it again from the Brandfetch dashboard.",
-           fix_label: "Open Brandfetch", fix_url: FIX_URL)
-  rescue *NETWORK_ERRORS => error
-    result(outcome: :no_network, ok: false, server_said: error.message,
-           message: "Couldn't reach Brandfetch. Check this computer is online, then Test again.")
+    reason = rejection(fetch)
+    reason ? result(:rejected, server_said: reason) : result(:logos_work)
+  rescue *NetworkErrors => error
+    result(:no_network, server_said: error.message)
   end
 
   private
@@ -50,5 +34,13 @@ class BrandfetchTest
     end
   end
 
-  def result(**attributes) = KeyTestResult.new(for_form: "brandfetch", **attributes)
+  # Brandfetch's own reason, else anything but a 200 image.
+  def rejection(response)
+    return response["x-bf-error"] if response["x-bf-error"].present?
+    return if response.is_a?(Net::HTTPOK) && response.content_type.to_s.start_with?("image/")
+
+    [ "HTTP #{response.code}", response.content_type ].compact.join(" ")
+  end
+
+  def result(outcome, **facts) = KeyTestResult.new(outcome:, subject: "brandfetch", **facts)
 end

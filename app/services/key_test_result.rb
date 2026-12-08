@@ -1,16 +1,13 @@
-# What testing a saved key, password or client ID found, shown below its fields in Settings.
-# outcome names the cause for code and specs; message is the owner-facing sentence. Every failure
-# names its fix with a deep link (fix_label, fix_url) and, since the key was saved before it was
-# tested, ends with SAVED_ANYWAY. server_said keeps the server's own words, shown in small type.
-# for_form is the id of the form the result shows under.
-KeyTestResult = Data.define(:outcome, :ok, :message, :server_said, :fix_label, :fix_url, :saved_anyway, :for_form) do
-  self::SAVED_ANYWAY = "Saved anyway, so you can Test again without pasting it.".freeze
-
-  def initialize(outcome:, ok:, message:, server_said: nil, fix_label: nil, fix_url: nil, saved_anyway: !ok, for_form: nil)
+# What testing a saved key, password or client ID found. outcome names the cause; subject is what
+# was tested (an Inbox provider, or "brandfetch"); server_said keeps the server's own words, and
+# found the mailboxes a connected Inbox opened. The owner-facing copy for each outcome is in
+# KeyTestsHelper.
+KeyTestResult = Data.define(:outcome, :subject, :server_said, :found) do
+  def initialize(outcome:, subject:, server_said: nil, found: [])
     super
   end
 
-  def ok? = ok
+  def ok? = %i[connected logos_work].include?(outcome)
 
   # Carried across the redirect after a test, in the flash.
   def to_flash = to_h.transform_keys(&:to_s).merge("outcome" => outcome.to_s)
