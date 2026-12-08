@@ -52,11 +52,11 @@ A move of an **Opportunity** to a new **Stage**, with its date and the **Email**
 The **Stage** an **Opportunity** moves to when its **Quiet period** runs out. A Prospect never becomes Ghosted, because it waits on the owner, not the other side.
 
 **Quiet period**:
-How long an **Opportunity** at a given **Stage** can go without hearing from the other side before it becomes Ghosted. Each open **Stage** has its own. It starts again on any incoming **Email** related to the **Opportunity**, on a **Stage change** made by the owner, and when a scheduled **Interview** takes place. The owner's own sent mail does not restart it.
+How long an **Opportunity** at a given **Stage** can go without hearing from the other side before it becomes Ghosted. Each open **Stage** has its own. It starts again on any incoming **Email** related to the **Opportunity**, on a **Stage change** made by the owner, and when a scheduled **Interview** takes place. The owner's own sent mail does not restart it. It pauses while the owner has an open Reply owed or Deadline **Follow-up**, and starts again when the last one closes.
 _Avoid_: timeout, silence window.
 
 **Follow-up**:
-A step the owner owes on an **Opportunity**, with a kind, a due date, and where it came from: an **Email**, an **Interview**, or the owner by hand. The kinds are Reply owed, Deadline, Prep, Thank-you and Own. When an open **Opportunity** past Prospect has no open **Follow-up** and no scheduled **Interview**, it is waiting on the other side, and its **Quiet period** is what counts down.
+A step the owner owes on an **Opportunity**, with a kind, a due date, and where it came from: an **Email**, an **Interview**, or the owner by hand. The kinds are Reply owed, Deadline, Prep, Thank-you and Own. It closes as done or as not needed, by hand or because an **Email** shows it was done. When an open **Opportunity** past Prospect has no open **Follow-up** and no scheduled **Interview**, it is waiting on the other side, and its **Quiet period** is what counts down.
 _Avoid_: task, to-do, next step (the card's next step can be an **Interview** too), "waiting on them" as a thing in its own right.
 
 **Locked field**:
