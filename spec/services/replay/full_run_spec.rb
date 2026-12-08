@@ -188,6 +188,79 @@ RSpec.describe Replay::FullRun do
     expect(row(report, "gmail/g-1.eml")).not_to include("cut")
   end
 
+  describe "synthetic Emails" do
+    # Two made-up Emails in a folder of their own: an offer from Brightwater, then a job alert.
+    def synthetic_samples
+      dir = File.join(@dir, "synthetic")
+      FileUtils.mkdir_p(dir)
+      File.binwrite(File.join(dir, "offer.eml"), <<~EML.gsub("\n", "\r\n"))
+        From: Rita Hiring <rita@brightwater.example>
+        To: Alex Candidate <alex@candidate.example>
+        Subject: Your offer from Brightwater
+        Date: Mon, 2 Nov 2026 08:00:00 +0000
+        Message-ID: <offer@brightwater.example>
+
+        We are pleased to offer you the position.
+      EML
+      File.binwrite(File.join(dir, "alert.eml"), <<~EML.gsub("\n", "\r\n"))
+        From: Job Board <alerts@jobboard.example>
+        To: Alex Candidate <alex@candidate.example>
+        Subject: New roles for you
+        Date: Mon, 2 Nov 2026 07:00:00 +0000
+        Message-ID: <alert@jobboard.example>
+
+        Ten new roles match your search.
+      EML
+      File.write(File.join(dir, "labels.csv"), <<~CSV)
+        file,inbox,label,kind,company,role,stage,thread,note
+        offer.eml,gmail,interview,offer,Brightwater,Engineer,offer,,
+        alert.eml,gmail,lookalike,job_alert,,,,,
+      CSV
+      Replay::Samples.new(dir, synthetic: true)
+    end
+
+    def synthetic_answers
+      answers.merge("Your offer from Brightwater" => relevant(opening(company: "Brightwater", stage: "offer")),
+                    "New roles for you" => lookalike("A job alert."))
+    end
+
+    def synthetic_part(report) = report[/^# Synthetic Emails.*/m]
+
+    it "replays them in their own empty database and scores them in a separate section" do
+      _, report = run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+      puts report if ENV["SHOW"]
+
+      real = report[/\A.*?(?=^# Synthetic Emails)/m]
+      expect(real).to include("Interview Emails: 3 caught, 0 missed", "Lookalikes: 3 stopped, 0 passed",
+                              "Company: 3 of 3 right", "#1 Startup")
+      expect(real).not_to include("Brightwater", "synthetic/")
+
+      synthetic = synthetic_part(report)
+      expect(synthetic).to include("made-up", "Interview Emails: 1 caught, 0 missed", "Lookalikes: 1 stopped, 0 passed",
+                                   "Company: 1 of 1 right", "Stage: 1 of 1 right", "LLM calls: 2 new, 0 reused, 0 failed",
+                                   "#1 Brightwater", "synthetic/offer.eml", "synthetic/alert.eml")
+      expect(synthetic).not_to include("Startup", "gmail/g-1.eml")
+    end
+
+    it "marks their results synthetic in the saved run" do
+      run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+
+      emails = saved_runs.sole["emails"]
+      expect(emails.find { _1["file"] == "synthetic/offer.eml" }).to include("synthetic" => true, "label" => "interview")
+      expect(emails.find { _1["file"] == "gmail/g-1.eml" }).to include("synthetic" => false)
+    end
+
+    it "reuses their saved answers like any other" do
+      run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+      llm = ScriptedLlm.new(synthetic_answers)
+
+      _, report = run(llm, synthetic: synthetic_samples)
+
+      expect(llm.calls).to be_empty
+      expect(synthetic_part(report)).to include("LLM calls: 0 new, 2 reused, 0 failed", "Interview Emails: 1 caught, 0 missed")
+    end
+  end
+
   def saved_runs
     Dir[File.join(@dir, "replay-runs/*.json")].map { JSON.parse(File.read(_1)) }.sort_by { _1["started_at"] }
   end

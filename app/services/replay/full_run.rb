@@ -8,6 +8,10 @@ module Replay
   # with their text, so thread summaries can quote them, and get no call: the narrow sent-mail call
   # needs open Deadlines, which don't exist until the Follow-ups slice. Incoming ones go through
   # the Prefilter; those it passes are prepared, sent to the LLM and applied.
+  #
+  # The synthetic Emails, when given, are replayed first from the same empty database and rolled
+  # back afterwards, so neither set's Opportunities are candidates for the other's Emails. They are
+  # scored apart and saved in the same run, marked synthetic.
   class FullRun
     # An Opportunity an Email landed on, read straight after the Email was applied.
     Landing = Data.define(:id, :company, :role, :stage) do
@@ -21,6 +25,10 @@ module Replay
         "##{id} #{name}#{via}"
       end
     end
+
+    # One set of samples replayed from an empty database: what happened to each, and what
+    # extraction made.
+    Replayed = Data.define(:samples, :outcomes, :opportunities)
 
     # What happened to one sample, read straight after it was applied. landed holds Landings;
     # answer is the AnswerRecord of its LLM call, or nil when no call was made.
@@ -50,7 +58,10 @@ module Replay
       def failed? = answer&.failed? == true
       def new_call? = !answer.nil? && !reused? && !failed?
 
-      def result = RunRecord::Result.new(file: sample.file, label: sample.label, result: verdict, cut:, answer:)
+      def result
+        RunRecord::Result.new(file: sample.file, label: sample.label, synthetic: sample.synthetic, result: verdict,
+                              cut:, answer:)
+      end
 
       # Why it wasn't counted as interview mail.
       def why
@@ -61,13 +72,15 @@ module Replay
       end
     end
 
+    # synthetic: the synthetic Samples, or nil to replay the owner's samples alone.
     # since: the saved run to compare with, by id or the start of one; else the latest.
-    def initialize(samples, llm:, owner_addresses:, fresh: false, since: nil, out: $stdout)
+    def initialize(samples, llm:, owner_addresses:, synthetic: nil, fresh: false, since: nil, out: $stdout)
       @samples = samples
+      @synthetic = synthetic
       @runs = Runs.new(samples.dir)
       @previous = since ? @runs.find(since) : @runs.latest
       @answers = Answers.new(llm, saved: @runs.answers, fresh:)
-      @owner_addresses = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
+      @owner_addresses = owner_addresses
       @out = out
     end
 
@@ -76,20 +89,38 @@ module Replay
 
       started_at = Time.current
       clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      @files = {}
-      outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
+      synthetic = @synthetic && rolled_back { replay_all(@synthetic, @synthetic.owner_addresses) }
+      real = replay_all(@samples, @owner_addresses)
+      outcomes = real.outcomes + (synthetic&.outcomes || [])
       run = RunRecord.new(
         id: @runs.new_id(started_at, @answers.model), model: @answers.model, provider: @answers.provider,
         prompt_version: Extraction::Prompt::VERSION, preparer_version: EmailPreparer::VERSION,
         started_at: started_at.iso8601(3), duration_ms: elapsed_ms(clock), emails: outcomes.map(&:result)
       )
-      report = FullReport.new(outcomes, dir: @samples.dir, run:, previous: @previous, opportunities:).to_s
+      report = FullReport.new(real, synthetic:, run:, previous: @previous).to_s
       @runs.save(run, report)
       @out.puts report
       0
     end
 
     private
+
+    def replay_all(samples, owner_addresses)
+      @owner = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
+      @inboxes = {}
+      @files = {}
+      outcomes = samples.each_with_index.map { |sample, index| replay(sample, index) }
+      Replayed.new(samples:, outcomes:, opportunities:)
+    end
+
+    def rolled_back
+      result = nil
+      ApplicationRecord.transaction(requires_new: true) do
+        result = yield
+        raise ActiveRecord::Rollback
+      end
+      result
+    end
 
     def replay(sample, index)
       email = store(sample, index)
@@ -140,7 +171,7 @@ module Replay
       headers = sample.headers
       from = headers.from
       inbox = inbox_for(sample.inbox)
-      sent = @owner_addresses.include?(ContactAddress.normalize(from[:address]))
+      sent = @owner.include?(ContactAddress.normalize(from[:address]))
       email = inbox.emails.create!(
         message_id: unique_message_id(headers), from_address: from[:address], from_name: from[:name],
         to_addresses: headers.to, cc_addresses: headers.cc, subject: headers.subject,
@@ -163,9 +194,8 @@ module Replay
     # applier knows which recipients are the owner.
     def inbox_for(provider)
       provider = Inbox::PROVIDERS.key?(provider) ? provider : "gmail"
-      @inboxes ||= {}
       @inboxes[provider] ||= begin
-        unused = @owner_addresses - Inbox.pluck(:address)
+        unused = @owner - Inbox.pluck(:address)
         Inbox.create!(provider:, address: unused.first || "owner-#{provider}@replay.invalid")
       end
     end

@@ -14,7 +14,8 @@ module Replay
   end
 
   # One sample's line in a run: its result, compared between runs, and the answer it got, if any.
-  RunRecord::Result = Data.define(:file, :label, :result, :cut, :answer) do
+  # synthetic marks one of the committed made-up Emails; runs saved before them have it nil.
+  RunRecord::Result = Data.define(:file, :label, :synthetic, :result, :cut, :answer) do
     def self.from_json(hash)
       answer = hash["answer"] && AnswerRecord.from_json(hash["answer"])
       new(**members.index_with { hash[_1.to_s] }.merge(answer:))

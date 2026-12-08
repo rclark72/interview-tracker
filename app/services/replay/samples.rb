@@ -5,13 +5,17 @@ module Replay
   # The labelled sample set the sample fetcher writes: labels.csv and one .eml per row, in date
   # order. A row's thread is its inbox's thread id from labels.csv, or else the thread root in the
   # message's own headers.
+  #
+  # The synthetic set is a folder of the same shape committed in the repository: made-up Emails to
+  # a made-up owner, replayed and scored apart from the owner's samples (spec section 13). Its file
+  # names are shown with a synthetic/ prefix.
   class Samples
     include Enumerable
 
     # company, role and stage are the owner's labels for the Opportunity an interview Email is about;
     # labelled_thread is the thread column, blank when the owner gave none.
     Sample = Data.define(:file, :inbox, :label, :thread_key, :source, :headers, :company, :role, :stage,
-                         :labelled_thread) do
+                         :labelled_thread, :synthetic) do
       def interview? = label == "interview"
       def lookalike? = label == "lookalike"
       def sent_at = headers.date
@@ -33,11 +37,25 @@ module Replay
       dir
     end
 
+    SYNTHETIC_DIR = Rails.root.join("replay/synthetic").to_s
+    # The made-up owner the synthetic Emails are written to. Fixed, so their prepared text, and
+    # with it the reuse of saved answers, doesn't depend on whose checkout replays them.
+    SYNTHETIC_OWNER = "alex@candidate.example".freeze
+
+    def self.synthetic(dir = SYNTHETIC_DIR) = new(dir, synthetic: true)
+
     attr_reader :dir
 
-    def initialize(dir)
+    def initialize(dir, synthetic: false)
       @dir = dir
+      @synthetic = synthetic
     end
+
+    def synthetic? = @synthetic
+
+    # The owner's addresses for the synthetic set; nil for the owner's own samples, whose
+    # addresses replay is given.
+    def owner_addresses = (synthetic? ? [ SYNTHETIC_OWNER ] : nil)
 
     def each(&)
       samples.each(&)
@@ -63,10 +81,11 @@ module Replay
 
       source = File.binread(path).force_encoding(Encoding::UTF_8).scrub
       headers = EmailHeaders.new(source)
-      Sample.new(file: row["file"], inbox: row["inbox"].to_s, label: row["label"].to_s.strip.downcase,
+      file = synthetic? ? "synthetic/#{row['file']}" : row["file"]
+      Sample.new(file:, inbox: row["inbox"].to_s, label: row["label"].to_s.strip.downcase,
                  thread_key: row["thread"].to_s.strip.presence || headers.thread_root || row["file"],
                  source:, headers:, company: label(row, "company"), role: label(row, "role"),
-                 stage: label(row, "stage"), labelled_thread: label(row, "thread"))
+                 stage: label(row, "stage"), labelled_thread: label(row, "thread"), synthetic: synthetic?)
     end
 
     def label(row, column)
