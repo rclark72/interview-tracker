@@ -34,4 +34,14 @@ class Setting < ApplicationRecord
 
   # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.
   def llm_ready? = llm_key_saved?
+
+  # After the first backfill the owner is asked, once, to skim the Filtered emails' senders.
+  # InboxPoll records backfilled_at once an Inbox's first poll, prefilter included, is done.
+  def filtered_senders_prompt?
+    filtered_senders_prompted_at.nil? && Inbox.backfilled.exists? && Email.filtered.exists?
+  end
+
+  def filtered_senders_prompted!
+    self.class.current.tap { _1.update!(filtered_senders_prompted_at: Time.current) unless _1.filtered_senders_prompted_at }
+  end
 end

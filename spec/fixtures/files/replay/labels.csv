@@ -1,0 +1,8 @@
+file,inbox,label,kind,company,role,stage,thread,note
+gmail/g-3.eml,gmail,interview,outreach,Startup,Engineer,screening,t3,Same sender in a new thread
+gmail/g-2.eml,gmail,interview,scheduling,Startup,Engineer,screening,t1,Reply with no keyword
+gmail/g-1.eml,gmail,interview,scheduling,Startup,Engineer,screening,t1,First contact
+gmail/g-4.eml,gmail,lookalike,job_alert,,,,t4,Job alert
+gmail/g-5.eml,gmail,lookalike,,,,,t5,Newsletter
+gmail/g-6.eml,gmail,lookalike,,,,,t6,Advice newsletter with a keyword
+gmail/g-7.eml,gmail,interview,scheduling,Startup,Engineer,screening,t1,The owner's own reply
