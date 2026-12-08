@@ -180,6 +180,10 @@ button.val:hover { background: var(--bg); }
 .provider-tag { font-size: 11px; font-weight: 500; color: var(--mute); }
 .inbox-actions { margin-top: 8px; gap: 8px; align-items: center; }
 .server-row { gap: 12px; }
+.key-test { margin-top: 10px; padding: 8px 12px; border-radius: 6px; max-width: 40rem; }
+.key-test-ok { background: var(--okbg); color: var(--ok); }
+.key-test-bad { background: var(--hotbg); }
+.key-test-bad b { color: var(--hot); }
 
 /* Review list: the header button, the drawer, its items, and the dot on a card that needs review. */
 a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }

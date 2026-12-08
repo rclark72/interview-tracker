@@ -24,11 +24,11 @@ RSpec.describe "Settings", type: :request do
     post settings_inboxes_path, params: { inbox: { provider: "fastmail", address: "owner@fastmail.example" } }
     fastmail = Inbox.fastmail.sole
     post test_settings_inbox_path(fastmail), params: { inbox: { app_password: "fm-secret" } }
-    expect(flash[:notice]).to eq("Connected to Fastmail as owner@fastmail.example.")
+    expect(flash[:key_test]).to include("message" => "Connected to Fastmail as owner@fastmail.example.")
     patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-secret", llm_model: "claude-haiku-5-5" } }
 
     expect(Inbox.gmail.order(:id).pluck(:address)).to eq(%w[owner@gmail.example work@gmail.example])
-    expect(Inbox.gmail.first).to have_attributes(app_password: "abcdefghijklmnop", status: "not_set_up")
+    expect(Inbox.gmail.first).to have_attributes(app_password: "abcdefghijklmnop", status: "connected")
     expect(fastmail.reload).to be_connected
     expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant-secret", llm_ready?: true)
 
@@ -99,7 +99,7 @@ RSpec.describe "Settings", type: :request do
     allow(Imap::Session).to receive(:connect).and_return(refusing, server)
 
     post test_settings_inbox_path(inbox)
-    expect(flash[:alert]).to include("refused the login")
+    expect(flash[:key_test]["message"]).to include("refused the login")
     expect(inbox.reload).to be_failing
 
     post test_settings_inbox_path(inbox)
@@ -111,7 +111,7 @@ RSpec.describe "Settings", type: :request do
 
     post test_settings_inbox_path(inbox), params: { _method: "post", inbox: { address: "owner@gmail.example" } }
 
-    expect(flash[:notice]).to eq("Connected to Gmail as owner@gmail.example.")
+    expect(flash[:key_test]).to include("message" => "Connected to Gmail as owner@gmail.example.")
   end
 
   it "still renders with a failing Inbox whose saved secrets can't be decrypted" do

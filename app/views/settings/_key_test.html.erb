@@ -1,0 +1,13 @@
+<%# What testing a saved key, password or client ID found, below its fields. Locals: result. %>
+<div class="key-test key-test-<%= result.ok? ? "ok" : "bad" %>" role="status">
+  <b><%= result.message %></b>
+  <% if result.fix_url %>
+    <%= link_to result.fix_label, result.fix_url, target: "_blank", rel: "noopener" %>
+  <% end %>
+  <% if result.server_said %>
+    <br><span class="server-said sm mute">The server said: <%= result.server_said %></span>
+  <% end %>
+  <% if result.saved_anyway %>
+    <br><span class="sm"><%= KeyTestResult::SAVED_ANYWAY %></span>
+  <% end %>
+</div>

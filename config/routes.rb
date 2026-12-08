@@ -62,6 +62,8 @@ Rails.application.routes.draw do
     resource :llm, only: :update, module: :settings
     resource :quiet_periods, only: :update, module: :settings
     resource :time_zone, only: :update, module: :settings
-    resource :brandfetch, only: :update, module: :settings
+    resource :brandfetch, only: :update, module: :settings do
+      post :test
+    end
   end
 end

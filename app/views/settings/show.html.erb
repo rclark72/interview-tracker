@@ -56,6 +56,7 @@
         <%= form.button "Test connection", formaction: test_settings_inbox_path(inbox),
               name: "_method", value: "post", data: { turbo_submits_with: "Testing…" } %>
       </div>
+      <%= render "settings/key_test", result: @key_test if @key_test&.for_form == "inbox-#{inbox.id}" %>
     <% end %>
     <div class="row inbox-actions">
       <% if inbox.removable? %>
@@ -189,7 +190,14 @@
       <%= form.label :brandfetch_client_id, "Brandfetch client ID" %>
       <%= form.text_field :brandfetch_client_id, autocomplete: "off", placeholder: "Not saved" %>
     </div>
-    <div class="row"><%= form.submit "Save" %></div>
+    <div class="row">
+      <%= form.submit "Save" %>
+      <% if Setting.current.brandfetch_client_id %>
+        <%= form.button "Test again", formaction: test_settings_brandfetch_path, name: "_method", value: "post",
+              data: { turbo_submits_with: "Testing…" } %>
+      <% end %>
+    </div>
+    <%= render "settings/key_test", result: @key_test if @key_test&.for_form == "brandfetch" %>
   <% end %>
 </section>
 </main>

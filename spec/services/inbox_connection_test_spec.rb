@@ -13,23 +13,48 @@ RSpec.describe InboxConnectionTest do
 
     result = test_with(server)
 
-    expect(result).to have_attributes(ok?: true, message: "Connected to Fastmail as owner@fastmail.example.")
+    expect(result).to have_attributes(ok?: true, outcome: :connected, message: "Connected to Fastmail as owner@fastmail.example.")
     expect(server.commands).to eq(%i[login examine examine logout disconnect])
     expect(inbox.reload).to have_attributes(status: "connected", last_error: nil)
   end
 
-  it "marks the Inbox failing when the login is refused" do
-    result = test_with(FakeImap.new(refuse_login: "[AUTHENTICATIONFAILED] Invalid credentials"))
+  # What each provider's server answers a refused login with: the text of its NO.
+  refusals = {
+    "gmail" => [ "[AUTHENTICATIONFAILED] Invalid credentials (Failure)", :refused_ask_admin ],
+    "fastmail" => [ "[AUTHENTICATIONFAILED] Authentication failed", :refused_basic_plan ],
+    "yahoo" => [ "[AUTHENTICATIONFAILED] LOGIN Invalid credentials", :refused_app_password ],
+    "aol" => [ "[AUTHENTICATIONFAILED] LOGIN Invalid credentials", :refused_app_password ],
+    "icloud" => [ "[AUTHENTICATIONFAILED] Authentication failed.", :refused_app_password ],
+    "zoho" => [ "[AUTHENTICATIONFAILED] Invalid credentials", :refused_app_password ],
+    "proton" => [ "[AUTHENTICATIONFAILED] Invalid username or password", :refused_app_password ],
+    "other" => [ "[AUTHENTICATIONFAILED] Authentication failed.", :refused_app_password ]
+  }.freeze
 
-    expect(result).to have_attributes(ok?: false, message: include("refused the login"))
-    expect(inbox.reload).to have_attributes(status: "failing", last_error: include("Invalid credentials"))
+  it "has a refusal for every provider" do
+    expect(refusals.keys).to match_array(Inbox::PROVIDERS.keys)
   end
 
-  it "leaves the status alone when the server can't be reached" do
-    result = InboxConnectionTest.call(inbox, connect: ->(*) { raise SocketError, "getaddrinfo failed" })
+  refusals.each do |provider, (server_text, cause)|
+    it "names the likely cause when #{Inbox::PROVIDER_NAMES[provider]} refuses the login, keeping what the server said" do
+      inbox = Inbox.create!(provider:, address: "owner@#{provider}.example", app_password: "secret",
+                            **(provider == "other" ? { host: "mail.work.example", port: 993 } : {}))
 
-    expect(result).to have_attributes(ok?: false, message: "Couldn't check Fastmail: getaddrinfo failed")
-    expect(inbox.reload).to be_not_set_up
+      result = InboxConnectionTest.call(inbox, connect: ->(i, &block) {
+        Imap::Session.open(i, client: ->(*) { FakeImap.new(refuse_login: server_text) }, &block)
+      })
+
+      expect(result).to have_attributes(ok?: false, outcome: cause, server_said: server_text)
+      expect(inbox.reload).to have_attributes(status: "failing", last_error: server_text)
+    end
+  end
+
+  [ SocketError.new("getaddrinfo failed"), Errno::ECONNREFUSED.new, Net::OpenTimeout.new ].each do |error|
+    it "tells no network apart and leaves the status alone (#{error.class})" do
+      result = InboxConnectionTest.call(inbox, connect: ->(*) { raise error })
+
+      expect(result).to have_attributes(ok?: false, outcome: :no_network)
+      expect(inbox.reload).to be_not_set_up
+    end
   end
 
   it "marks the Inbox failing when its saved password can't be decrypted" do
