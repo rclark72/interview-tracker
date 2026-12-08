@@ -30,10 +30,21 @@ module Seeds
     Contact.new(name:, employer:).tap { |contact| addresses.each { contact.add_address(_1) } }.tap(&:save!)
   end
 
+  def inbox
+    Inbox.find_or_create_by!(provider: :fastmail, address: "owner@home.example")
+  end
+
+  # Where a seeded Email sits in the made-up Inbox. Each one starts its own thread.
+  def location(message_id)
+    @uid = (@uid || 0) + 1
+    { inbox:, mailbox: "INBOX", uidvalidity: 1, uid: @uid, thread_key: message_id }
+  end
+
   def email(subject, from:, at:, direction: :incoming, to: [ "owner@home.example" ])
     @count = (@count || 0) + 1
+    message_id = "<seed-#{@count}@#{from.split('@').last}>"
     Email.create!(
-      message_id: "<seed-#{@count}@#{from.split('@').last}>", subject:, from_address: from,
+      **location(message_id), message_id:, subject:, from_address: from,
       to_addresses: to, sent_at: at, direction:, processing_state: direction == :sent ? :unprocessed : :checked,
       relevant: direction == :sent ? nil : true
     )
@@ -225,7 +236,8 @@ ActiveRecord::Base.transaction do
   s.take_part(opp, theo, :recruiter)
 
   # Lookalikes: checked, relevant to nothing
-  Email.create!(message_id: "<seed-alert-1@linkedin.example>", from_address: "jobalerts-noreply@linkedin.example",
+  Email.create!(**s.location("<seed-alert-1@linkedin.example>"),
+                message_id: "<seed-alert-1@linkedin.example>", from_address: "jobalerts-noreply@linkedin.example",
                 subject: "30 new jobs for Backend Engineer", sent_at: now - 1.day, direction: :incoming,
                 processing_state: :checked, relevant: false, relevance_reason: "Job alert, not written to the owner")
 end

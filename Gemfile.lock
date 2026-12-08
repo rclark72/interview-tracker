@@ -357,6 +357,8 @@ DEPENDENCIES
   foreman
   importmap-rails
   jbuilder
+  mail (~> 2.9)
+  net-imap (~> 0.6)
   propshaft
   puma (>= 5.0)
   rails (~> 8.1.4, >= 8.1.4.1)
