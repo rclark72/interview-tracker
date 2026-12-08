@@ -106,3 +106,7 @@ A proposal that two **Opportunities** are the same, for the owner to merge or di
 **Review list**:
 Where the owner sees every open **Flag**, **Suggested change** and **Merge suggestion**.
 _Avoid_: queue, inbox (an **Inbox** is an email account).
+
+**Demo**:
+A made-up job search the owner can try before setting up: real **Companies**, but every **Opportunity**, **Contact** and **Email** is invented. It never reads mail. Setting up for real throws it away.
+_Avoid_: sample data, sandbox, seed data.
