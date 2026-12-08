@@ -212,10 +212,11 @@ RSpec.describe Preflight do
       expect(preflight.problems).to be_empty
     end
 
-    it "isn't checked when the server won't start" do
+    it "isn't checked when the server won't start, though Redis's port still is" do
       busy_ports << 6379
 
-      expect(preflight(check_ports: false).problems).to be_empty
+      expect(preflight(check_web_port: false).problems.sole.title)
+        .to eq("Something is already answering on port 6379, Redis's port (REDIS_PORT).")
     end
   end
 

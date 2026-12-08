@@ -6,7 +6,7 @@ require_relative "../lib/preflight"
 APP_ROOT = File.expand_path("..", __dir__)
 SKIP_SERVER = ARGV.include?("--skip-server")
 
-problems = Preflight.new(root: APP_ROOT, check_ports: !SKIP_SERVER).report
+problems = Preflight.new(root: APP_ROOT, check_web_port: !SKIP_SERVER).report
 abort problems if problems
 
 require "fileutils"

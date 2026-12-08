@@ -42,14 +42,15 @@ class Preflight
     false
   end
 
-  # check_ports is false when bin/setup won't start the server.
-  def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, port_free: nil, check_ports: true)
+  # check_web_port is false when bin/setup won't start the server. Redis's
+  # port is checked either way: bin/dev starts its own Redis there.
+  def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, port_free: nil, check_web_port: true)
     @root = root
     @run = run || method(:shell)
     @env = env
     @ruby_version = ruby_version
     @port_free = port_free || method(:nothing_answering?)
-    @check_ports = check_ports
+    @check_web_port = check_web_port
   end
 
   def problems
@@ -103,7 +104,7 @@ class Preflight
       problems << Problem.new("redis-cli is not on PATH.", redis_install) unless command?("redis-cli")
     end
     port = Integer(@env.fetch("REDIS_PORT", "6379"))
-    if @check_ports && !@port_free.call(port)
+    unless @port_free.call(port)
       problems << Problem.new("Something is already answering on port #{port}, Redis's port (REDIS_PORT).",
                               stop_redis, "Or use another port: REDIS_PORT=#{port + 1} bin/setup")
     end
@@ -145,7 +146,7 @@ class Preflight
 
   def web_port_problems
     port = Integer(@env.fetch("PORT", "3000"))
-    return [] if !@check_ports || @port_free.call(port)
+    return [] if !@check_web_port || @port_free.call(port)
 
     [ Problem.new("Something is already answering on port #{port}, the web port (PORT).", nil,
                   "Stop it, or use another port: PORT=#{port + 1} bin/setup") ]
