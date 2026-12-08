@@ -1,0 +1,59 @@
+<%# PROTOTYPE variant B, Checklist: every step on one page, done ones folded, the open one expanded with help inline. %>
+<% c = Prototype::FirstRunsController %>
+<% summaries = {
+  "zone" => "Eastern Time (US & Canada)",
+  "mail" => "Read",
+  "llm" => "#{c::LLM_HELP[@llm][:name]} key works",
+  "inbox" => @inbox_connected ? "jordan.lee@gmail.com connected" : "Not connected",
+  "logos" => "Logos work"
+} %>
+<header class="top">
+  <h1>Set up your tracker</h1>
+  <% done = c::STEPS.keys.count { step_status(_1) == "done" } %>
+  <% unless @screen == "choose" %><span class="mute"><%= done %> of <%= c::STEPS.size - 1 %> done</span><% end %>
+  <span class="grow"></span>
+  <% unless @screen == "choose" %><%= link_to "Finish later", proto_path(later: "1") %><% end %>
+</header>
+<main class="fr-b">
+  <% if @screen == "choose" %>
+    <div class="fr-b-intro">
+      <p>This tracker reads your job-search mail and keeps every Opportunity, Interview and Follow-up on one board, on this computer. Setting it up takes about 10 minutes and these steps:</p>
+    </div>
+  <% end %>
+
+  <ol class="plain fr-b-list">
+    <% c::STEPS.each do |step, title| %>
+      <% status = step_status(step) %>
+      <li class="fr-b-step fr-<%= status %> panel">
+        <div class="row nowrap fr-b-head">
+          <span class="fr-b-n"><%= status == "done" ? "✓" : step_number(step) %></span>
+          <h2><%= title %></h2>
+          <% if c::SKIPPABLE.include?(step) && status != "now" %><span class="mute sm">optional</span><% end %>
+          <span class="grow"></span>
+          <% if status == "done" %><span class="mute sm"><%= summaries[step] %></span><% end %>
+          <% if status == "skipped" %><span class="fr-pill fr-skipped">Skipped</span><% end %>
+          <% if %w[done skipped].include?(status) %><%= link_to(status == "skipped" ? "Set up" : "Change", proto_path(step: step), class: "sm") %><% end %>
+        </div>
+        <% if status == "now" %>
+          <div class="fr-b-body">
+            <%= render "intro", step: %>
+            <% if %w[llm inbox logos].include?(step) %>
+              <details class="fr-b-help" open><summary>Where do I find this?</summary><%= render "help", step: %></details>
+            <% end %>
+            <%= render "fields", step: %>
+            <%= render "nav", step: %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+
+  <% if @screen == "choose" %>
+    <div class="row fr-b-start">
+      <%= link_to "Set it up for real", proto_path(step: "zone"), class: "btn pri" %>
+      <span class="mute">or</span>
+      <%= link_to "Try it with demo data", proto_path(step: "demo"), class: "btn" %>
+      <span class="mute sm">A made-up job search at real companies. Nothing reads your mail.</span>
+    </div>
+  <% end %>
+</main>

@@ -1,0 +1,10 @@
+<%# PROTOTYPE, throwaway. Three variants of first run on one dev-only route: ?variant=A|B|C. %>
+<% content_for :title, "First run (prototype) · Interview Tracker" %>
+<% if @screen == "demo" %>
+  <%= render "demo" %>
+<% elsif @later || @started %>
+  <%= render "after" %>
+<% else %>
+  <%= render "variant_#{@variant.downcase}" %>
+<% end %>
+<%= render "switcher" %>

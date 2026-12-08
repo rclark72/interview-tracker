@@ -1,0 +1,32 @@
+<%# PROTOTYPE: what a test said, for the step on screen. Locals: step. %>
+<% c = Prototype::FirstRunsController %>
+<% llm = c::LLM_HELP[@llm][:name] %>
+<% box = ->(kind, &block) { tag.div(class: "fr-result fr-#{kind}", role: "status", &block) } %>
+<% case [step, @result] %>
+<% in ["llm", "ok"] %>
+  <%= box.(:ok) { safe_join([tag.b("Works."), " Reading mail and searching the web for Company profiles both passed."]) } %>
+<% in ["llm", "no_search"] %>
+  <%= box.(:warn) { safe_join([tag.b("Works for reading your mail."), " Company profiles need billing on this key. ",
+        link_to("Set up billing on Google AI Studio", "https://aistudio.google.com/usage", target: "_blank"),
+        tag.br, tag.span("You can carry on: Companies will show without a profile until billing is on.", class: "sm")]) } %>
+<% in ["llm", "wrong_key"] %>
+  <%= box.(:bad) { safe_join([tag.b("#{llm} doesn't recognise this key."), " Check you copied all of it, or create a new one. ",
+        link_to("Open API keys", "https://platform.claude.com/keys/api-keys", target: "_blank"),
+        tag.br, tag.span("Saved anyway, so you can Test again without pasting it.", class: "sm")]) } %>
+<% in ["llm", "no_credits"] %>
+  <%= box.(:bad) { safe_join([tag.b("This key has no credits."), " #{llm} needs prepaid credit before it answers. Buy the $5 minimum, then Test again. ",
+        link_to("Open Billing", "https://platform.openai.com/account/billing/overview", target: "_blank"),
+        tag.br, tag.span("Saved anyway, so you can Test again without pasting it.", class: "sm")]) } %>
+<% in ["llm", "rate_limit"] %>
+  <%= box.(:warn) { safe_join([tag.b("#{llm} is busy right now."), " The key looks fine; it hit a rate limit. Test again in a minute."]) } %>
+<% in ["inbox", "ok"] %>
+  <%= box.(:ok) { safe_join([tag.b("Connected."), " Found All Mail and Sent. Nothing has been read yet: that starts when you finish."]) } %>
+<% in ["inbox", "refused"] %>
+  <%= box.(:bad) { safe_join([tag.b(c::INBOX_HELP[@inbox][:refused]), tag.br,
+        tag.span("The server said: [AUTHENTICATIONFAILED] Invalid credentials (Failure)", class: "sm mute")]) } %>
+<% in ["logos", "ok"] %>
+  <%= box.(:ok) { safe_join([tag.b("Logos work.")]) } %>
+<% in ["logos", "rejected"] %>
+  <%= box.(:bad) { safe_join([tag.b("Brandfetch rejected this client ID (invalid client id)."), " Copy it again from the Brandfetch dashboard."]) } %>
+<% else %>
+<% end %>

@@ -1,0 +1,12 @@
+<%# PROTOTYPE: Back, Skip, Continue for a step. Locals: step. %>
+<% c = Prototype::FirstRunsController %>
+<% unless step == "finish" %>
+  <div class="row fr-nav">
+    <%= link_to "Back", proto_path(step: prev_step(step)), class: "btn" %>
+    <span class="grow"></span>
+    <% if c::SKIPPABLE.include?(step) %>
+      <%= link_to "Skip for now", proto_path(step: next_step(step), skipped: (@skipped | [step]).join(",")), class: "link mute" %>
+    <% end %>
+    <%= link_to step == "mail" ? "Got it" : "Continue", proto_path(step: next_step(step), skipped: (@skipped - [step]).join(",")), class: "btn pri" %>
+  </div>
+<% end %>

@@ -1,0 +1,33 @@
+<%# PROTOTYPE, throwaway: the floating bar. Not part of the design being judged. %>
+<% scenarios = {
+  "First visit: the choice" => proto_path(step: "choose", skipped: ""),
+  "1 Time zone" => proto_path(step: "zone", skipped: ""),
+  "2 Your mail and what it costs" => proto_path(step: "mail", skipped: ""),
+  "3 LLM key, not saved yet" => proto_path(step: "llm", llm: "anthropic", skipped: ""),
+  "3 LLM key works" => proto_path(step: "llm", llm: "anthropic", result: "ok", skipped: ""),
+  "3 LLM key works, can't search (Gemini free)" => proto_path(step: "llm", llm: "gemini", result: "no_search", skipped: ""),
+  "3 LLM key wrong" => proto_path(step: "llm", llm: "anthropic", result: "wrong_key", skipped: ""),
+  "3 LLM key has no credits (OpenAI)" => proto_path(step: "llm", llm: "openai", result: "no_credits", skipped: ""),
+  "3 LLM key rate limited" => proto_path(step: "llm", llm: "anthropic", result: "rate_limit", skipped: ""),
+  "4 Inbox, Gmail, before saving" => proto_path(step: "inbox", inbox: "gmail"),
+  "4 Inbox, Gmail refused the login" => proto_path(step: "inbox", inbox: "gmail", result: "refused"),
+  "4 Inbox, Fastmail connected" => proto_path(step: "inbox", inbox: "fastmail", result: "ok"),
+  "5 Logos, Brandfetch rejected the ID" => proto_path(step: "logos", result: "rejected"),
+  "6 Finish, LLM skipped" => proto_path(step: "finish", skipped: "llm"),
+  "6 Finish, no Inbox connected" => proto_path(step: "finish", no_inbox: "1"),
+  "After Finish: first Backfill running" => proto_path(step: "finish", started: "1"),
+  "After Finish later: resume from the banner" => proto_path(step: "llm", later: "1"),
+  "Demo mode" => proto_path(step: "demo")
+} %>
+<div class="proto-bar" data-controller="prototype-switcher"
+     data-prototype-switcher-variants-value="<%= Prototype::FirstRunsController::VARIANTS.keys.to_json %>"
+     data-prototype-switcher-current-value="<%= @variant %>">
+  <button type="button" data-action="prototype-switcher#prev" aria-label="Previous variant">←</button>
+  <b><%= @variant %> (<%= Prototype::FirstRunsController::VARIANTS[@variant] %>)</b>
+  <button type="button" data-action="prototype-switcher#next" aria-label="Next variant">→</button>
+  <select data-action="prototype-switcher#scenario" aria-label="Jump to a screen">
+    <option value="">Jump to…</option>
+    <% scenarios.each do |label, path| %><option value="<%= path %>"><%= label %></option><% end %>
+  </select>
+  <span class="proto-state">step=<%= @screen %> result=<%= @result %> skipped=<%= @skipped.join(",").presence || "none" %><%= " inbox=none" unless @inbox_connected %></span>
+</div>

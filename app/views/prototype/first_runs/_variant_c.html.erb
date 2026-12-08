@@ -1,0 +1,35 @@
+<%# PROTOTYPE variant C, Drawer: the empty tracker stays behind; the walkthrough is a panel on its right. %>
+<% c = Prototype::FirstRunsController %>
+<div class="fr-c <%= "fr-c-open" unless @screen == "choose" %>">
+  <%= render "tracker", cards: false %>
+
+  <% if @screen == "choose" %>
+    <div class="fr-c-empty panel">
+      <h2>Your tracker is empty</h2>
+      <p class="mute">It fills itself from your job-search mail: every Opportunity, Interview and Follow-up lands on this board.</p>
+      <div class="row">
+        <%= link_to "Set it up for real", proto_path(step: "zone"), class: "btn pri" %>
+        <%= link_to "Try it with demo data", proto_path(step: "demo"), class: "btn" %>
+      </div>
+      <p class="mute sm">Setting up takes about 10 minutes and about $5 of LLM credit. The demo is made-up data at real companies, and nothing reads your mail.</p>
+    </div>
+  <% else %>
+    <aside class="fr-c-drawer" aria-label="Set up">
+      <div class="row nowrap">
+        <span class="mute sm">Setting up · <%= step_number(@screen) %> of <%= c::STEPS.size %></span>
+        <span class="grow"></span>
+        <%= link_to "×", proto_path(later: "1"), class: "fr-c-close", title: "Finish later", aria: { label: "Finish later" } %>
+      </div>
+      <div class="fr-c-dots">
+        <% c::STEPS.each_key do |step| %><span class="fr-<%= step_status(step) %>" title="<%= c::STEPS[step] %>"></span><% end %>
+      </div>
+      <h2><%= c::STEPS[@screen] %></h2>
+      <%= render "intro", step: @screen %>
+      <% if %w[llm inbox logos].include?(@screen) %>
+        <details class="fr-c-help" <%= "open" if %w[wrong_key no_credits refused rejected].include?(@result) %>><summary>How do I get one?</summary><%= render "help", step: @screen %></details>
+      <% end %>
+      <%= render "fields", step: @screen %>
+      <%= render "nav", step: @screen %>
+    </aside>
+  <% end %>
+</div>

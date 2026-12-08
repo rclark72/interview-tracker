@@ -1,0 +1,9 @@
+<%# PROTOTYPE: demo mode, the same in every variant (decided on the demo data ticket). %>
+<div class="banner fr-demo-banner" role="status">
+  <strong>Demo: made-up data, nothing syncs.</strong>
+  Real companies, invented people and mail, dated from when you opened it.
+  <span class="grow"></span>
+  <%= link_to "Reset demo", proto_path(step: "demo"), class: "btn" %>
+  <%= link_to "Set it up for real", proto_path(step: "zone", skipped: ""), class: "btn pri" %>
+</div>
+<%= render "tracker", cards: true %>

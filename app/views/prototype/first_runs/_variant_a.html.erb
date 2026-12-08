@@ -1,0 +1,48 @@
+<%# PROTOTYPE variant A, Wizard: a page of its own, one step at a time, help in a column beside the field. %>
+<% c = Prototype::FirstRunsController %>
+<div class="fr-a">
+  <header class="fr-a-top">
+    <b>Interview tracker</b>
+    <span class="grow"></span>
+    <% unless @screen == "choose" %><%= link_to "Finish later", proto_path(later: "1"), class: "sm" %><% end %>
+  </header>
+
+  <% if @screen == "choose" %>
+    <main class="fr-a-choose">
+      <h1>Your job search, in one place</h1>
+      <p class="mute">This tracker reads your job-search mail and keeps every Opportunity, Interview and Follow-up on one board. It runs on this computer.</p>
+      <div class="fr-a-tiles">
+        <%= link_to proto_path(step: "zone"), class: "fr-a-tile panel primary" do %>
+          <h2>Set it up for real</h2>
+          <p>Connect your mail and an LLM key. About 10 minutes.</p>
+          <p class="mute sm">You'll need your email login and about $5 of LLM credit.</p>
+          <span class="btn pri">Start</span>
+        <% end %>
+        <%= link_to proto_path(step: "demo"), class: "fr-a-tile panel" do %>
+          <h2>Try it with demo data</h2>
+          <p>A made-up job search at real companies. Nothing reads your mail.</p>
+          <p class="mute sm">Set it up for real whenever you like; the demo is thrown away.</p>
+          <span class="btn">Open the demo</span>
+        <% end %>
+      </div>
+    </main>
+  <% else %>
+    <ol class="fr-a-rail">
+      <% c::STEPS.each do |step, title| %>
+        <li class="fr-<%= step_status(step) %>"><span class="n"><%= step_status(step) == "done" ? "✓" : step_number(step) %></span><%= title %></li>
+      <% end %>
+    </ol>
+    <main class="fr-a-step">
+      <section class="fr-a-form panel">
+        <p class="mute sm">Step <%= step_number(@screen) %> of <%= c::STEPS.size %><%= " · optional" if c::SKIPPABLE.include?(@screen) %></p>
+        <h2><%= c::STEPS[@screen] %></h2>
+        <%= render "intro", step: @screen %>
+        <%= render "fields", step: @screen %>
+        <%= render "nav", step: @screen %>
+      </section>
+      <% if %w[llm inbox logos].include?(@screen) %>
+        <aside class="fr-a-help"><%= render "help", step: @screen %></aside>
+      <% end %>
+    </main>
+  <% end %>
+</div>

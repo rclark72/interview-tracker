@@ -1,0 +1,38 @@
+<%# PROTOTYPE: a static copy of the Home page, empty or full of demo Opportunities. Locals: cards. %>
+<% columns = {
+  "Prospect" => [["Stripe", "#635bff", "Staff Engineer, Payments", nil]],
+  "Applied" => [["Shopify", "#5e8e3e", "Senior Backend Developer", "via Northpoint Talent"], ["Figma", "#a259ff", "Platform Engineer", nil]],
+  "Screening" => [["Slack", "#e01e5a", "Senior Software Engineer", "Recruiter call #{(Date.current + 2).strftime("%a")} 2:00 PM"]],
+  "Interviewing" => [["Vercel", "#000000", "Engineering Manager", "Onsite #{(Date.current + 4).strftime("%a")} 10:00 AM"], ["Atlassian", "#0052cc", "Principal Engineer", nil]],
+  "Offer" => [["Notion", "#191919", "Senior Engineer", "Reply owed by Fri"]],
+  "Closed" => [["Dropbox", "#0061fe", "Backend Engineer", "Ghosted"]]
+} %>
+<header class="top">
+  <h1>Interview tracker</h1>
+  <a class="btn" href="#">Review list <b><%= cards ? 4 : 0 %></b></a>
+  <span class="grow"></span>
+  <button type="button" <%= "disabled title='Not available in demo'".html_safe if cards %>>Sync now</button>
+  <a href="#">Filtered emails</a>
+  <a href="#">Settings</a>
+</header>
+<section class="week" aria-label="This week">
+  <div class="wk-d latecol"><div class="wk-h">Overdue</div><% if cards %><div class="wk-i"><b>Shopify</b><br>Follow up</div><% else %><span class="sm mute">none</span><% end %></div>
+  <% 7.times do |i| %>
+    <div class="wk-d <%= "today" if i.zero? %>"><div class="wk-h"><%= (Date.current + i).strftime("%a %-d") %></div>
+      <% if cards && i == 2 %><div class="wk-i int"><b>Slack</b><br>2:00 PM · Recruiter call</div><% end %>
+      <% if cards && i == 4 %><div class="wk-i int"><b>Vercel</b><br>10:00 AM · Onsite</div><% end %>
+    </div>
+  <% end %>
+</section>
+<section class="board" aria-label="Opportunities by Stage">
+  <% columns.each do |stage, list| %>
+    <div class="col"><h3><%= stage %> <span class="mute"><%= cards ? list.size : 0 %></span></h3>
+      <% if cards %>
+        <% list.each do |co, color, role, note| %>
+          <div class="card"><div class="row nowrap"><span class="mono" style="width:22px;height:22px;background:<%= color %>"><%= co[0] %></span><span class="co"><%= co %></span></div>
+            <div class="role"><%= role %></div><% if note %><div class="nl int"><%= note %></div><% end %></div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

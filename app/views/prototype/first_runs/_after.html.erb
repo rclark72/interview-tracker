@@ -1,0 +1,15 @@
+<%# PROTOTYPE: the tracker after Finish, or after Finish later. %>
+<% c = Prototype::FirstRunsController %>
+<% if @started %>
+  <div class="banner banner-setup" role="status">
+    <strong>Reading the last two months of jordan.lee@gmail.com…</strong> 340 of about 2,500 emails. Opportunities appear on the board as they're found.
+    <% if @skipped.include?("llm") %><br><strong>Add an LLM key to start reading your mail.</strong> Emails wait until then. <%= link_to "Add a key", proto_path(step: "llm", started: nil), class: "sm" %><% end %>
+  </div>
+<% else %>
+  <% left = c::STEPS.keys.index(@screen) %>
+  <div class="banner banner-setup" role="status">
+    <strong>Finish setting up:</strong> <%= c::STEPS.size - left %> of <%= c::STEPS.size %> steps left (next: <%= c::STEPS[@screen] %>).
+    <%= link_to "Resume", proto_path(later: nil) %> or <%= link_to "try it with demo data", proto_path(step: "demo") %>.
+  </div>
+<% end %>
+<%= render "tracker", cards: false %>

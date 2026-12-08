@@ -1,0 +1,101 @@
+<%# PROTOTYPE: the body of one walkthrough step, without its help. Locals: step. %>
+<% c = Prototype::FirstRunsController %>
+<% case step %>
+<% when "zone" %>
+  <div class="field">
+    <label for="fr-zone">Show times in</label>
+    <select id="fr-zone"><option>Eastern Time (US &amp; Canada)</option><option>Central Time (US &amp; Canada)</option><option>Pacific Time (US &amp; Canada)</option><option>London</option></select>
+  </div>
+  <p class="mute sm">Picked from your browser. Interviews set in another zone are shown in this one.</p>
+<% when "mail" %>
+  <div class="fr-facts">
+    <p><b>Your mail is only read.</b> Each Inbox is read over IMAP with an app password. Nothing is ever changed, moved or sent.</p>
+    <p><b>First, the last two months.</b> A filter on this computer sets aside about 4 in 10 emails, like newsletters and receipts, without sending them anywhere.</p>
+    <p><b>The rest go to the LLM you pick next</b>, on your own key, to spot job-search mail. That provider sees those emails.</p>
+  </div>
+  <table class="fr-cost">
+    <caption>What reading two months of mail cost on a real inbox of 2,500 emails</caption>
+    <tr><th>Claude Haiku 5.5 or GPT-6 Luna</th><td>about $1</td></tr>
+    <tr><th>Gemini Flash-Lite</th><td>about $3</td></tr>
+    <tr><th>After that</th><td>about 40¢ per 1,000 new emails</td></tr>
+    <tr><th>Company profiles</th><td class="mute">a few web searches per new Company (being measured)</td></tr>
+  </table>
+  <p class="mute sm">Logos, if you add them, load from Brandfetch, which sees which Companies you open.</p>
+<% when "llm" %>
+  <fieldset class="fr-choice">
+    <legend>Provider</legend>
+    <% c::LLM_HELP.each do |key, help| %>
+      <%= link_to proto_path(llm: key), class: class_names("fr-opt", on: key == @llm) do %>
+        <b><%= help[:name] %></b> <span class="mute sm"><%= help[:model] %>, <%= help[:cost] %> for two months</span>
+      <% end %>
+    <% end %>
+  </fieldset>
+  <div class="field">
+    <label for="fr-key"><%= c::LLM_HELP[@llm][:name] %> API key</label>
+    <input id="fr-key" type="password" placeholder="<%= @result == "none" ? "Paste the key" : "Saved. Type a new one to replace it." %>">
+  </div>
+  <div class="row">
+    <%= link_to "Save and test", proto_path(result: "ok"), class: "btn" %>
+    <% unless @result == "none" %><%= link_to "Test again", proto_path(result: @result), class: "btn" %><% end %>
+  </div>
+  <%= render "result", step: %>
+<% when "inbox" %>
+  <fieldset class="fr-choice">
+    <legend>Where your job-search mail is</legend>
+    <% { "gmail" => "Gmail", "fastmail" => "Fastmail" }.each do |key, name| %>
+      <%= link_to name, proto_path(inbox: key), class: class_names("fr-opt", on: key == @inbox) %>
+    <% end %>
+    <span class="fr-opt mute">Yahoo, iCloud, Proton, Other…</span>
+  </fieldset>
+  <p class="fr-result fr-warn sm"><%= c::INBOX_HELP[@inbox][:warning] %></p>
+  <div class="field">
+    <label for="fr-address">Address</label>
+    <input id="fr-address" type="email" value="<%= @inbox == "gmail" ? "jordan.lee@gmail.com" : "jordan@fastmail.com" %>">
+  </div>
+  <div class="field">
+    <label for="fr-password">App password</label>
+    <input id="fr-password" type="password" placeholder="<%= @result == "none" ? "16 characters" : "Saved. Type a new one to replace it." %>">
+  </div>
+  <div class="row">
+    <%= link_to "Save and test connection", proto_path(result: "ok"), class: "btn" %>
+    <% if @result == "refused" %><%= link_to "Use a different Inbox", proto_path(inbox: @inbox == "gmail" ? "fastmail" : "gmail"), class: "btn" %><% end %>
+  </div>
+  <%= render "result", step: %>
+<% when "logos" %>
+  <p>Optional. Companies show their logo instead of their initials.</p>
+  <div class="row fr-logos">
+    <span class="mono" style="width:32px;height:32px;background:#635bff">S</span>
+    <span class="mono" style="width:32px;height:32px;background:#e01e5a">S</span>
+    <span class="mono" style="width:32px;height:32px;background:#000">V</span>
+    <span class="mute sm">without a client ID</span>
+  </div>
+  <div class="field">
+    <label for="fr-bf">Brandfetch client ID</label>
+    <input id="fr-bf" type="text" placeholder="Paste the client ID">
+  </div>
+  <div class="row"><%= link_to "Save and test", proto_path(result: "ok"), class: "btn" %></div>
+  <%= render "result", step: %>
+  <p class="mute sm">Logos load straight from Brandfetch, so it sees which Companies you open.</p>
+<% when "finish" %>
+  <ul class="plain fr-summary">
+    <% c::STEPS.except("finish", "mail").each do |s, title| %>
+      <% status = s == "inbox" && !@inbox_connected ? "failing" : step_status(s) %>
+      <li><span class="fr-pill fr-<%= status %>"><%= { "done" => "Done", "skipped" => "Skipped", "failing" => "Not connected" }[status] || "Done" %></span>
+        <%= title %>
+        <% if s == "llm" && status == "skipped" %><span class="mute sm">Your mail is still read; Emails wait until a key is added.</span><% end %>
+        <% unless %w[done].include?(status) %><%= link_to "Go back", proto_path(step: s), class: "sm" %><% end %></li>
+    <% end %>
+  </ul>
+  <% if @inbox_connected %>
+    <p>Finishing starts reading the last two months of <b>jordan.lee@gmail.com</b>. It takes a few minutes; you can use the tracker while it runs.</p>
+    <div class="row"><%= link_to "Start reading my mail", proto_path(started: "1"), class: "btn hot" %></div>
+  <% else %>
+    <div class="fr-result fr-bad"><b>Finishing needs one connected Inbox.</b> Without one there's nothing to read.</div>
+    <div class="row">
+      <%= link_to "Add a different Inbox", proto_path(step: "inbox", inbox: "fastmail"), class: "btn" %>
+      <%= link_to "Finish later", proto_path(later: "1"), class: "btn" %>
+      <%= link_to "Try it with demo data meanwhile", proto_path(step: "demo"), class: "btn" %>
+    </div>
+    <p class="mute sm">Saved keys and passwords are kept either way.</p>
+  <% end %>
+<% end %>

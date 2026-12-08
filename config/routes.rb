@@ -11,6 +11,9 @@ Rails.application.routes.draw do
 
   root "home#show"
 
+  # PROTOTYPE, throwaway: first-run walkthrough variants. Never routed outside development.
+  get "prototype/first_run", to: "prototype/first_runs#show", as: :prototype_first_run if Rails.env.development?
+
   resources :opportunities, only: :show do
     scope module: :opportunities do
       resource :stage, only: :update

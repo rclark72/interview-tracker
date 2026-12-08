@@ -1,0 +1,27 @@
+<%# PROTOTYPE: where-to-find-it help for a step: short numbered steps with deep links. Locals: step. %>
+<% c = Prototype::FirstRunsController %>
+<% case step %>
+<% when "llm" %>
+  <% help = c::LLM_HELP[@llm] %>
+  <h4>Where to get your <%= help[:name] %> key</h4>
+  <ol class="fr-help">
+    <% help[:steps].each do |text, link, url| %>
+      <li><%= text %> <% if link %><%= link_to link, url, target: "_blank", rel: "noopener" %><% end %></li>
+    <% end %>
+  </ol>
+<% when "inbox" %>
+  <% help = c::INBOX_HELP[@inbox] %>
+  <h4>Where to get your <%= help[:name] %> app password</h4>
+  <ol class="fr-help">
+    <% help[:steps].each do |text, link, url| %>
+      <li><%= text %> <% if link %><%= link_to link, url, target: "_blank", rel: "noopener" %><% end %></li>
+    <% end %>
+  </ol>
+  <% if help[:after] %><p class="mute sm"><%= help[:after] %></p><% end %>
+<% when "logos" %>
+  <h4>Where to get a Brandfetch client ID</h4>
+  <ol class="fr-help">
+    <li>Register for free (Continue with Google works). <%= link_to "Open Brandfetch", "https://developers.brandfetch.com/register", target: "_blank", rel: "noopener" %></li>
+    <li>Copy the client ID from the dashboard. It's free for up to a million logos a month.</li>
+  </ol>
+<% end %>

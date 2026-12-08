@@ -1,0 +1,10 @@
+<%# PROTOTYPE: one line under each step's title. Locals: step. %>
+<% intros = {
+  "zone" => "Every date and time in the tracker is shown in this zone.",
+  "mail" => "Before you connect anything, here is what happens to your mail and what it costs you.",
+  "llm" => "An LLM reads each email that gets past the filter and spots interviews, offers and deadlines. You pay the provider directly, on your own key.",
+  "inbox" => "The mailbox your job search happens in. It's read with an app password, never your real password.",
+  "logos" => "Brandfetch's free Logo API puts each Company's logo on its cards.",
+  "finish" => "Here's what's set up."
+} %>
+<p class="mute"><%= intros[step] %></p>
