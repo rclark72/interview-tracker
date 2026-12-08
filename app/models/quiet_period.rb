@@ -4,26 +4,25 @@ class QuietPeriod
   # The owner's open asks that pause the clock. When the last one closes, the clock restarts then.
   PAUSING_KINDS = %w[reply_owed deadline].freeze
 
-  # An open Opportunity past Prospect with nothing for the owner to do and no Interview ahead is
-  # waiting on the other side: "quiet since <date>, Ghosted on <date>". Computed, never stored.
-  WaitingOnThem = Data.define(:quiet_since, :ghosted_on)
+  # The Quiet period counting down: "quiet since <date>, Ghosted on <date>". Computed, never stored.
+  Countdown = Data.define(:quiet_since, :ghosted_on)
 
   def initialize(opportunity, setting: Setting.current)
     @opportunity = opportunity
-    @length = setting.quiet_period(opportunity.stage)
+    @length = setting.quiet_period_length(opportunity.stage)
   end
 
   # While the owner owes a reply or has a Deadline, the clock waits.
   def paused?
-    @opportunity.follow_ups.open.where(kind: PAUSING_KINDS).exists?
+    open_follow_up_kinds.intersect?(PAUSING_KINDS)
   end
 
   # When the clock last restarted, or nil when it isn't running: at a Stage that never becomes
   # Ghosted, or while paused.
   def quiet_since
-    return if @length.nil? || paused?
+    return @quiet_since if defined?(@quiet_since)
 
-    @quiet_since ||= restarts.compact.max
+    @quiet_since = (restarts.compact.max unless @length.nil? || paused?)
   end
 
   # When the Opportunity becomes Ghosted, or nil when the clock isn't running.
@@ -35,15 +34,21 @@ class QuietPeriod
     runs_out_at.present? && runs_out_at <= now
   end
 
-  # The waiting-on-them state at a moment, or nil when the Opportunity isn't waiting on them.
-  def waiting_on_them(now)
-    return if quiet_since.nil? || @opportunity.follow_ups.open.exists?
+  # The Quiet period counting down at a moment, or nil while the Opportunity isn't waiting on the
+  # other side: the clock isn't running, the owner has any open Follow-up, or a scheduled Interview
+  # is still ahead.
+  def countdown(now)
+    return if quiet_since.nil? || open_follow_up_kinds.any?
     return if @opportunity.interviews.scheduled.where(starts_at: now..).exists?
 
-    WaitingOnThem.new(quiet_since: quiet_since.to_date, ghosted_on: runs_out_at.to_date)
+    Countdown.new(quiet_since: quiet_since.to_date, ghosted_on: runs_out_at.to_date)
   end
 
   private
+
+  def open_follow_up_kinds
+    @open_follow_up_kinds ||= @opportunity.follow_ups.open.distinct.pluck(:kind)
+  end
 
   # Every moment the clock starts or restarts: the Opportunity's start, incoming related Emails,
   # hand Stage changes, Interviews that take place (from their time) and the end of a pause. A

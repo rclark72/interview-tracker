@@ -47,8 +47,8 @@ class Setting < ApplicationRecord
     self.class.new(llm_model: model, **KEY_COLUMNS.values.index_with { decryptable_key(_1) })
   end
 
-  # The Quiet period of a Stage, or nil for a Stage that never becomes Ghosted.
-  def quiet_period(stage)
+  # How long a Stage's Quiet period lasts, or nil for a Stage that never becomes Ghosted.
+  def quiet_period_length(stage)
     column = QUIET_DAYS_COLUMNS[stage.to_s]
     public_send(column).days if column
   end

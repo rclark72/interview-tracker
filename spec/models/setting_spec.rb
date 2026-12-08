@@ -19,22 +19,22 @@ RSpec.describe Setting do
     it "has one per Stage past Prospect, with the decided defaults" do
       setting = Setting.current
 
-      expect(setting.quiet_period("applied")).to eq(30.days)
-      expect(setting.quiet_period("screening")).to eq(14.days)
-      expect(setting.quiet_period("interviewing")).to eq(14.days)
-      expect(setting.quiet_period("offer")).to eq(10.days)
+      expect(setting.quiet_period_length("applied")).to eq(30.days)
+      expect(setting.quiet_period_length("screening")).to eq(14.days)
+      expect(setting.quiet_period_length("interviewing")).to eq(14.days)
+      expect(setting.quiet_period_length("offer")).to eq(10.days)
     end
 
     it "has none for Prospect or a closed Stage" do
       %w[prospect rejected withdrawn ghosted].each do |stage|
-        expect(Setting.current.quiet_period(stage)).to be_nil
+        expect(Setting.current.quiet_period_length(stage)).to be_nil
       end
     end
 
     it "keeps an edited period" do
       Setting.current.update!(screening_quiet_days: 21)
 
-      expect(Setting.current.quiet_period(:screening)).to eq(21.days)
+      expect(Setting.current.quiet_period_length(:screening)).to eq(21.days)
     end
 
     it "is a whole number of days, at least one" do

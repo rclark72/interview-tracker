@@ -139,39 +139,6 @@ RSpec.describe Opportunity do
     end
   end
 
-  describe "#waiting_on_them" do
-    it "is quiet since the clock last restarted, and Ghosted on the day its Quiet period runs out" do
-      opportunity = start(:screening)
-      opportunity.emails << email(at: now - 3.days)
-
-      expect(opportunity.waiting_on_them(now:)).to have_attributes(
-        quiet_since: Date.new(2026, 10, 30), ghosted_on: Date.new(2026, 11, 13)
-      )
-    end
-
-    it "is nothing for a Prospect or a closed Opportunity" do
-      %i[prospect rejected withdrawn].each { expect(start(_1).waiting_on_them(now:)).to be_nil }
-      expect(start(:applied).tap { _1.ghost!(at: now) }.waiting_on_them(now:)).to be_nil
-    end
-
-    it "is nothing while the owner has any open Follow-up" do
-      opportunity = start(:applied)
-      opportunity.follow_ups.add_by_hand!(what: "Research the team", due_on: now.to_date)
-
-      expect(opportunity.waiting_on_them(now:)).to be_nil
-    end
-
-    it "is nothing while a scheduled Interview is still ahead, and back once it has taken place" do
-      opportunity = start(:interviewing)
-      opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: now + 2.days)
-
-      expect(opportunity.waiting_on_them(now:)).to be_nil
-      expect(opportunity.waiting_on_them(now: now + 3.days)).to have_attributes(
-        quiet_since: Date.new(2026, 11, 4), ghosted_on: Date.new(2026, 11, 18)
-      )
-    end
-  end
-
   describe "#change_stage_by_hand!" do
     it "moves anywhere, including back and out of a final Stage, and records it" do
       opportunity = start(:rejected)

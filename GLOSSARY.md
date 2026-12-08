@@ -74,7 +74,7 @@ A field the owner has edited by hand. Only the owner changes it until they unloc
 A change to a field that already has a value, read from an **Email** and waiting for the owner. Empty fields are filled without one.
 
 **Flag**:
-A mark on a change already made from an **Email** that the owner should check, because it was uncertain or consequential. The owner confirms or undoes it.
+A mark on a change already made that the owner should check: one made from an **Email** because it was uncertain or consequential, or a move to Ghosted when the **Quiet period** ran out, which has no **Email**. The owner confirms or undoes it.
 
 **Merge suggestion**:
 A proposal that two **Opportunities** are the same, for the owner to merge or dismiss. The tracker never merges on its own.
