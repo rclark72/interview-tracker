@@ -15,6 +15,8 @@ class Opportunity < ApplicationRecord
   has_many :interviews, dependent: :destroy
   has_many :opportunity_emails, dependent: :destroy
   has_many :emails, through: :opportunity_emails
+  # The sent-mail calls made about it.
+  has_many :extractions, dependent: :nullify
 
   # Scopes only (Opportunity.applied); the Stage is never set through enum bang methods.
   enum :stage, Stage::ALL.index_with(&:itself), instance_methods: false, validate: true

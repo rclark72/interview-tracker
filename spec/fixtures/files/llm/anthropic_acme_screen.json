@@ -1,0 +1,18 @@
+{
+  "id": "msg_01AcmeScreenRecorded",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"relevant\":true,\"reason\":\"Acme's talent partner asks the owner to pick a time for a call about a role.\",\"opportunities\":[{\"match\":{\"id\":\"__CANDIDATE__\",\"confidence\":\"high\"},\"company\":{\"name\":\"Acme\",\"domain\":\"acme.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":null,\"level\":null,\"location\":null,\"remote\":null,\"employment_type\":null,\"compensation\":null,\"posting_link\":\"https://jobs.acme.example/roles/123\",\"other_details\":null},\"stage_change\":{\"stage\":\"screening\",\"supporting_sentence\":\"Could you do a call on Thursday at 2pm?\",\"confidence\":\"medium\"},\"participants\":[{\"name\":\"Jo Smith\",\"email\":\"jo@acme.example\",\"part\":\"recruiter\",\"works_for\":\"Acme\"}],\"interviews\":[{\"id\":\"new\",\"kind\":\"phone_screen\",\"status\":\"proposed\",\"starts_at\":null,\"time_zone\":null,\"duration_minutes\":null,\"people\":[\"Jo Smith\"],\"confidence\":\"medium\"}],\"follow_ups\":[{\"kind\":\"reply_owed\",\"what\":\"Confirm whether Thursday at 2pm works for a call\",\"due_on\":null,\"supporting_sentence\":\"Could you do a call on Thursday at 2pm?\",\"confidence\":\"high\"}],\"completed_follow_ups\":[]}]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1874,
+    "output_tokens": 312
+  }
+}
