@@ -53,8 +53,8 @@
   <p class="mute">One API key per provider. Emails that pass the prefilter wait until the model
     in use has a key. Saved keys are never shown again; type a new one to replace it.</p>
 
+  <% quiet_errors, llm_errors = @setting.errors.partition { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
   <%= form_with model: @setting, url: settings_llm_path, method: :patch, id: "llm", class: "settings-card panel" do |form| %>
-    <% llm_errors = @setting.errors.reject { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
     <% if llm_errors.any? %>
       <ul class="form-errors"><% llm_errors.each do |error| %><li><%= error.full_message %></li><% end %></ul>
     <% end %>
@@ -85,7 +85,6 @@
 
   <%= form_with model: @setting, url: settings_quiet_periods_path, method: :patch, id: "quiet-periods",
                 class: "settings-card panel" do |form| %>
-    <% quiet_errors = @setting.errors.select { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
     <% if quiet_errors.any? %>
       <ul class="form-errors"><% quiet_errors.each do |error| %><li><%= error.full_message %></li><% end %></ul>
     <% end %>

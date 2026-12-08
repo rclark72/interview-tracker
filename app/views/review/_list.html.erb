@@ -11,8 +11,8 @@
       <% opportunity = flag.opportunity %>
       <div class="ri" id="<%= prefix %>-<%= dom_id(flag) %>">
         <div class="sm mute">
-          <%= safe_join([ (link_to opportunity_label(opportunity), opportunity if opportunity),
-                          (source_email_link(flag.email, opportunity) if flag.email) ].compact, " · ") %>
+          <% if opportunity %><%= link_to opportunity_label(opportunity), opportunity %><% if flag.email %> · <% end %><% end %>
+          <% if flag.email %><%= source_email_link(flag.email, opportunity) %><% end %>
         </div>
         <div><b><%= flag_change(flag) %></b> <span class="badge"><%= flag_reason(flag) %></span></div>
         <div class="row">
