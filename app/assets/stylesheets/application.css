@@ -275,3 +275,11 @@ dialog .mg { box-shadow: 0 24px 60px rgb(0 0 0 / .3); }
 .quoted .when-open, .quoted[open] .when-closed { display: none; }
 .quoted[open] .when-open { display: inline; }
 .atts { margin-top: 6px; }
+
+/* An LLM key test's result, below its key: green works, amber reads mail but can't search or may
+   pass in a minute, pink needs a fix. */
+.key-test { border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; font-size: 13px; }
+.key-test a { color: inherit; font-weight: 600; }
+.key-test-ok { background: var(--okbg); color: var(--ok); }
+.key-test-warn { background: var(--lockbg); color: var(--lock); }
+.key-test-bad { background: var(--hotbg); color: var(--hot); }
