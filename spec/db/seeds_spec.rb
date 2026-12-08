@@ -1,4 +1,5 @@
 require "rails_helper"
+require "rake"
 
 # The demo itself is DemoLoader's (spec/services/demo_loader_spec.rb); db:seed only calls it.
 RSpec.describe "db/seeds.rb" do
@@ -19,5 +20,20 @@ RSpec.describe "db/seeds.rb" do
     seed
 
     expect { seed }.not_to change(Opportunity, :count)
+  end
+
+  it "leaves a database that db:prepare creates empty, so first run opens the welcome" do
+    allow(Rake.application).to receive(:top_level_tasks).and_return([ "db:prepare" ])
+
+    expect { seed }.not_to change(Opportunity, :count)
+  end
+
+  it "still loads the demo when db:seed runs alongside db:prepare" do
+    allow(Rake.application).to receive(:top_level_tasks).and_return([ "db:prepare", "db:seed" ])
+    allow(DemoLoader).to receive(:call)
+
+    seed
+
+    expect(DemoLoader).to have_received(:call)
   end
 end
