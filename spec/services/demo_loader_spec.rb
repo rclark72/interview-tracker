@@ -118,6 +118,14 @@ RSpec.describe DemoLoader do
     expect(CompanyProfile.count).to eq(0)
   end
 
+  it "is written to the tracker's author, Robert Clark, at his own address" do
+    load_demo
+
+    expect(Inbox.sole.address).to eq("rob@rclark.io")
+    expect(Email.sent.pluck(:from_name)).to all(eq("Robert Clark"))
+    expect(Email.incoming.where.not(raw_source: nil).map(&:raw_source)).to all(include("To: Robert Clark <rob@rclark.io>"))
+  end
+
   it "reads from one made-up Fastmail Inbox that shows as connected" do
     load_demo
 

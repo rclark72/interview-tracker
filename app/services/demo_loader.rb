@@ -7,8 +7,13 @@
 #
 # Each Opportunity has its own method below, which makes its Company, its Contacts and its
 # Emails; only Keystone Search and its recruiter take part in two.
+#
+# The job seeker is the tracker's author, Robert Clark, with his real address and career: the
+# recruiters write to him about his own work. The Companies are real but the search is made up;
+# none of it is a search he is really running.
 class DemoLoader
-  OWNER = "owner@home.example"
+  OWNER = "rob@rclark.io"
+  OWNER_NAME = "Robert Clark"
 
   def self.call(time_zone:, now: Time.current)
     new(time_zone:, now:).call
@@ -54,7 +59,7 @@ class DemoLoader
   # Interviewing: a technical round later this week, an onsite proposed, and a Suggested change
   # waiting on the pay the owner Locked.
   def meta_production_engineer
-    meta = company("Meta", "meta.com", "fb.com", notes: "Friend from the old team works on Infra there.")
+    meta = company("Meta", "meta.com", "fb.com", notes: "Friend from the CoverMyMeds days works on Infra there.")
     priya = contact("Priya Raman", "priya.raman@meta.com", employer: meta)
     marcus = contact("Marcus Bell", "mbell@fb.com", employer: meta)
     next_steps = email("Next steps: technical interview", from: priya, at: now - 9.days, body: <<~TEXT)
@@ -67,17 +72,19 @@ class DemoLoader
 
     opp = opportunity(
       email("Production Engineer role at Meta", from: priya, at: now - 21.days, body: <<~TEXT),
-        Hi,
+        Hi Rob,
 
-        I'm a recruiter on the Infrastructure team at Meta. Your background running large Ruby and Go
-        services caught my eye for a Production Engineer (E5) opening in Menlo Park, hybrid three days
-        a week. Base is $185k-$215k plus equity.
+        I'm a recruiter on the Infrastructure team at Meta. Your work at TriumphPay, cutting bad
+        invoice extractions by 40%+ across millions of PDF pages a month, caught my eye for a
+        Production Engineer (E5) opening in Menlo Park, hybrid three days a week. Base is
+        $185k-$215k plus equity.
 
         Would you be open to applying? I can refer you directly.
 
         Priya
       TEXT
-      stage: :applied, company: meta, prep_notes: "Read up on their traffic infrastructure. Ask about on-call load.",
+      stage: :applied, company: meta, prep_notes: "Lead with the TriumphPay extraction story (40%+ fewer bad fields) and the Kubernetes " \
+                                         "move at HaulHub. Ask about on-call load.",
       role: { title: "Production Engineer", level: "E5", location: "Menlo Park, CA", remote: "Hybrid, 3 days in office",
               employment_type: :full_time, compensation: "$185k-$215k base", posting_url: "https://www.metacareers.com/jobs/" },
       moves: {
@@ -121,7 +128,7 @@ class DemoLoader
               employment_type: :full_time, compensation: "Not stated" },
       moves: {
         screening: email("Spotify: recruiter screen", from: dana, at: now - 20.days, body: <<~TEXT),
-          Hi! I'm the recruiter for the Platform team. I'd love to set up a 30 minute screen to learn
+          Hi Rob! I'm the recruiter for the Platform team. I'd love to set up a 30 minute screen to learn
           more about what you're looking for. Here is my calendar link; pick any slot that suits you.
 
           Dana
@@ -153,16 +160,18 @@ class DemoLoader
         Hi Ola,
 
         We met at the Austin data meetup last month. I've just applied for the Engineering Manager,
-        Data role on your team and wanted to say hello directly. I've led a team of six data
-        engineers for the last three years and would love to talk.
+        Data role on your team and wanted to say hello directly. I led a distributed team of 15+
+        engineers at HaulHub, managed a team that tripled in size at CoverMyMeds, and most recently
+        rebuilt an ML-backed document pipeline at TriumphPay. I'd love to talk.
 
         Thanks!
+        Rob
       TEXT
       stage: :applied, company: dell,
       role: { title: "Engineering Manager, Data", level: "Manager", location: "Austin, TX", remote: "On site",
               employment_type: :full_time },
       moves: { screening: email("Re: Engineering Manager, Data", from: ola, at: now - 4.days, body: <<~TEXT) }
-        Of course I remember! Thanks for reaching out. Let's do a 45 minute phone screen next week;
+        Rob, of course I remember! Thanks for reaching out. Let's do a 45 minute phone screen next week;
         I've sent an invite. Looking forward to it.
 
         Ola
@@ -178,7 +187,7 @@ class DemoLoader
     capital_one = company("Capital One", "capitalone.com")
     greta = contact("Greta Lindqvist", "greta.lindqvist@capitalone.com", employer: capital_one)
     offer = email("Great news from Capital One", from: greta, at: now - 3.days, body: <<~TEXT)
-      I'm delighted to say the team wants to make you an offer! As we discussed on the phone: $215k
+      Rob, I'm delighted to say the team wants to make you an offer! As we discussed on the phone: $215k
       base, a 15% target bonus, and a start date in January. The written offer will follow by
       Friday. Please let me know by then if you have any questions.
 
@@ -217,11 +226,11 @@ class DemoLoader
 
     opp = opportunity(
       email("Contract role with a fintech client", from: sam, at: now - 8.days, body: <<~TEXT),
-        Hello,
+        Hello Rob,
 
         I'm working with a mid-size fintech in Boston that needs a Senior Ruby Developer, contract to
-        hire, fully remote, at $95/hr. I can't share the client's name until you're happy for me to
-        submit you. Interested?
+        hire, fully remote, at $95/hr. Your Rails and Postgres work on invoice processing is a close
+        match. I can't share the client's name until you're happy for me to submit you. Interested?
 
         Sam Patel, Harborline Talent
       TEXT
@@ -274,8 +283,8 @@ class DemoLoader
 
     opp = opportunity(
       email("Duolingo is hiring, would love to chat", from: june, at: now - 1.day, body: <<~TEXT),
-        Hi there! We're growing the mobile platform team at Duolingo and I think your experience would
-        be a great fit for our Lead Engineer opening. It's remote within the US or Canada. Would you
+        Hi Rob! Fellow RIT computer science grad here. We're growing the mobile platform team at
+        Duolingo and I think your experience would be a great fit for our Lead Engineer opening. It's remote within the US or Canada. Would you
         be up for a quick chat?
 
         June
@@ -291,7 +300,8 @@ class DemoLoader
   def keystone_director_search
     pitch = email("Director of Engineering search", from: theo, at: now - 3.days, body: <<~TEXT)
       I'm running a Director of Engineering search for a consumer health client, about 80 engineers
-      across three product groups. Your name came up twice. Open to a confidential conversation?
+      across three product groups. Your name came up twice, both times from people who worked with
+      you on patient-facing products at CoverMyMeds. Open to a confidential conversation?
 
       Theo Grant, Keystone Search
     TEXT
@@ -317,8 +327,8 @@ class DemoLoader
 
     opp = opportunity(
       email("GitLab: let's talk", from: hana, at: now - 50.days, body: <<~TEXT),
-        Hi! I came across your profile and think you'd be a strong fit for our Senior Full-stack
-        Engineer opening. GitLab is all-remote. Would you like to apply?
+        Hi Rob! I came across your profile, Rails and React at TriumphPay and Django back at Babl
+        Media, and think you'd be a strong fit for our Senior Full-stack Engineer opening. GitLab is all-remote. Would you like to apply?
 
         Hana
       TEXT
@@ -348,8 +358,9 @@ class DemoLoader
       role: { title: "Senior Backend Developer", remote: "Remote (Americas)", employment_type: :full_time }
     )
     outreach = email("Sr. Backend Developer at Shopify", from: noor, at: now - 5.days, body: <<~TEXT)
-      Hi! I recruit for Shopify's Checkout team. We have a Sr. Backend Developer opening, remote in
-      the Americas, with a base of $170k-$190k CAD equivalent. Would you like to chat?
+      Hi Rob! I recruit for Shopify's Checkout team. We have a Sr. Backend Developer opening, remote
+      in the Americas, with a base of $170k-$190k CAD equivalent. A decade of Rails, from Babl Media
+      to TriumphPay, is exactly what the team needs. Would you like to chat?
 
       Noor
     TEXT
@@ -376,7 +387,8 @@ class DemoLoader
     )
     outreach = email("Senior Software Engineer, Payments", from: lena, at: now - 2.days, body: <<~TEXT)
       Hi, I lead recruiting for Payments infrastructure at Stripe. We're hiring a Senior Software
-      Engineer in Seattle or remote, and your work on payment ledgers stood out. Open to a call?
+      Engineer in Seattle or remote, and your work on freight invoice payments at TriumphPay stood
+      out. Open to a call?
 
       Lena
     TEXT
@@ -414,8 +426,10 @@ class DemoLoader
     )
     opp.emails << email("Re: Fractional CTO opportunity", from: OWNER, to: theo, at: now - 33.days, direction: :sent,
                                                            body: <<~TEXT)
-      Thanks Theo, I appreciate you thinking of me, but I'm only looking at full-time roles right
-      now. Happy to stay in touch.
+      Thanks Theo, I appreciate you thinking of me. I've loved the early-stage side since founding
+      Babl Media, but I'm only looking at full-time roles right now. Happy to stay in touch.
+
+      Rob
     TEXT
     StageChanges.by_hand!(opp, :withdrawn, at: now - 33.days)
     take_part(opp, theo => :recruiter)
@@ -539,8 +553,9 @@ class DemoLoader
     to = [ address_of(to) ]
     sent = direction == :sent
     store_email(subject, from:, to:, at:, direction:, processing_state: sent ? :unprocessed : :checked,
-                         relevant: sent ? nil : relevant, relevance_reason:) do |message_id|
-      Mail.new(from:, to:, subject:, date: at, message_id:, body:).to_s
+                         relevant: sent ? nil : relevant, relevance_reason:,
+                         from_name: (OWNER_NAME if from == OWNER)) do |message_id|
+      Mail.new(from: with_name(from), to: to.map { with_name(_1) }, subject:, date: at, message_id:, body:).to_s
     end
   end
 
@@ -556,6 +571,11 @@ class DemoLoader
     Email.create!(inbox:, mailbox: "INBOX", uidvalidity: 1, uid: @count, thread_key: message_id, message_id:,
                   subject:, from_address: from, to_addresses: to, sent_at: at,
                   raw_source: block_given? ? yield(message_id) : nil, **attributes)
+  end
+
+  # The owner's address as a mail header shows it, with his name.
+  def with_name(address)
+    address == OWNER ? "#{OWNER_NAME} <#{OWNER}>" : address
   end
 
   def address_of(party)
