@@ -38,6 +38,10 @@ _Avoid_: account, mailbox (a mailbox is a folder inside an **Inbox**).
 **Email**:
 A message from one of the owner's **Inboxes**. It relates to any number of **Opportunities**, including none.
 
+**Conversation**:
+The **Emails** of one email thread in one **Inbox**, both incoming and the owner's sent replies. It belongs to every **Opportunity** that one of its **Emails** relates to, and the owner reads it there in full.
+_Avoid_: thread (fine in talk about mail headers, but the owner reads **Conversations**), correspondence.
+
 **Lookalike**:
 An **Email** that resembles interview mail but relates to no **Opportunity**, such as a job alert, a newsletter or an agency mailshot. It is kept as checked, with the reason.
 _Avoid_: spam, irrelevant.
