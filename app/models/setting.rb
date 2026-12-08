@@ -2,6 +2,8 @@
 # use, the Quiet period of each Stage past Prospect, and the time zone pages show times in. Saved
 # keys are never shown again, only replaced.
 class Setting < ApplicationRecord
+  include SetupProgress
+
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
   # from each one's price: USD per million tokens in and out, standard tier, as researched on

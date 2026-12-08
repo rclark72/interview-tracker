@@ -11,6 +11,9 @@ Rails.application.routes.draw do
 
   root "home#show"
 
+  # First run (onboarding spec, sections 3 and 4): the welcome, then the setup checklist.
+  resource :welcome, only: :show
+
   resources :opportunities, only: :show do
     scope module: :opportunities do
       resource :stage, only: :update

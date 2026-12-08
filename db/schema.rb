@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000052) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -335,6 +335,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000052) do
     t.integer "offer_quiet_days", default: 10, null: false
     t.string "time_zone", default: "Eastern Time (US & Canada)", null: false
     t.string "brandfetch_client_id"
+    t.json "setup_steps", default: {}, null: false
+    t.string "setup_step"
+    t.datetime "setup_finished_at"
+    t.boolean "demo_loaded", default: false, null: false
   end
 
   create_table "stage_changes", force: :cascade do |t|
