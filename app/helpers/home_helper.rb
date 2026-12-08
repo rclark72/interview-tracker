@@ -6,9 +6,13 @@ module HomeHelper
   # The Company's initials on a square in a colour that stays the same for the same name.
   def brand_mark(name, size: 26)
     initials = name.split(/\s+/).map { _1[0] }.join.first(2).upcase
-    colour = BRAND_COLOURS[Zlib.crc32(name) % BRAND_COLOURS.size]
+    colour = brand_colour(name)
     tag.span(initials, class: "mono", aria: { hidden: true },
                        style: "background:#{colour};width:#{size}px;height:#{size}px;font-size:#{(size * 0.42).round}px")
+  end
+
+  def brand_colour(name)
+    BRAND_COLOURS[Zlib.crc32(name) % BRAND_COLOURS.size]
   end
 
   def stage_label(stage)

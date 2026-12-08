@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000007) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -111,6 +111,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000002) do
     t.index ["starts_at"], name: "index_interviews_on_starts_at"
   end
 
+  create_table "locked_fields", force: :cascade do |t|
+    t.string "record_type", null: false
+    t.integer "record_id", null: false
+    t.string "field_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["record_type", "record_id", "field_name"], name: "idx_on_record_type_record_id_field_name_0df2b5fa0d", unique: true
+    t.index ["record_type", "record_id"], name: "index_locked_fields_on_record"
+  end
+
   create_table "mailbox_cursors", force: :cascade do |t|
     t.integer "inbox_id", null: false
     t.string "mailbox", null: false
@@ -189,6 +199,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000002) do
     t.index ["opportunity_id"], name: "index_stage_changes_on_opportunity_id"
   end
 
+  create_table "suggested_changes", force: :cascade do |t|
+    t.string "record_type", null: false
+    t.integer "record_id", null: false
+    t.string "field_name", null: false
+    t.text "proposed_value"
+    t.integer "email_id", null: false
+    t.string "state", default: "open", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_id"], name: "index_suggested_changes_on_email_id"
+    t.index ["record_type", "record_id", "state"], name: "index_suggested_changes_on_record_type_and_record_id_and_state"
+    t.index ["record_type", "record_id"], name: "index_suggested_changes_on_record"
+  end
+
   add_foreign_key "contact_addresses", "contacts"
   add_foreign_key "emails", "inboxes"
   add_foreign_key "interview_contacts", "contacts"
@@ -204,4 +228,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000002) do
   add_foreign_key "participants", "opportunities"
   add_foreign_key "stage_changes", "emails"
   add_foreign_key "stage_changes", "opportunities"
+  add_foreign_key "suggested_changes", "emails"
 end

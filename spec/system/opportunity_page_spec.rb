@@ -1,0 +1,186 @@
+require "rails_helper"
+
+RSpec.describe "Opportunity page", type: :system do
+  include ActiveSupport::Testing::TimeHelpers
+
+  let(:northwind) { Company.create!(name: "Northwind Freight") }
+  let(:opportunity) do
+    Opportunity.start!(stage: "screening", company: northwind, role_title: "Staff Engineer",
+                       role_compensation: "$210k base")
+  end
+
+  def field(label)
+    find(".fl dt", text: label, exact_text: true).find(:xpath, "following-sibling::dd[1]")
+  end
+
+  it "saves a Role field edited by hand and locks it" do
+    visit opportunity_path(opportunity)
+    within(field("Compensation")) do
+      expect(page).to have_no_field("Compensation")
+      find("button.val", text: "$210k base").click
+      fill_in "Compensation", with: "$225k base"
+      click_button "Save"
+    end
+
+    within(field("Compensation")) do
+      expect(page).to have_text("$225k base")
+      expect(page).to have_button("locked")
+    end
+    expect(opportunity.reload.role_compensation).to eq("$225k base")
+    expect(opportunity.locked_field?(:role_compensation)).to be(true)
+    expect(opportunity.locked_field?(:role_title)).to be(false)
+  end
+
+  it "unlocks a field when its padlock badge is clicked" do
+    opportunity.edit_by_hand!(:role_compensation, "$225k base")
+
+    visit opportunity_path(opportunity)
+    within(field("Compensation")) { click_button "locked" }
+
+    within(field("Compensation")) do
+      expect(page).to have_text("$225k base")
+      expect(page).to have_no_button("locked")
+    end
+    expect(opportunity.reload.locked_field?(:role_compensation)).to be(false)
+  end
+
+  context "with a Suggested change from an Email" do
+    let(:email) { Email.create!(email_attributes(subject: "Your offer details", from_address: "priya@northwind.example")) }
+    let!(:suggestion) do
+      SuggestedChange.create!(record: opportunity, field_name: "role_compensation", proposed_value: "$240k base", email:)
+    end
+
+    before { opportunity.edit_by_hand!(:role_compensation, "$225k base") }
+
+    it "shows it under its field and uses it" do
+      visit opportunity_path(opportunity)
+      within(field("Compensation")) do
+        expect(page).to have_text("Email says $240k base").and have_text("Your offer details")
+        click_button "use it"
+      end
+
+      within(field("Compensation")) do
+        expect(page).to have_text("$240k base")
+        expect(page).to have_no_text("Email says")
+      end
+      expect(opportunity.reload.role_compensation).to eq("$240k base")
+      expect(suggestion.reload).to be_used
+    end
+
+    it "keeps the owner's value" do
+      visit opportunity_path(opportunity)
+      within(field("Compensation")) { click_button "keep mine" }
+
+      within(field("Compensation")) do
+        expect(page).to have_text("$225k base")
+        expect(page).to have_no_text("Email says")
+      end
+      expect(opportunity.reload.role_compensation).to eq("$225k base")
+      expect(suggestion.reload).to be_kept
+    end
+  end
+
+  it "shows the Opportunity's Stage, Interviews, timeline and Company at a glance" do
+    travel_to Time.zone.local(2026, 12, 8, 9) do
+      harbor = Agency.create!(name: "Harborline Talent")
+      northwind.add_domain("northwind.example")
+      northwind.update!(notes: "Freight logistics, Series C")
+      opportunity = Opportunity.start!(stage: "applied", company: northwind, agency: harbor, role_title: "Staff Engineer",
+                                       role_level: "Staff", role_remote: "Hybrid", at: Time.zone.local(2026, 11, 10))
+      opportunity.change_stage_by_hand!("screening", at: Time.zone.local(2026, 11, 18))
+      opportunity.change_stage_by_hand!("interviewing", at: Time.zone.local(2026, 11, 27))
+      Interview.create!(opportunity:, kind: :phone_screen, status: :done, starts_at: Time.zone.local(2026, 11, 20, 10))
+      Interview.create!(opportunity:, kind: :onsite, status: :scheduled, starts_at: Time.zone.local(2026, 12, 10, 13),
+                        notes: "Four rounds, lunch included")
+      Interview.create!(opportunity:, kind: :technical, status: :proposed)
+      priya = Contact.create!(name: "Priya Shah")
+      Participant.create!(contact: priya, opportunity:, part: :recruiter)
+      email = Email.create!(email_attributes(subject: "Onsite invitation", from_address: "priya@northwind.example",
+                                             sent_at: Time.zone.local(2026, 12, 1, 9)))
+      opportunity.emails << email
+      Opportunity.start!(stage: "applied", company: northwind, role_title: "Platform Lead")
+
+      visit opportunity_path(opportunity)
+
+      within(".hero") do
+        expect(page).to have_css("h1", text: "Northwind Freight")
+        expect(page).to have_text("Staff Engineer · Staff · Hybrid").and have_text("via Harborline Talent")
+        expect(page).to have_select("Stage", selected: "Interviewing")
+        expect(page).to have_button("Merge with…", disabled: true)
+      end
+      within(".stepper") do
+        expect(find(".step.past", text: "Applied")).to have_text("10 Nov")
+        expect(find(".step.past", text: "Screening")).to have_text("18 Nov")
+        expect(find(".step.now", text: "Interviewing")).to have_text("27 Nov")
+          .and have_css(".rd.done").and have_css(".rd.scheduled").and have_css(".rd.proposed")
+        expect(find(".step.future", text: "Offer")).to have_no_text("Nov")
+      end
+      within(".rc", text: "Onsite") do
+        expect(page).to have_text("Thu 10 Dec, 13:00").and have_text("Four rounds, lunch included")
+        expect(page).to have_link(".ics")
+      end
+      expect(find(".rc", text: "Technical")).to have_text("Proposed").and have_no_link(".ics")
+      within(".tl") do
+        entries = all("li").map(&:text)
+        positions = [ "Onsite invitation", "Stage → Interviewing", "Phone screen", "Stage → Screening" ]
+                    .map { |text| entries.index { _1.include?(text) } }
+        expect(positions).to all(be_an(Integer))
+        expect(positions).to eq(positions.sort)
+        expect(entries).to include(a_string_including("Stage → Interviewing", "by you"))
+        expect(entries).to include(a_string_including("Phone screen", "done"))
+      end
+      within(".company") do
+        expect(page).to have_text("northwind.example")
+        expect(page).to have_field("Your notes on Northwind Freight", with: "Freight logistics, Series C")
+        expect(page).to have_text("Priya Shah").and have_text("Recruiter")
+        expect(page).to have_link("Platform Lead")
+      end
+    end
+  end
+
+  it "shows a closed Opportunity ending on its final Stage" do
+    opportunity.change_stage_by_hand!("rejected", at: Time.zone.local(2026, 12, 2))
+
+    visit opportunity_path(opportunity)
+
+    expect(find(".stepper .step.end.rejected")).to have_text("Rejected").and have_text("2 Dec")
+    expect(page).to have_css(".stepper .step.past", text: "Screening")
+  end
+
+  it "changes the Stage by hand from the hero" do
+    visit opportunity_path(opportunity)
+    select "Offer", from: "Stage"
+
+    expect(page).to have_text("Northwind Freight moved to Offer.")
+    expect(page).to have_current_path(opportunity_path(opportunity))
+    expect(opportunity.reload.stage_changes.last).to have_attributes(from_stage: "screening", to_stage: "offer", cause: "by_hand")
+  end
+
+  it "saves the owner's Prep notes" do
+    visit opportunity_path(opportunity)
+    fill_in "Prep notes", with: "Read the freight-routing blog posts"
+    click_button "Save prep notes"
+
+    expect(page).to have_text("Prep notes saved.")
+    expect(page).to have_field("Prep notes", with: "Read the freight-routing blog posts")
+    expect(opportunity.reload.prep_notes).to eq("Read the freight-routing blog posts")
+  end
+
+  it "saves the owner's notes on the Company" do
+    visit opportunity_path(opportunity)
+    fill_in "Your notes on Northwind Freight", with: "Freight logistics, Series C"
+    click_button "Save Company notes"
+
+    expect(page).to have_text("Company notes saved.")
+    expect(northwind.reload.notes).to eq("Freight logistics, Series C")
+  end
+
+  it "opens from its card on Home" do
+    opportunity
+
+    visit root_path
+    click_link "Northwind Freight"
+
+    expect(page).to have_css(".hero h1", text: "Northwind Freight")
+  end
+end

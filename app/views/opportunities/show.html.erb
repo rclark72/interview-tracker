@@ -1,0 +1,112 @@
+<% content_for :title, "#{@opportunity.display_name} · Interview tracker" %>
+<% o = @opportunity %>
+
+<header class="hero" style="--brand:<%= brand_colour(o.display_name) %>">
+  <div class="row">
+    <%= link_to "←", root_path, class: "back", aria: { label: "Back to Home" } %>
+    <%= brand_mark(o.display_name, size: 52) %>
+    <div class="grow">
+      <h1><%= o.display_name %></h1>
+      <div><%= role_summary(o) %></div>
+      <% if o.company && o.agency %><div class="sm mute">via <%= o.agency.name %></div><% end %>
+    </div>
+    <% if notice || alert %>
+      <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
+    <% end %>
+    <%= form_with url: opportunity_stage_path(o), method: :patch, data: { controller: "autosubmit" } do %>
+      <%= label_tag :stage, "Stage", class: "visually-hidden" %>
+      <%= select_tag :stage, options_for_select(Stage::ALL.map { [ stage_label(_1), _1 ] }, o.stage),
+            data: { action: "autosubmit#submit" } %>
+    <% end %>
+    <%# Hand merges arrive with their own slice. %>
+    <button type="button" disabled title="Hand merges arrive in a later build">Merge with…</button>
+  </div>
+
+  <ol class="stepper" aria-label="Stages">
+    <% StageStepper.new(o).steps.each do |step| %>
+      <li class="step <%= step.state %> <%= step.stage if step.end? %>">
+        <div class="bar"></div><div class="knob"></div>
+        <div class="sl"><%= stage_label(step.stage) %></div>
+        <div class="sd"><%= step.reached_at&.strftime("%-d %b") %></div>
+        <% if step.interviews.any? %>
+          <div class="rounds">
+            <% step.interviews.each do |interview| %>
+              <span class="rd <%= interview.status %>" title="<%= interview_title(interview) %>"></span>
+            <% end %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</header>
+
+<div class="doss">
+  <div>
+    <%# The review items, What's next and Follow-ups join this column with their own slices. %>
+    <section class="panel pad" aria-labelledby="interviews-heading">
+      <h2 id="interviews-heading">Interviews</h2>
+      <% if o.interviews.any? %>
+        <div class="rcards">
+          <% o.interviews_in_order.each_with_index do |interview, index| %>
+            <div class="rc <%= interview.status %>">
+              <div class="sm mute">Round <%= index + 1 %> · <%= interview.status.humanize %></div>
+              <b><%= interview.kind.humanize %></b>
+              <% if interview.starts_at %>
+                <div class="sm"><%= interview.local_starts_at.strftime("%a %-d %b, %H:%M") %></div>
+              <% end %>
+              <% if interview.contacts.any? %>
+                <div class="sm mute"><%= interview.contacts.map(&:display_name).to_sentence %></div>
+              <% end %>
+              <% if interview.notes.present? %><div class="sm"><%= interview.notes %></div><% end %>
+              <% if interview.starts_at %>
+                <%= link_to ".ics", interview_path(interview, format: :ics), class: "sm", download: true %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="mute">No Interviews yet.</p>
+      <% end %>
+    </section>
+
+    <section class="panel pad" aria-labelledby="prep-heading">
+      <h2 id="prep-heading">Prep</h2>
+      <%= form_with url: opportunity_prep_notes_path(o), method: :patch, class: "notes" do %>
+        <%= label_tag :prep_notes, "Prep notes", class: "sm mute" %>
+        <%= text_area_tag :prep_notes, o.prep_notes, rows: 6,
+              placeholder: "Research on the business, product and tech; questions to ask…" %>
+        <button>Save prep notes</button>
+      <% end %>
+    </section>
+
+    <section class="panel pad" aria-labelledby="timeline-heading">
+      <h2 id="timeline-heading">Timeline</h2>
+      <ul class="tl">
+        <% OpportunityTimeline.new(o).entries.each do |entry| %>
+          <li>
+            <span class="mute sm"><%= entry.at.strftime("%-d %b") %></span>
+            <span class="dot <%= entry.kind %>"></span>
+            <div><%= render "timeline_#{entry.kind}", item: entry.item %></div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  </div>
+
+  <div>
+    <section class="panel pad company" aria-labelledby="company-heading">
+      <h2 id="company-heading">Company</h2>
+      <%= render "company", opportunity: o %>
+    </section>
+
+    <section class="panel pad" aria-labelledby="role-heading">
+      <h2 id="role-heading">Role</h2>
+      <p class="sm mute">Click a value to edit it. Edited values are locked: email can't change them until you unlock.</p>
+      <dl class="fl">
+        <% Opportunity::HAND_EDITABLE_FIELDS.each do |field| %>
+          <%= render "field", opportunity: o, field: %>
+        <% end %>
+      </dl>
+    </section>
+  </div>
+</div>

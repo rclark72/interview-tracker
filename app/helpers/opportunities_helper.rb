@@ -1,0 +1,56 @@
+module OpportunitiesHelper
+  FIELD_LABELS = {
+    "role_title" => "Title", "role_level" => "Level", "role_location" => "Location", "role_remote" => "Remote",
+    "role_employment_type" => "Employment type", "role_compensation" => "Compensation",
+    "role_posting_url" => "Posting link", "role_other_details" => "Other details", "offer_note" => "Offer note"
+  }.freeze
+  LONG_FIELDS = %w[role_other_details offer_note].freeze
+
+  # Title, level, remote and compensation, as far as they're known.
+  def role_summary(opportunity)
+    parts = [ opportunity.role_title.presence || "Role not known yet", opportunity.role_level,
+              opportunity.role_remote, opportunity.role_compensation ]
+    parts.compact_blank.join(" · ")
+  end
+
+  def interview_title(interview)
+    time = interview.local_starts_at&.strftime("%a %-d %b, %H:%M")
+    [ interview.kind.humanize, interview.status, time ].compact.join(" · ")
+  end
+
+  # Other Opportunities at the same Company, or via the same Agency.
+  def related_opportunities(opportunity)
+    scope = Opportunity.unmerged.where.not(id: opportunity.id)
+    scope = if opportunity.company_id then scope.where(company_id: opportunity.company_id)
+    elsif opportunity.agency_id then scope.where(agency_id: opportunity.agency_id)
+    else scope.none
+    end
+    scope.order(:created_at)
+  end
+
+  def field_label(field)
+    FIELD_LABELS.fetch(field.to_s) { field.to_s.humanize }
+  end
+
+  def field_display(opportunity, field)
+    value = opportunity.public_send(field)
+    return tag.span("empty", class: "empty") if value.blank?
+
+    field.to_s == "role_employment_type" ? value.humanize : value
+  end
+
+  # The input shown when a field is clicked: a select for employment type, a text area for long
+  # text, else a one-line input.
+  def field_input(opportunity, field)
+    id = "value_#{field}"
+    value = opportunity.public_send(field)
+    if field.to_s == "role_employment_type"
+      options = Opportunity::EMPLOYMENT_TYPES.values.map { [ _1.humanize, _1 ] }
+      select_tag :value, options_for_select(options, value), include_blank: true, id:
+    elsif LONG_FIELDS.include?(field.to_s)
+      text_area_tag :value, value, id:, rows: 3
+    else
+      text_field_tag :value, value, id:
+    end
+  end
+end
