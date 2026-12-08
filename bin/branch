@@ -1,0 +1,35 @@
+#!/usr/bin/env ruby
+# Runs a branch side by side with the main checkout. See "Branch environments"
+# in the README.
+#
+#   bin/branch up <name>       worktree, database copy, ports, Caddy site, then
+#                              web, Sidekiq and Redis in the foreground (Ctrl-C stops)
+#   bin/branch down <name>     stops it and removes the worktree, ports and site
+#                              (--force also discards uncommitted changes)
+#   bin/branch reseed <name>   replaces its database with a fresh copy of main's
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require_relative "../lib/dev_branch"
+
+USAGE = "usage: bin/branch up|down [--force]|reseed <name>".freeze
+
+command = ARGV.shift
+force = !ARGV.delete("--force").nil?
+name = ARGV.shift
+abort USAGE unless %w[up down reseed].include?(command) && name && ARGV.empty?
+
+begin
+  branch = DevBranch.new(name, main_root: DevBranch.main_root(from: __dir__))
+  case command
+  when "up"
+    branch.up
+    branch.record_pid(Process.pid)
+    Bundler.with_unbundled_env do
+      exec "bundle", "exec", "foreman", "start", "-f", "Procfile", "-e", ".env", chdir: branch.worktree
+    end
+  when "down" then branch.down(force: force)
+  when "reseed" then branch.reseed
+  end
+rescue DevBranch::Error => e
+  abort "bin/branch: #{e.message}"
+end
