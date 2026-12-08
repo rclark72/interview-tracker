@@ -27,9 +27,10 @@ RSpec.describe ExtractionApplier do
   end
 
   def interview(id: "new", kind: "phone_screen", status: "scheduled", starts_at: nil, time_zone: nil,
-                duration_minutes: nil, people: [], confidence: "high")
+                duration_minutes: nil, reschedule_needed: false, people: [], confidence: "high")
     { "id" => id.to_s, "kind" => kind, "status" => status, "starts_at" => starts_at, "time_zone" => time_zone,
-      "duration_minutes" => duration_minutes, "people" => people, "confidence" => confidence }
+      "duration_minutes" => duration_minutes, "reschedule_needed" => reschedule_needed, "people" => people,
+      "confidence" => confidence }
   end
 
   def stage_change(stage, confidence: "high")
@@ -451,6 +452,43 @@ RSpec.describe ExtractionApplier do
 
       expect(opportunity.interviews.sole).to eq(scheduled)
       expect(scheduled.reload.starts_at).to eq(Time.utc(2026, 12, 17, 15))
+    end
+
+    it "keeps the time a reschedule moved it from" do
+      scheduled = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: Time.utc(2026, 12, 16, 14))
+
+      apply(entry(match: opportunity.id, interviews: [
+        interview(id: scheduled.id, kind: "technical", starts_at: "2026-12-17T15:00:00Z")
+      ]))
+
+      expect(scheduled.reload.earlier_times).to eq([ Time.utc(2026, 12, 16, 14) ])
+    end
+
+    it "makes it proposed again when the Email says its time is off, keeping the old time as an earlier one" do
+      scheduled = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: Time.utc(2026, 12, 16, 14),
+                                                 calendar_uid: "uid-1", calendar_sequence: 0)
+
+      apply(entry(match: opportunity.id, interviews: [
+        interview(id: scheduled.id, kind: "technical", status: "proposed", reschedule_needed: true)
+      ]))
+
+      expect(scheduled.reload).to have_attributes(status: "proposed", starts_at: nil, calendar_uid: "uid-1")
+      expect(scheduled.earlier_times).to eq([ Time.utc(2026, 12, 16, 14) ])
+    end
+
+    it "doesn't let an Email older than the one that set the time move it, but keeps the time it names" do
+      scheduled = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: Time.utc(2026, 12, 16, 14),
+                                                 time_read_at: Time.utc(2026, 12, 5))
+
+      apply(entry(match: opportunity.id, interviews: [
+        interview(id: scheduled.id, kind: "technical", starts_at: "2026-12-11T15:00:00Z")
+      ]))
+      apply(entry(match: opportunity.id, interviews: [
+        interview(id: scheduled.id, kind: "technical", status: "proposed", reschedule_needed: true)
+      ]), to: email(message_id: "<older@acme>"))
+
+      expect(scheduled.reload).to have_attributes(status: "scheduled", starts_at: Time.utc(2026, 12, 16, 14))
+      expect(scheduled.earlier_times).to eq([ Time.utc(2026, 12, 11, 15) ])
     end
 
     it "leaves a scheduled Interview's time alone when the Email gives none" do

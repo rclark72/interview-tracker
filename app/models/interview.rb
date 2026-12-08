@@ -1,5 +1,5 @@
 # One conversation within an Opportunity. A proposed Interview has no time yet; a reschedule
-# moves the same Interview.
+# moves the same Interview, which keeps the times it was moved from in earlier_starts_at.
 class Interview < ApplicationRecord
   KINDS = { phone_screen: "phone_screen", technical: "technical", onsite: "onsite", other: "other" }.freeze
   DEFAULT_DURATION = 1.hour
@@ -21,9 +21,12 @@ class Interview < ApplicationRecord
   validate :time_zone_is_known
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
+  before_save :keep_earlier_time, if: -> { will_save_change_to_starts_at? && starts_at_in_database }
   after_update :close_follow_ups!, if: -> { saved_change_to_status?(to: "cancelled") }
 
   scope :open_status, -> { where(status: %w[proposed scheduled]) }
+  # A Round is an Interview that is not cancelled.
+  scope :rounds, -> { where.not(status: :cancelled) }
   scope :upcoming, -> { scheduled.where(starts_at: Time.current..).order(:starts_at) }
 
   # A scheduled Interview whose end has passed took place: it is done. An invite or Email that
@@ -39,6 +42,23 @@ class Interview < ApplicationRecord
     return unless starts_at
 
     time_zone.present? ? starts_at.in_time_zone(time_zone) : starts_at
+  end
+
+  # The times it was moved from, oldest first, as Times.
+  def earlier_times
+    earlier_starts_at.map { Time.iso8601(_1) }
+  end
+
+  # Whether it has held this time, now or before.
+  def held_time?(time)
+    time.present? && (starts_at == time || earlier_times.include?(time))
+  end
+
+  # Adds a time it once held, other than its current one.
+  def add_earlier_time(time)
+    return if time.nil? || held_time?(time)
+
+    self.earlier_starts_at = (earlier_starts_at + [ time.utc.iso8601 ]).sort
   end
 
   def ends_at
@@ -63,6 +83,10 @@ class Interview < ApplicationRecord
   end
 
   private
+
+  def keep_earlier_time
+    add_earlier_time(starts_at_in_database)
+  end
 
   # A cancellation closes its open Prep and Thank-you, even ones the owner reopened before it.
   def close_follow_ups!

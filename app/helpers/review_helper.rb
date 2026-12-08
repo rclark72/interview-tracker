@@ -9,7 +9,8 @@ module ReviewHelper
     "quiet_period" => "the Quiet period ran out",
     "profile_by_name" => "looked up by name only",
     "profile_website_mismatch" => "website isn't one of its email domains",
-    "automatic_merge" => "merged automatically"
+    "automatic_merge" => "merged automatically",
+    "same_interview" => "looked like the same Interview"
   }.freeze
 
   # What the Email changed, in a line.
@@ -31,6 +32,7 @@ module ReviewHelper
       else "New #{flag.record_type} added: #{flag.record.name}"
       end
     when "merged" then "Merged with #{opportunity_label(flag.record.other_opportunity)}, which was the same Opportunity"
+    when "folded" then "A proposed interview was folded into this #{flag.record.kind.humanize} interview"
     when "profile" then "Company profile for #{flag.record.name} found at #{flag.after_value}"
     end
   end

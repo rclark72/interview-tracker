@@ -2,7 +2,7 @@
   "id": "20261208-090000-claude-haiku-5-5",
   "model": "claude-haiku-5-5",
   "provider": "anthropic",
-  "prompt_version": 3,
+  "prompt_version": 4,
   "preparer_version": 1,
   "started_at": "2026-12-08T09:00:00.000Z",
   "duration_ms": 1023,
@@ -15,7 +15,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "b3f342bd3be1be8dbfa52877c2850e43c0733212003fb636e43a4b01e03e9f21",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"A recruiter at Startup asks the owner for a call.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Startup\",\"domain\":\"startup.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"screening\",\"supporting_sentence\":\"Are you free for a call this week?\",\"confidence\":\"medium\"},\"participants\":[{\"name\":\"Jo Recruiter\",\"email\":\"jo@startup.example\",\"part\":\"recruiter\",\"works_for\":\"Startup\"}],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -44,10 +44,10 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "bbf30f5481401e50045087e5f9c7f069d343654b7374d673de2277bb2a1897c4",
         "sent_mail_input_sha256": null,
-        "raw_answer": "{\"relevant\":true,\"reason\":\"Startup's CTO confirms a meeting.\",\"opportunities\":[{\"match\":{\"id\":\"1\",\"confidence\":\"high\"},\"company\":{\"name\":\"Startup\",\"domain\":\"startup.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":null,\"participants\":[{\"name\":\"Sam CTO\",\"email\":\"sam@startup.example\",\"part\":\"interviewer\",\"works_for\":\"Startup\"}],\"interviews\":[{\"id\":\"new\",\"kind\":\"technical\",\"status\":\"proposed\",\"starts_at\":null,\"time_zone\":null,\"duration_minutes\":null,\"people\":[\"Sam CTO\"],\"confidence\":\"medium\"}],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
+        "raw_answer": "{\"relevant\":true,\"reason\":\"Startup's CTO confirms a meeting.\",\"opportunities\":[{\"match\":{\"id\":\"1\",\"confidence\":\"high\"},\"company\":{\"name\":\"Startup\",\"domain\":\"startup.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":null,\"participants\":[{\"name\":\"Sam CTO\",\"email\":\"sam@startup.example\",\"part\":\"interviewer\",\"works_for\":\"Startup\"}],\"interviews\":[{\"id\":\"new\",\"kind\":\"technical\",\"status\":\"proposed\",\"starts_at\":null,\"time_zone\":null,\"duration_minutes\":null,\"reschedule_needed\":false,\"people\":[\"Sam CTO\"],\"confidence\":\"medium\"}],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
         "input_tokens": 1850,
         "output_tokens": 240,
         "duration_ms": 1400,
@@ -64,7 +64,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "af763475a4b74032ed7c9eabfea28504ab5e6c8771a3f03a2224e653e657b992",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"The Startup recruiter follows up after the chat.\",\"opportunities\":[{\"match\":{\"id\":\"1\",\"confidence\":\"high\"},\"company\":{\"name\":\"Startup\",\"domain\":\"startup.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":null,\"participants\":[],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -102,7 +102,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "57faade169f5d62bd2050f2207528822acc3b210ac58a89d3aa59d4295c56f28",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":false,\"reason\":\"A newsletter with general interview advice.\",\"opportunities\":[]}",
@@ -122,7 +122,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "49120ad123714ee41765c18ba1999bd92d98bb41c30817cb28b183de245c4ac2",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"Northwind Robotics rejects the owner's application.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Northwind Robotics\",\"domain\":\"northwind-robotics.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Backend Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"rejected\",\"supporting_sentence\":\"We will not be moving forward with your application.\",\"confidence\":\"high\"},\"participants\":[],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -142,7 +142,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "07cfca7abcd554412d9f87945835a32314ef08cd1f2d79939f005a4185b2a174",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"Ferncastle confirms the owner's application.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Ferncastle\",\"domain\":\"ferncastle.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Site Reliability Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"applied\",\"supporting_sentence\":\"Thank you for applying to Ferncastle for the Site Reliability Engineer position.\",\"confidence\":\"high\"},\"participants\":[],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -162,7 +162,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "3fcdd2d173d29a67b2b3367a1a0a7d3189aab66b091935ba0801647b3c832101",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"Quillfeather Labs rejects the owner through its ATS.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Quillfeather Labs\",\"domain\":\"quillfeather.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Platform Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"rejected\",\"supporting_sentence\":\"After careful consideration, we have decided to pursue other candidates.\",\"confidence\":\"high\"},\"participants\":[],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -182,10 +182,10 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "ed2851b04250faa08877a5a5aaf1c84a4e953dfd04fd59036f7781f9293a1ef1",
         "sent_mail_input_sha256": null,
-        "raw_answer": "{\"relevant\":true,\"reason\":\"A Lumen & Pine recruiter asks for a compensation call.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Lumen & Pine\",\"domain\":\"lumenandpine.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Staff Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"screening\",\"supporting_sentence\":\"Could we do a 20-minute call about your compensation expectations and timing?\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Priya Okafor\",\"email\":\"priya@lumenandpine.example\",\"part\":\"recruiter\",\"works_for\":\"Lumen & Pine\"}],\"interviews\":[{\"id\":\"new\",\"kind\":\"phone_screen\",\"status\":\"proposed\",\"starts_at\":null,\"time_zone\":null,\"duration_minutes\":20,\"people\":[\"Priya Okafor\"],\"confidence\":\"medium\"}],\"follow_ups\":[{\"kind\":\"reply_owed\",\"what\":\"Send Priya times for a compensation call\",\"due_on\":null,\"supporting_sentence\":\"As the email asks.\",\"confidence\":\"high\"}],\"completed_follow_ups\":[]}]}",
+        "raw_answer": "{\"relevant\":true,\"reason\":\"A Lumen & Pine recruiter asks for a compensation call.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Lumen & Pine\",\"domain\":\"lumenandpine.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Staff Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"screening\",\"supporting_sentence\":\"Could we do a 20-minute call about your compensation expectations and timing?\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Priya Okafor\",\"email\":\"priya@lumenandpine.example\",\"part\":\"recruiter\",\"works_for\":\"Lumen & Pine\"}],\"interviews\":[{\"id\":\"new\",\"kind\":\"phone_screen\",\"status\":\"proposed\",\"starts_at\":null,\"time_zone\":null,\"duration_minutes\":20,\"reschedule_needed\":false,\"people\":[\"Priya Okafor\"],\"confidence\":\"medium\"}],\"follow_ups\":[{\"kind\":\"reply_owed\",\"what\":\"Send Priya times for a compensation call\",\"due_on\":null,\"supporting_sentence\":\"As the email asks.\",\"confidence\":\"high\"}],\"completed_follow_ups\":[]}]}",
         "input_tokens": 1850,
         "output_tokens": 240,
         "duration_ms": 1400,
@@ -202,7 +202,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "5edf962c6cdc57a4c72dbaea8e996853d18a326ac6203619e4219a95136fc30a",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"Pellucid Analytics' hiring manager says they are going another way.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Pellucid Analytics\",\"domain\":\"pellucid-analytics.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Data Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"rejected\",\"supporting_sentence\":\"For now we're going to go in a different direction with the team.\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Martin Vasquez\",\"email\":\"martin.vasquez@pellucid-analytics.example\",\"part\":\"hiring_manager\",\"works_for\":\"Pellucid Analytics\"}],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -222,10 +222,10 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "24a80e63f2d49996e0deafdf001925cbefb5f13960638935d63640f0e528207d",
         "sent_mail_input_sha256": null,
-        "raw_answer": "{\"relevant\":true,\"reason\":\"Halcyon Freight invites the owner to the final round.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Halcyon Freight\",\"domain\":\"halcyonfreight.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Frontend Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"interviewing\",\"supporting_sentence\":\"The team would like to invite you to the final round for the Frontend Engineer role.\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Dana Whitfield\",\"email\":\"dana.whitfield@halcyonfreight.example\",\"part\":\"recruiter\",\"works_for\":\"Halcyon Freight\"}],\"interviews\":[{\"id\":\"new\",\"kind\":\"onsite\",\"status\":\"proposed\",\"starts_at\":null,\"time_zone\":null,\"duration_minutes\":135,\"people\":[],\"confidence\":\"medium\"}],\"follow_ups\":[{\"kind\":\"reply_owed\",\"what\":\"Send Dana availability for next week\",\"due_on\":null,\"supporting_sentence\":\"As the email asks.\",\"confidence\":\"high\"}],\"completed_follow_ups\":[]}]}",
+        "raw_answer": "{\"relevant\":true,\"reason\":\"Halcyon Freight invites the owner to the final round.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Halcyon Freight\",\"domain\":\"halcyonfreight.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Frontend Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"interviewing\",\"supporting_sentence\":\"The team would like to invite you to the final round for the Frontend Engineer role.\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Dana Whitfield\",\"email\":\"dana.whitfield@halcyonfreight.example\",\"part\":\"recruiter\",\"works_for\":\"Halcyon Freight\"}],\"interviews\":[{\"id\":\"new\",\"kind\":\"onsite\",\"status\":\"proposed\",\"starts_at\":null,\"time_zone\":null,\"duration_minutes\":135,\"reschedule_needed\":false,\"people\":[],\"confidence\":\"medium\"}],\"follow_ups\":[{\"kind\":\"reply_owed\",\"what\":\"Send Dana availability for next week\",\"due_on\":null,\"supporting_sentence\":\"As the email asks.\",\"confidence\":\"high\"}],\"completed_follow_ups\":[]}]}",
         "input_tokens": 1850,
         "output_tokens": 240,
         "duration_ms": 1400,
@@ -242,7 +242,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "d241e5480125d23f94ae3cba0d935f4fb3bd7ca542c88184c66f0a727971157a",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"Halcyon Freight confirms the owner withdrew.\",\"opportunities\":[{\"match\":{\"id\":\"6\",\"confidence\":\"high\"},\"company\":{\"name\":\"Halcyon Freight\",\"domain\":\"halcyonfreight.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Frontend Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"withdrawn\",\"supporting_sentence\":\"I've withdrawn you from the process and cancelled the final round.\",\"confidence\":\"high\"},\"participants\":[],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -262,7 +262,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "c715d86f717bd3a73d86592b1dd698afd71721a934c04aa2f48a174d7d0f28aa",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"An agency says its client filled the role the owner was put forward for.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":null,\"domain\":null},\"agency\":{\"name\":\"Talentbridge Partners\",\"domain\":\"talentbridge-partners.example\"},\"role\":{\"title\":\"Engineering Manager\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"A fintech client\"},\"stage_change\":{\"stage\":\"rejected\",\"supporting_sentence\":\"They've filled the position with an internal candidate, so the role is now closed.\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Ben Harlow\",\"email\":\"ben.harlow@talentbridge-partners.example\",\"part\":\"recruiter\",\"works_for\":\"Talentbridge Partners\"}],\"interviews\":[],\"follow_ups\":[],\"completed_follow_ups\":[]}]}",
@@ -282,7 +282,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "819361c27bf710ba447f454f2dc405776a49368c22d1aca1629b4afec496ec58",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"Copperleaf Systems asks for references before deciding.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Copperleaf Systems\",\"domain\":\"copperleaf-systems.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Solutions Architect\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"interviewing\",\"supporting_sentence\":\"As the last step before we make a decision, could you send me names and contact details for two references?\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Grace Lindqvist\",\"email\":\"grace@copperleaf-systems.example\",\"part\":\"recruiter\",\"works_for\":\"Copperleaf Systems\"}],\"interviews\":[],\"follow_ups\":[{\"kind\":\"deadline\",\"what\":\"Send Grace two references\",\"due_on\":\"2026-10-30\",\"supporting_sentence\":\"As the email asks.\",\"confidence\":\"high\"}],\"completed_follow_ups\":[]}]}",
@@ -302,7 +302,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "aa84529a07e7a5111e3465a9615625d3a9d27c6ae2db95a655e477fec9fe3750",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":false,\"reason\":\"An automated job alert, not about the owner's candidacy.\",\"opportunities\":[]}",
@@ -322,7 +322,7 @@
       "cut": false,
       "answer": {
         "model": "claude-haiku-5-5",
-        "prompt_version": 3,
+        "prompt_version": 4,
         "prepared_text_sha256": "9b85afa32913be1efd93d1b03f08f49c1caae61adb684340600dd1cf0a1dfa4f",
         "sent_mail_input_sha256": null,
         "raw_answer": "{\"relevant\":true,\"reason\":\"Brightwater Health offers the owner the job.\",\"opportunities\":[{\"match\":{\"id\":\"new\",\"confidence\":\"high\"},\"company\":{\"name\":\"Brightwater Health\",\"domain\":\"brightwater-health.example\"},\"agency\":{\"name\":null,\"domain\":null},\"role\":{\"title\":\"Senior Software Engineer\",\"level\":\"\",\"location\":\"\",\"remote\":\"\",\"employment_type\":null,\"compensation\":\"$185,000 base\",\"posting_link\":\"\",\"other_details\":\"\"},\"stage_change\":{\"stage\":\"offer\",\"supporting_sentence\":\"I'm delighted to offer you the position of Senior Software Engineer.\",\"confidence\":\"high\"},\"participants\":[{\"name\":\"Rita Mensah\",\"email\":\"rita.mensah@brightwater-health.example\",\"part\":\"recruiter\",\"works_for\":\"Brightwater Health\"}],\"interviews\":[],\"follow_ups\":[{\"kind\":\"deadline\",\"what\":\"Tell Rita the decision on the offer\",\"due_on\":\"2026-11-10\",\"supporting_sentence\":\"As the email asks.\",\"confidence\":\"high\"}],\"completed_follow_ups\":[]}]}",

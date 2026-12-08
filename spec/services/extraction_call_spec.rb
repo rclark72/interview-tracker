@@ -111,7 +111,7 @@ RSpec.describe ExtractionCall do
       stub_anthropic(anthropic_body(valid_main_answer(
         match: opportunity.id.to_s,
         "interviews" => [ { "id" => done.id.to_s, "kind" => "technical", "status" => "done", "starts_at" => nil,
-                            "time_zone" => nil, "duration_minutes" => nil, "people" => [], "confidence" => "low" } ]
+                            "time_zone" => nil, "duration_minutes" => nil, "reschedule_needed" => false, "people" => [], "confidence" => "low" } ]
       )))
       wrong_interview = described_class.main(plain_email)
 

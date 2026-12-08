@@ -2,7 +2,7 @@ class Extraction
   # The words the LLM is given. Bump VERSION whenever the instructions or the layout of the input
   # change, so stored answers say which prompt produced them and replay re-runs what it affects.
   module Prompt
-    VERSION = 3
+    VERSION = 4
 
     MAIN_INSTRUCTIONS = <<~TEXT.freeze
       You read one email from the owner's inbox for a personal job-search tracker. Decide whether it
@@ -46,8 +46,12 @@ class Extraction
 
       Interviews
       - Use an open Interview's id when the email is about it (a reschedule moves the same one),
-        else "new". With no firm time the status is proposed and starts_at is null. Calendar
-        invites, read by code, are listed separately: trust their times.
+        else "new". An open Interview's earlier times are times it was moved from: an email naming
+        one of them is about that Interview. With no firm time the status is proposed and starts_at
+        is null. Calendar invites, read by code, are listed separately: trust their times.
+      - reschedule_needed is true only when the email says the Interview's set time no longer
+        works and gives no new firm time, such as "something came up, can we find another time?".
+        Otherwise false.
       - starts_at is ISO 8601 with its UTC offset, as stated in the email.
 
       Follow-ups
@@ -137,8 +141,14 @@ class Extraction
 
     def interview_text(interview)
       time = interview.starts_at ? interview.local_starts_at.iso8601 : "no time yet"
+      earlier = interview.earlier_times.map { zoned(interview, _1).iso8601 }
       "id #{interview.id}: #{interview.kind}, #{interview.status}, #{time}" \
-        "#{", #{interview.duration_minutes} minutes" if interview.duration_minutes}"
+        "#{", #{interview.duration_minutes} minutes" if interview.duration_minutes}" \
+        "#{", earlier times #{earlier.join(', ')}" if earlier.any?}"
+    end
+
+    def zoned(interview, time)
+      interview.time_zone.present? ? time.in_time_zone(interview.time_zone) : time
     end
 
     def deadline_lines(deadlines)
