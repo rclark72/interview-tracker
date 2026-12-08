@@ -34,9 +34,10 @@ module Imap
       command(:uid_search, [ "SINCE", date.strftime("%d-%b-%Y") ]).sort
     end
 
-    # "n:*" always matches the newest message, even when its UID is below n.
+    # "n:*" always matches the newest message, even when its UID is below n. The range goes as a
+    # SequenceSet: net-imap sends a plain String quoted ("n:*"), which Gmail and Fastmail refuse.
     def uids_after(uid)
-      command(:uid_search, [ "UID", "#{uid + 1}:*" ]).select { |found| found > uid }.sort
+      command(:uid_search, [ "UID", Net::IMAP::SequenceSet["#{uid + 1}:*"] ]).select { |found| found > uid }.sort
     end
 
     def uids_with_message_id(message_id)
