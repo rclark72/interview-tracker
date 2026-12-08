@@ -5,6 +5,14 @@ class Opportunity < ApplicationRecord
 
   EMPLOYMENT_TYPES = { full_time: "full_time", contract: "contract", contract_to_hire: "contract_to_hire" }.freeze
 
+  # The Role fields and the offer note: filled from Emails, and locked when the owner edits them.
+  HAND_EDITABLE_FIELDS = %w[
+    role_title role_level role_location role_remote role_employment_type role_compensation
+    role_posting_url role_other_details offer_note
+  ].freeze
+
+  include LockableFields
+
   belongs_to :company, optional: true
   belongs_to :agency, optional: true
   belongs_to :merged_into, class_name: "Opportunity", optional: true
@@ -120,6 +128,11 @@ class Opportunity < ApplicationRecord
   def next_interview
     now = Time.current
     interviews.select { _1.scheduled? && _1.starts_at >= now }.min_by(&:starts_at)
+  end
+
+  # Interviews with a time first, in time order, then proposed ones in the order they came.
+  def interviews_in_order
+    interviews.sort_by { [ _1.starts_at ? 0 : 1, _1.starts_at || _1.created_at, _1.id ] }
   end
 
   private

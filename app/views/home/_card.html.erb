@@ -6,7 +6,7 @@
   <div class="row nowrap">
     <%= brand_mark(opportunity.display_name) %>
     <div>
-      <div class="co"><%= opportunity.display_name %></div>
+      <div class="co"><%= link_to opportunity.display_name, opportunity, draggable: false %></div>
       <% if opportunity.company && opportunity.agency %>
         <div class="ag">via <%= opportunity.agency.name %></div>
       <% end %>

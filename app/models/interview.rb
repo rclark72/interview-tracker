@@ -2,6 +2,8 @@
 # moves the same Interview.
 class Interview < ApplicationRecord
   KINDS = { phone_screen: "phone_screen", technical: "technical", onsite: "onsite", other: "other" }.freeze
+  DEFAULT_DURATION = 1.hour
+
   STATUSES = { proposed: "proposed", scheduled: "scheduled", cancelled: "cancelled", done: "done" }.freeze
 
   belongs_to :opportunity
@@ -27,6 +29,23 @@ class Interview < ApplicationRecord
 
   def ends_at
     starts_at + duration_minutes.minutes if starts_at && duration_minutes
+  end
+
+  # A calendar event for the owner to add by hand (release one has no calendar sync). Keeps the
+  # invite's UID when there was one, so the event replaces the invite rather than doubling it.
+  def to_ics
+    raise ArgumentError, "a proposed Interview has no time yet" unless starts_at
+
+    calendar = Icalendar::Calendar.new
+    calendar.prodid = "-//Interview Tracker//EN"
+    calendar.event do |event|
+      event.uid = calendar_uid.presence || "interview-#{id}@interview-tracker.localhost"
+      event.dtstart = Icalendar::Values::DateTime.new(starts_at.utc, "tzid" => "UTC")
+      event.dtend = Icalendar::Values::DateTime.new((ends_at || starts_at + DEFAULT_DURATION).utc, "tzid" => "UTC")
+      event.summary = "#{kind.humanize} interview · #{opportunity.display_name}"
+      event.description = [ opportunity.role_title, notes ].compact_blank.join("\n\n")
+    end
+    calendar.to_ical
   end
 
   private

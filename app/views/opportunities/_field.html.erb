@@ -1,0 +1,32 @@
+<dt><%= field_label(field) %></dt>
+<dd id="field-<%= field %>" data-controller="field">
+  <div data-field-target="show">
+    <button type="button" class="val" title="Click to edit" data-action="field#edit"><%= field_display(opportunity, field) %></button>
+    <% if opportunity.locked_field?(field) %>
+      <%= button_to opportunity_lock_path(opportunity, field), method: :delete, class: "lock",
+            form_class: "inline", title: "Locked: you edited this. Click to unlock." do %>
+        <svg width="10" height="11" viewBox="0 0 10 11" aria-hidden="true"><rect x="1" y="5" width="8" height="6" rx="1" fill="currentColor"/><path d="M3 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" fill="none" stroke-width="1.4"/></svg>
+        locked
+      <% end %>
+    <% end %>
+  </div>
+  <% if (suggestion = opportunity.open_suggested_change_for(field)) %>
+    <div class="sug">
+      Email says <b><%= suggestion.proposed_value %></b>
+      <span class="mute">(<%= suggestion.email.subject.presence || "no subject" %>)</span>
+      <%= button_to "use it", suggested_change_path(suggestion), method: :patch, params: { decision: "use" },
+            class: "link", form_class: "inline" %> ·
+      <%= button_to "keep mine", suggested_change_path(suggestion), method: :patch, params: { decision: "keep" },
+            class: "link", form_class: "inline" %>
+    </div>
+  <% end %>
+  <%= form_with url: opportunity_field_path(opportunity, field), method: :patch, class: "edit", html: { hidden: true },
+        data: { field_target: "form", action: "keydown.esc->field#cancel" } do %>
+    <%= label_tag "value_#{field}", field_label(field), class: "visually-hidden" %>
+    <%= field_input(opportunity, field) %>
+    <div class="row">
+      <button>Save</button>
+      <button type="button" data-action="field#cancel">Cancel</button>
+    </div>
+  <% end %>
+</dd>

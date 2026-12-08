@@ -11,9 +11,18 @@ Rails.application.routes.draw do
 
   root "home#show"
 
-  resources :opportunities, only: [] do
-    resource :stage, only: :update, module: :opportunities
+  resources :opportunities, only: :show do
+    scope module: :opportunities do
+      resource :stage, only: :update
+      resources :fields, only: :update, param: :name
+      resources :locks, only: :destroy, param: :name
+      resource :prep_notes, only: :update
+    end
   end
+
+  resources :suggested_changes, only: :update
+  resources :interviews, only: :show
+  resources :companies, only: :update
 
   resource :settings, only: :show do
     # One Inbox per provider (gmail, fastmail), created the first time it's saved.

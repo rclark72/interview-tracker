@@ -1,0 +1,2 @@
+<b><%= item.subject.presence || "(no subject)" %></b>
+<span class="mute sm"><%= item.sent? ? "you sent" : "from #{item.from_name.presence || item.from_address}" %></span>

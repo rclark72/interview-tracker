@@ -1,0 +1,41 @@
+<% company = opportunity.company %>
+<div class="row nowrap">
+  <%= brand_mark(opportunity.display_name, size: 40) %>
+  <div>
+    <b><%= company&.name || "Company not known yet" %></b>
+    <div class="sm mute">
+      <%= [ *company&.domain_names, ("via #{opportunity.agency.name}" if opportunity.agency) ].compact.join(" · ") %>
+    </div>
+  </div>
+</div>
+<div class="ph sm">Logo, about, size, funding and news land here with web enrichment. The colour and initials are a stand-in.</div>
+
+<h3>People</h3>
+<% if opportunity.participants.any? %>
+  <ul class="plain">
+    <% opportunity.participants.includes(:contact).each do |participant| %>
+      <li><%= participant.contact.display_name %> <span class="sm mute"><%= participant.part.humanize %></span></li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="sm mute">Nobody yet.</p>
+<% end %>
+
+<% others = related_opportunities(opportunity) %>
+<% if others.any? %>
+  <h3>Other Opportunities here</h3>
+  <ul class="plain">
+    <% others.each do |other| %>
+      <li><%= link_to other.role_title.presence || "Role not known yet", other %>
+        <span class="st st-<%= other.stage %>"><%= stage_label(other.stage) %></span></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<% if company %>
+  <%= form_with url: company_path(company), method: :patch, class: "notes" do %>
+    <%= label_tag "company_notes", "Your notes on #{company.name}", class: "sm mute" %>
+    <%= text_area_tag :notes, company.notes, id: "company_notes", rows: 3 %>
+    <button>Save Company notes</button>
+  <% end %>
+<% end %>
