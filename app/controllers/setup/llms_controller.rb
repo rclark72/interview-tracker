@@ -1,7 +1,8 @@
 module Setup
   # The checklist's LLM key step. Choosing another provider puts its model in use; the provider
   # already in use keeps the model picked in Settings. A key typed is saved and tested at once
-  # (LlmKeyTest, as in Settings), and kept even when its test fails.
+  # (LlmKeyTest, as in Settings), and kept even when its test fails. As in Settings, the result sets
+  # the key's status (Setting#test_llm_key!).
   class LlmsController < SetupsController
     def update
       setting = Setting.current
@@ -28,7 +29,7 @@ module Setup
     # The result goes through flash as a plain hash, as in Settings (LlmKeyTestsHelper).
     def redirect_with_test(setting)
       redirect_to setup_path(anchor: "setup-llm"), status: :see_other,
-                                                   flash: { llm_key_tests: [ LlmKeyTest.call(setting.llm_provider).to_h ] }
+                                                   flash: { llm_key_tests: [ setting.test_llm_key!.to_h ] }
     end
   end
 end

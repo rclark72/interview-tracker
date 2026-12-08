@@ -1,7 +1,7 @@
 module Settings
   # Saves the LLM API keys and the model in use. A blank key field keeps the saved key. Each key
   # typed is tested straight away (LlmKeyTest), and kept even when its test fails. Each test's
-  # result sets that key's status (Setting#llm_key_tested!).
+  # result sets that key's status (Setting#test_llm_key!).
   class LlmsController < SettingsController
     def update
       save_and_test
@@ -24,7 +24,7 @@ module Settings
       return render_settings(status: :unprocessable_content, setting:) unless setting.update(llm_params)
 
       tested = typed_providers | [ retest ].compact.select { setting.llm_key_saved?(_1) }
-      results = tested.map { LlmKeyTest.call(_1).tap { |result| setting.llm_key_tested!(result) }.to_h }
+      results = tested.map { setting.test_llm_key!(_1).to_h }
       redirect_to settings_path(anchor: "llm"), status: :see_other,
                   notice: "LLM settings saved.", flash: { llm_key_tests: results.presence }.compact
     end

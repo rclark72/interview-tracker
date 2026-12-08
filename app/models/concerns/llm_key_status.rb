@@ -77,6 +77,12 @@ module LlmKeyStatus
     end
   end
 
+  # Tests the provider's saved key (LlmKeyTest) and records the result (llm_key_tested!), as
+  # Settings and the setup checklist both do. Returns the LlmKeyTest::Result.
+  def test_llm_key!(provider = llm_provider)
+    LlmKeyTest.call(provider).tap { llm_key_tested!(_1) }
+  end
+
   # Records an LlmKeyTest::Result. A key that reads mail is working, and its search outcome says
   # whether it can search (a search that failed for another reason leaves that as it was). A wrong
   # key or no credits is failing. Any other outcome says nothing about the key, so changes nothing.
