@@ -5,9 +5,7 @@
     <div id="company-name" data-controller="field">
       <div data-field-target="show">
         <button type="button" class="val" data-action="field#edit"
-                title="<%= company ? "Click to rename this Company" : "Click to name the Company" %>">
-          <b><%= company&.name || "Company not known yet" %></b>
-        </button>
+                title="<%= company ? "Click to rename this Company" : "Click to name the Company" %>"><b><%= company&.name || "Company not known yet" %></b></button>
       </div>
       <%= form_with url: company ? company_path(company) : opportunity_company_path(opportunity), method: :patch,
             class: "edit", html: { hidden: true }, data: { field_target: "form", action: "keydown.esc->field#cancel" } do %>
