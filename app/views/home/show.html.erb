@@ -2,8 +2,10 @@
 
 <header class="top">
   <h1>Interview tracker</h1>
-  <%# The Review list drawer and its count arrive with the review slices. %>
-  <button type="button" disabled title="The Review list arrives in a later build">Review list <b>0</b></button>
+  <%= link_to root_path(review: "open"), class: class_names("btn", hot: !@review.empty?),
+        aria: { controls: "review-list", expanded: params[:review] == "open" } do %>
+    Review list <b><%= @review.count %></b>
+  <% end %>
   <span class="grow"></span>
   <% if notice || alert %>
     <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
@@ -36,7 +38,7 @@
     <div class="col" data-board-target="column" data-board-stage-param="<%= column.stage %>">
       <h3><%= stage_label(column.stage) %> <span class="mute"><%= column.opportunities.size %></span></h3>
       <% column.opportunities.each do |opportunity| %>
-        <%= render "card", opportunity:, closed: column.closed? %>
+        <%= render "card", opportunity:, closed: column.closed?, review: @review.open_items?(opportunity) %>
       <% end %>
     </div>
   <% end %>
@@ -58,3 +60,14 @@
     <% end %>
   </dialog>
 </section>
+
+<%# The Review list drawer, open while the address says so, so it stays open as items are answered. %>
+<% if params[:review] == "open" %>
+  <dialog open class="drawer" id="review-list" aria-labelledby="review-list-title">
+    <div class="row">
+      <h2 id="review-list-title" class="grow">Review list</h2>
+      <%= link_to "Close", root_path, class: "btn", autofocus: true %>
+    </div>
+    <%= render "review/list", items: @review, from: "review_list", prefix: "drawer" %>
+  </dialog>
+<% end %>

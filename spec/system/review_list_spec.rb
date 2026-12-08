@@ -1,0 +1,116 @@
+require "rails_helper"
+
+RSpec.describe "Review list", type: :system do
+  let(:northwind) { Company.create!(name: "Northwind Freight") }
+  let(:offer_email) { Email.create!(email_attributes(subject: "Your offer from Northwind")) }
+  let(:title_email) { Email.create!(email_attributes(subject: "Updated job description")) }
+
+  let!(:offer) do
+    Opportunity.start!(stage: "interviewing", company: northwind, role_title: "Staff Engineer").tap do |opportunity|
+      OpportunityEmail.create!(opportunity:, email: offer_email)
+      opportunity.move_by_email!("offer", email: offer_email)
+      Flag.create!(record: opportunity, email: offer_email, change_kind: :stage, field_name: "stage",
+                   before_value: "interviewing", after_value: "offer", reason: :offer_or_final_stage)
+    end
+  end
+  let!(:platform) do
+    Opportunity.start!(stage: "applied", company: northwind, role_title: "Platform Lead").tap do |opportunity|
+      OpportunityEmail.create!(opportunity:, email: title_email)
+      opportunity.edit_by_hand!(:role_title, "Platform Lead")
+      opportunity.suggested_changes.create!(field_name: "role_title", proposed_value: "Head of Platform", email: title_email)
+    end
+  end
+  let!(:duplicate) { Opportunity.start!(stage: "applied", company: northwind, role_title: "Platform Engineering Lead") }
+  let!(:quiet) { Opportunity.start!(stage: "screening", company: northwind, role_title: "Data Engineer") }
+  let!(:merge) do
+    MergeSuggestion.create!(opportunity: platform, other_opportunity: duplicate, email: title_email,
+                            reason: "Same Company and similar Role titles")
+  end
+
+  def card(title)
+    find(".card", text: title)
+  end
+
+  def item(text)
+    find("#review-list .ri", text:)
+  end
+
+  it "shows the count and a dot on each card with open review items" do
+    visit root_path
+
+    expect(page).to have_link("Review list 3")
+    expect(card("Staff Engineer")).to have_css(".pip")
+    expect(card("Platform Lead")).to have_css(".pip")
+    expect(card("Platform Engineering Lead")).to have_css(".pip")
+    expect(card("Data Engineer")).to have_no_css(".pip")
+  end
+
+  it "works through a Flag, a Suggested change and a Merge suggestion from the drawer" do
+    visit root_path
+    click_link "Review list 3"
+
+    within("#review-list") do
+      expect(item("Stage moved from Interviewing to Offer")).to have_link("Northwind Freight · Staff Engineer", href: opportunity_path(offer))
+        .and have_link("Your offer from Northwind", href: opportunity_path(offer, anchor: "email_#{offer_email.id}"))
+      within(item("Stage moved from Interviewing to Offer")) { click_button "Undo" }
+    end
+
+    expect(page).to have_link("Review list 2")
+    expect(offer.reload.stage).to eq("interviewing")
+    expect(offer.stage_changes.last).to have_attributes(to_stage: "interviewing", cause: "by_hand")
+
+    within("#review-list") do
+      expect(page).to have_no_text("Stage moved")
+      expect(item("Head of Platform")).to have_text("locked")
+        .and have_link("Updated job description", href: opportunity_path(platform, anchor: "email_#{title_email.id}"))
+      within(item("Head of Platform")) { click_button "Use it" }
+    end
+
+    expect(page).to have_link("Review list 1")
+    expect(platform.reload.role_title).to eq("Head of Platform")
+
+    within("#review-list") do
+      within(item("Same Company and similar Role titles")) do
+        expect(page).to have_link("Northwind Freight · Head of Platform", href: opportunity_path(platform))
+          .and have_link("Northwind Freight · Platform Engineering Lead", href: opportunity_path(duplicate))
+          .and have_button("Merge…", disabled: true)
+        click_button "Not the same"
+      end
+    end
+
+    expect(page).to have_link("Review list 0")
+    within("#review-list") { expect(page).to have_text("All clear.") }
+    expect(merge.reload).to be_not_same
+    expect(page).to have_no_css(".card .pip")
+
+    click_link "Close"
+    expect(page).to have_no_css("#review-list")
+  end
+
+  it "confirms a Flag and keeps the change" do
+    visit root_path(review: "open")
+    within(item("Stage moved from Interviewing to Offer")) { click_button "Confirm" }
+
+    expect(page).to have_link("Review list 2")
+    expect(offer.reload.stage).to eq("offer")
+    expect(Flag.last).to be_confirmed
+  end
+
+  it "keeps the owner's value" do
+    visit root_path(review: "open")
+    within(item("Head of Platform")) { click_button "Keep mine" }
+
+    expect(page).to have_link("Review list 2")
+    expect(platform.reload.role_title).to eq("Platform Lead")
+  end
+
+  it "shows an Opportunity's own review items on its page, and the source Email in its timeline" do
+    visit opportunity_path(platform)
+
+    within(find("section", text: /\AReview/)) do
+      expect(page).to have_text("Head of Platform").and have_text("Same Company and similar Role titles")
+      expect(page).to have_no_text("Stage moved")
+    end
+    expect(page).to have_css("li#email_#{title_email.id}", text: "Updated job description")
+  end
+end

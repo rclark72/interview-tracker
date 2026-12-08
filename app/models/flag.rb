@@ -2,6 +2,8 @@
 # consequential (release one spec, section 9). It keeps what changed, before and after, so the
 # owner can confirm it or undo it from the Review list.
 class Flag < ApplicationRecord
+  class CannotUndo < StandardError; end
+
   STATES = { open: "open", confirmed: "confirmed", undone: "undone" }.freeze
 
   # created: the Email started the record. matched: the Email was linked to an Opportunity.
@@ -27,4 +29,73 @@ class Flag < ApplicationRecord
   enum :reason, REASONS, validate: true
 
   validates :field_name, presence: true, if: -> { field? || stage? }
+
+  # The Opportunity the owner opens to see this change: the record itself, else the Opportunity
+  # the Email gave this Company or Agency to.
+  def opportunity
+    return record if record.is_a?(Opportunity)
+
+    email.opportunities.find { _1.public_send(organization_key) == record_id } || record.opportunities.first
+  end
+
+  def confirm!
+    update!(state: :confirmed)
+  end
+
+  # Reverses the change. Every move back is a hand Stage change, which is also how a move to
+  # Ghosted is undone. A change the owner has since overtaken is refused rather than clobbered.
+  def undo!
+    transaction do
+      case change_kind
+      when "stage" then undo_stage!
+      when "field" then undo_field!
+      when "matched" then unlink_email!
+      when "created" then record.is_a?(Opportunity) ? undo_new_opportunity! : undo_new_organization!
+      end
+      # Undoing a new record removes the record, and its Flags with it.
+      update!(state: :undone) if Flag.exists?(id)
+    end
+  end
+
+  private
+
+  def organization_key
+    record.is_a?(Agency) ? :agency_id : :company_id
+  end
+
+  # Back to the Stage before; a new Opportunity that started at this Stage goes back to Prospect.
+  def undo_stage!
+    unless record.stage == after_value
+      raise CannotUndo, "#{record.display_name} has moved on to #{record.stage.humanize} since"
+    end
+
+    record.change_stage_by_hand!(before_value || Stage::OPEN.first)
+  end
+
+  def undo_field!
+    raise CannotUndo, "#{field_name.humanize} has changed since" unless record[field_name].to_s == after_value.to_s
+
+    record.update!(field_name => before_value)
+  end
+
+  def unlink_email!
+    OpportunityEmail.where(opportunity: record, email:).destroy_all
+  end
+
+  # The Email started this Opportunity. With nothing else on it, it goes; otherwise the Email is
+  # taken off it and the rest stays.
+  def undo_new_opportunity!
+    if record.emails.where.not(id: email_id).exists?
+      unlink_email!
+    else
+      record.destroy!
+    end
+  end
+
+  # The Email named a Company or Agency that wasn't known. It comes off the Opportunities this
+  # Email gave it to, and goes when nothing else uses it.
+  def undo_new_organization!
+    email.opportunities.where(organization_key => record_id).find_each { _1.update!(organization_key => nil) }
+    record.destroy! unless record.opportunities.exists?
+  end
 end

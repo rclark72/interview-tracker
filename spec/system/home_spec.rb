@@ -39,7 +39,7 @@ RSpec.describe "Home", type: :system do
           .and have_text("Phone screen · Thu 10 Dec, 14:30")
       end
       expect(column("Closed")).to have_text("Platform Lead")
-      expect(page).to have_button("Sync now", disabled: true).and have_button("Review list", disabled: true)
+      expect(page).to have_button("Sync now", disabled: true).and have_link("Review list 0")
     end
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000009) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000010) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -177,6 +177,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000009) do
     t.index ["inbox_id"], name: "index_mailbox_cursors_on_inbox_id"
   end
 
+  create_table "merge_suggestions", force: :cascade do |t|
+    t.integer "opportunity_id", null: false
+    t.integer "other_opportunity_id", null: false
+    t.text "reason", null: false
+    t.integer "email_id"
+    t.string "state", default: "open", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_id"], name: "index_merge_suggestions_on_email_id"
+    t.index ["opportunity_id"], name: "index_merge_suggestions_on_opportunity_id"
+    t.index ["other_opportunity_id"], name: "index_merge_suggestions_on_other_opportunity_id"
+    t.index ["state"], name: "index_merge_suggestions_on_state"
+  end
+
   create_table "opportunities", force: :cascade do |t|
     t.string "stage", null: false
     t.integer "company_id"
@@ -276,6 +290,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000009) do
   add_foreign_key "interview_contacts", "interviews"
   add_foreign_key "interviews", "opportunities"
   add_foreign_key "mailbox_cursors", "inboxes"
+  add_foreign_key "merge_suggestions", "emails"
+  add_foreign_key "merge_suggestions", "opportunities"
+  add_foreign_key "merge_suggestions", "opportunities", column: "other_opportunity_id"
   add_foreign_key "opportunities", "agencies"
   add_foreign_key "opportunities", "companies"
   add_foreign_key "opportunities", "opportunities", column: "merged_into_id"

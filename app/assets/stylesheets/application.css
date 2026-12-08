@@ -84,7 +84,6 @@ dialog.panel { padding: 18px; width: min(460px, 90vw); }
 dialog.panel h2 { margin-bottom: 4px; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 
-<<<<<<< HEAD
 .card .co a { text-decoration: none; }
 .card .co a:hover { text-decoration: underline; }
 
@@ -147,7 +146,6 @@ button.val:hover { background: var(--bg); }
 .lock { display: inline-flex; align-items: center; gap: 3px; color: var(--lock); background: var(--lockbg); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 600; border: 0; min-height: 0; }
 .sug { background: var(--hotbg); border-radius: 6px; padding: 4px 8px; margin-top: 4px; font-size: 12px; }
 .sug button.link { color: var(--ink); font-size: 12px; }
-=======
 /* Banners above every page: what's left to set up, and Inboxes whose login was refused. */
 .banner { padding: 8px max(2vw, 14px); border-bottom: 1px solid var(--line); font-size: 13px; }
 .banner a { color: inherit; }
@@ -167,4 +165,17 @@ button.val:hover { background: var(--bg); }
 .status { font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--line); }
 .status-connected { background: var(--okbg); color: var(--ok); }
 .status-failing { background: var(--hotbg); color: var(--hot); }
->>>>>>> origin/main
+
+/* Review list: the header button, the drawer, its items, and the dot on a card that needs review. */
+a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
+a.btn:hover { border-color: var(--mute); }
+a.btn.hot { background: var(--hot); color: #fff; border-color: var(--hot); }
+button.pri { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+dialog.drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max-height: none; width: min(520px, 100%); background: var(--panel); color: var(--ink); border: 0; border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgb(0 0 0 / .15); overflow: auto; padding: 18px; z-index: 30; }
+.rv-group { margin-top: 14px; }
+.rv-group h3 { margin-bottom: 4px; }
+.ri { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; display: grid; gap: 6px; }
+.ri .row { gap: 6px; }
+.badge { display: inline-block; background: var(--hotbg); color: var(--hot); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 600; }
+.card { position: relative; }
+.card .pip { position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--hot); }
