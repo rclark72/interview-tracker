@@ -1,7 +1,7 @@
 # A message from one of the owner's Inboxes, stored by InboxSync with its headers; the raw
 # source arrives on request (EmailSources). Relates to any number of Opportunities, including
 # none. Emails of one conversation share a thread_key: Gmail's thread id, Fastmail's THREADID,
-# or else the first Message-ID in References. Prepared text arrives with a later slice.
+# or else the first Message-ID in References. EmailPreparer saves the text the LLM is given.
 class Email < ApplicationRecord
   DIRECTIONS = { incoming: "incoming", sent: "sent" }.freeze
   PROCESSING_STATES = { unprocessed: "unprocessed", checked: "checked", filtered: "filtered" }.freeze
