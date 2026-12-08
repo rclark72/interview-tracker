@@ -1,0 +1,27 @@
+{
+  // One-click run on GitHub Codespaces (also works with VS Code Dev Containers).
+  // Creating the codespace installs gems and prepares the database; opening it
+  // starts web, Sidekiq and Redis and opens the app in a new browser tab.
+  "name": "Interview tracker",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    // bin/setup writes the encryption keys under XDG_CONFIG_HOME. /workspaces
+    // survives a container rebuild; the home folder does not, and losing the
+    // keys means re-entering every saved password and API key.
+    "XDG_CONFIG_HOME": "/workspaces/.config"
+  },
+  "hostRequirements": { "cpus": 2 },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Interview tracker", "onAutoForward": "openBrowser" },
+    "6379": { "label": "Redis", "onAutoForward": "ignore" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "silent" },
+  "postCreateCommand": "sudo install -d -o vscode -m 700 /workspaces/.config && bin/setup --skip-server",
+  "postAttachCommand": ".devcontainer/start",
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md"] },
+    "vscode": { "extensions": ["Shopify.ruby-lsp"] }
+  }
+}

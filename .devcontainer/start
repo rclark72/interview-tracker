@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs each time someone opens the codespace. Starts the app with bin/setup,
+# unless an earlier window already did, in which case it says where it is.
+cd "$(dirname "$0")/.." || exit 1
+port="${PORT:-3000}"
+if ruby -rsocket -e "Socket.tcp('127.0.0.1', $port, connect_timeout: 1).close" 2>/dev/null; then
+  ruby -r ./lib/codespace -e "puts \"The tracker is already running: open #{Codespace.url($port) || 'http://localhost:$port'}\""
+  exit 0
+fi
+exec bin/setup

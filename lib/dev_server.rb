@@ -1,12 +1,17 @@
+require_relative "codespace"
 require_relative "preflight"
 
 # Runs bin/dev for bin/setup and passes its output on. Once the web server
 # answers and the startup output has gone quiet for `settle` seconds, it prints
 # where to go next, so that is the last line on screen until the first request.
 class DevServer
-  def initialize(command:, port:, out: $stdout, settle: 2, answering: Preflight.method(:answering?))
+  # url is where the browser reaches the app: the forwarded address in a
+  # GitHub Codespace, otherwise localhost.
+  def initialize(command:, port:, out: $stdout, settle: 2, answering: Preflight.method(:answering?),
+                 url: Codespace.url(port) || "http://localhost:#{port}")
     @command = Array(command)
     @port = port
+    @url = url
     @out = out
     @settle = settle
     @answering = answering
@@ -39,7 +44,7 @@ class DevServer
   def announce_when_ready
     sleep 0.2 until @answering.call(@port)
     sleep 0.2 until now - @lock.synchronize { @last_output } >= @settle
-    say("\nOpen http://localhost:#{@port} to set up your tracker.\n")
+    say("\nOpen #{@url} to set up your tracker.\n")
   end
 
   def say(text)
