@@ -57,6 +57,20 @@ module Imap
       end
     end
 
+    # The MIME structure of one message (a Net::IMAP::BodyStructure), without its content.
+    def structure(uid)
+      data = Array(fetch([ uid ], [ "UID", "BODYSTRUCTURE" ])).first
+      data&.attr&.fetch("BODYSTRUCTURE", nil)
+    end
+
+    # Where a stored message sits now. A UID is only good within its UIDVALIDITY; after a
+    # change, the message is found again by its Message-ID.
+    def current_uid(uid:, uidvalidity:, message_id:)
+      return uid if uidvalidity == self.uidvalidity
+
+      uids_with_message_id(message_id).first
+    end
+
     def raw(uid)
       data = Array(fetch([ uid ], [ "UID", RAW_ATTR ])).first
       data && body_of(data)
@@ -71,7 +85,7 @@ module Imap
     end
 
     def fetch(uids, attrs)
-      attrs.grep(/\ABODY/).each do |attr|
+      attrs.grep(/\ABODY(?!STRUCTURE)/).each do |attr|
         raise WriteAttempt, "#{attr} would mark messages as read; use BODY.PEEK" unless attr.start_with?("BODY.PEEK")
       end
       command(:uid_fetch, uids, attrs)

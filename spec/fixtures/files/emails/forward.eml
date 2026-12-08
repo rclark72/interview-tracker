@@ -1,0 +1,17 @@
+From: Robert Owner <owner@home.example>
+To: friend@else.example
+Subject: Fwd: Interview at Acme
+Date: Wed, 2 Dec 2026 11:00:00 -0500
+Message-ID: <forward@home.example>
+In-Reply-To: <plain@acme.example>
+References: <plain@acme.example>
+Content-Type: text/plain; charset=UTF-8
+
+Look at this one.
+
+---------- Forwarded message ---------
+From: Jo Smith <jo@acme.example>
+Date: Tue, Dec 1, 2026 at 10:00 AM
+Subject: Interview at Acme
+
+> Could you do a call on Thursday at 2pm?

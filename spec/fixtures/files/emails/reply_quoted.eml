@@ -1,0 +1,18 @@
+From: Robert Owner <owner@home.example>
+To: Jo Smith <jo@acme.example>
+Subject: Re: Interview at Acme
+Date: Tue, 1 Dec 2026 12:00:00 -0500
+Message-ID: <reply@home.example>
+In-Reply-To: <plain@acme.example>
+References: <plain@acme.example>
+Content-Type: text/plain; charset=UTF-8
+
+Thursday at 2pm works for me.
+
+Robert
+
+On Tue, Dec 1, 2026 at 10:00 AM Jo Smith <jo@acme.example>
+wrote:
+> Hi Robert,
+>
+> Could you do a call on Thursday at 2pm?

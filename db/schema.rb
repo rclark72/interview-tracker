@@ -68,6 +68,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000007) do
     t.string "thread_key", null: false
     t.boolean "bulk", default: false, null: false
     t.text "raw_source"
+    t.text "prepared_text"
+    t.integer "preparer_version"
+    t.boolean "prepared_text_cut", default: false, null: false
+    t.string "prefilter_rule"
     t.index ["gm_thrid"], name: "index_emails_on_gm_thrid"
     t.index ["inbox_id", "gm_msgid"], name: "index_emails_on_inbox_id_and_gm_msgid", unique: true, where: "gm_msgid IS NOT NULL"
     t.index ["inbox_id", "thread_key"], name: "index_emails_on_inbox_id_and_thread_key"
@@ -184,6 +188,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000007) do
     t.index ["contact_id"], name: "index_participants_on_contact_id"
     t.index ["opportunity_id", "contact_id", "part"], name: "index_participants_on_opportunity_id_and_contact_id_and_part", unique: true
     t.index ["opportunity_id"], name: "index_participants_on_opportunity_id"
+  end
+
+  create_table "settings", force: :cascade do |t|
+    t.text "anthropic_api_key"
+    t.text "openai_api_key"
+    t.text "gemini_api_key"
+    t.string "llm_model", default: "claude-haiku-5-5", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "stage_changes", force: :cascade do |t|

@@ -1,7 +1,8 @@
 # A message from one of the owner's Inboxes, stored by InboxSync with its headers; the raw
 # source arrives on request (EmailSources). Relates to any number of Opportunities, including
 # none. Emails of one conversation share a thread_key: Gmail's thread id, Fastmail's THREADID,
-# or else the first Message-ID in References. Prepared text arrives with a later slice.
+# or else the first Message-ID in References. EmailPreparer saves the text the LLM is given.
+# prefilter_rule names the Prefilter rule that passed or stopped it.
 class Email < ApplicationRecord
   DIRECTIONS = { incoming: "incoming", sent: "sent" }.freeze
   PROCESSING_STATES = { unprocessed: "unprocessed", checked: "checked", filtered: "filtered" }.freeze
@@ -19,6 +20,9 @@ class Email < ApplicationRecord
   validates :message_id, presence: true, uniqueness: true
   validates :from_address, :sent_at, :mailbox, :uidvalidity, :uid, :thread_key, presence: true
   validates :relevant, inclusion: { in: [ true, false ] }, if: :checked?
+  # A Filtered email keeps its headers and the prefilter rule that stopped it, never a body.
+  validates :prefilter_rule, presence: true, if: :filtered?
+  validates :raw_source, absence: true, if: :filtered?
 
   # Every Email of this one's thread in the same Inbox, oldest first, this one included.
   def thread

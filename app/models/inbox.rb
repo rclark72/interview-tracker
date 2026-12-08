@@ -13,6 +13,9 @@ class Inbox < ApplicationRecord
     }
   }.freeze
   PORT = 993
+  PROVIDER_NAMES = { "gmail" => "Gmail", "fastmail" => "Fastmail" }.freeze
+  # not_set_up: no password yet, or a new one not yet tried. failing: the server refused the
+  # login, so the Inbox is not polled until a new password is saved or Test connection succeeds.
   STATUSES = { connected: "connected", failing: "failing", not_set_up: "not_set_up" }.freeze
 
   has_many :mailbox_cursors, dependent: :destroy
@@ -27,6 +30,25 @@ class Inbox < ApplicationRecord
   normalizes :app_password, with: ->(password) { password.delete(" ") }
 
   validates :address, presence: true, uniqueness: true
+  validate :address_kept_once_mail_is_stored, on: :update
+
+  # A new password clears a failure: the Inbox is tried again on the next poll.
+  before_save :reset_status, if: :will_save_change_to_app_password?
+
+  scope :with_password, -> { where.not(app_password: [ nil, "" ]) }
+  # The Inboxes a poll reads: those with a password whose login wasn't refused.
+  scope :pollable, -> { with_password.where.not(status: :failing) }
+
+  # The Settings page shows one Inbox per provider.
+  def self.for_provider(provider)
+    where(provider:).order(:id).first || new(provider:)
+  end
+
+  def provider_name = PROVIDER_NAMES.fetch(provider)
+
+  # Checks for a saved password without decrypting it, so pages still render if the
+  # encryption keys were lost.
+  def password_saved? = app_password_before_type_cast.present?
 
   def host = PROVIDERS.fetch(provider)[:host]
   def port = PORT
@@ -48,5 +70,17 @@ class Inbox < ApplicationRecord
 
   def failing!(error)
     update!(status: :failing, last_error: error.to_s.truncate(1_000))
+  end
+
+  private
+
+  def reset_status
+    self.status = :not_set_up
+    self.last_error = nil
+  end
+
+  # Stored Emails, cursors and sent-mail detection all belong to this address.
+  def address_kept_once_mail_is_stored
+    errors.add(:address, "can't change once mail has been read from it") if address_changed? && emails.exists?
   end
 end

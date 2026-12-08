@@ -23,4 +23,12 @@ Rails.application.routes.draw do
   resources :suggested_changes, only: :update
   resources :interviews, only: :show
   resources :companies, only: :update
+
+  resource :settings, only: :show do
+    # One Inbox per provider (gmail, fastmail), created the first time it's saved.
+    resources :inboxes, only: :update, param: :provider, module: :settings do
+      post :test, on: :member
+    end
+    resource :llm, only: :update, module: :settings
+  end
 end

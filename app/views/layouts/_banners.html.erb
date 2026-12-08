@@ -1,0 +1,14 @@
+<% failing_inboxes.each do |inbox| %>
+  <div class="banner banner-alert" role="alert">
+    <strong><%= inbox.provider_name %> (<%= inbox.address %>) refused the login</strong>
+    <% if inbox.last_error.present? %><span class="banner-detail"><%= inbox.last_error %></span><% end %>
+    It won't be read again until you save a new app password or Test connection succeeds.
+    <%= link_to "Fix it in Settings", settings_path(anchor: "inbox-#{inbox.provider}") %>
+  </div>
+<% end %>
+<% if (gaps = setup_gaps).any? %>
+  <div class="banner banner-setup" role="status">
+    <strong>Finish setting up:</strong> <%= gaps.to_sentence %>.
+    <%= link_to "Go to Settings", settings_path %>
+  </div>
+<% end %>
