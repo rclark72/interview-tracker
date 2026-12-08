@@ -64,4 +64,13 @@ RSpec.describe LookUpCompanyProfileJob do
     expect(company.flags).to be_empty
     expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
   end
+  it "makes no call for a lookup queued before the key in use was known not to search" do
+    company
+    key_test_setting("gemini").llm_key_cant_search!("gemini")
+
+    described_class.perform_now(company)
+
+    expect(company.profile.reload).to be_skipped
+    expect(WebMock).not_to have_requested(:post, LlmSpecHelpers::GEMINI_URL)
+  end
 end

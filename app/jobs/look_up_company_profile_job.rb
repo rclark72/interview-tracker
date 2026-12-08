@@ -3,7 +3,8 @@
 # once: the owner can look it up again once one is. A call refused because of the key (wrong key
 # or no credits) also stops at once: it marks the key failing, and the profile as failed because
 # of the key, to be tried again once the key is fixed. A search refused for want of billing (a
-# Gemini key without it) marks the key as unable to search and the lookup as skipped, not failed.
+# Gemini key without it) marks the key as unable to search and the lookup as skipped, not failed;
+# while the key in use is known not to search, a queued lookup is skipped with no call.
 class LookUpCompanyProfileJob < ApplicationJob
   ATTEMPTS = 3
 
@@ -25,6 +26,9 @@ class LookUpCompanyProfileJob < ApplicationJob
   }.freeze
 
   def perform(company)
+    setting = Setting.current
+    return CompanyProfile.skipped!(company, setting.llm_provider) if setting.llm_key_cant_search?
+
     CompanyProfileLookup.call(company)
   rescue LlmClient::Failed => failure
     return cant_search(company, failure.provider) if failure.kind == :cant_search

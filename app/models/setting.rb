@@ -95,6 +95,9 @@ class Setting < ApplicationRecord
     self[KEY_CAN_SEARCH_COLUMNS.fetch(provider)]&.to_sym || :unknown
   end
 
+  # Known not to search, so Company profile lookups are skipped (onboarding spec, section 7).
+  def llm_key_cant_search?(provider = llm_provider) = llm_key_can_search(provider) == :no
+
   # A call failed because of the key: failure is :wrong_key or :no_credits (LlmClient::Failed#key_failure).
   def llm_key_failing!(provider, failure)
     raise ArgumentError, "#{failure} is not the key's fault" unless KEY_FAILURES.include?(failure&.to_sym)
