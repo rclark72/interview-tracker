@@ -5,12 +5,6 @@ require "rails_helper"
 RSpec.describe "Catching up once the LLM key passes again", type: :request do
   include ActiveJob::TestHelper
 
-  # https://platform.claude.com/docs/en/api/errors: 402 billing_error.
-  def no_credits
-    { status: 402, headers: { "Content-Type" => "application/json" },
-      body: { type: "error", error: { type: "billing_error", message: "Your credit balance is too low" } }.to_json }
-  end
-
   def answer(body) = { status: 200, headers: { "Content-Type" => "application/json" }, body: anthropic_body(body) }
 
   # Extraction and the key test's first call make no web search; lookups and its second call do.
@@ -22,7 +16,7 @@ RSpec.describe "Catching up once the LLM key passes again", type: :request do
   it "pauses when the credits run out mid-run, then extracts and looks up what waited once a topped-up key is saved" do
     llm_setting
     not_a_job = answer({ "relevant" => false, "reason" => "A newsletter.", "opportunities" => [] })
-    stub_calls([ not_a_job, no_credits ], [ no_credits ])
+    stub_calls([ not_a_job, anthropic_no_credits ], [ anthropic_no_credits ])
     raw_source = file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")
     emails = 3.times.map { Email.create!(email_attributes(raw_source:)) }
 

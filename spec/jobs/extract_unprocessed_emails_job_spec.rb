@@ -57,10 +57,7 @@ RSpec.describe ExtractEmailJob do
 
   it "pauses once the key runs out of credits: Emails already queued make no LLM call and stay unprocessed" do
     llm_setting
-    refusal = stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(
-      status: 402, headers: { "Content-Type" => "application/json" },
-      body: { type: "error", error: { type: "billing_error", message: "Your credit balance is too low" } }.to_json
-    )
+    refusal = stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(anthropic_no_credits)
     raw_source = file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")
     first, second = 2.times.map { Email.create!(email_attributes(raw_source:)) }
 

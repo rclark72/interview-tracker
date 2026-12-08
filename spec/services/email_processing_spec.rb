@@ -98,10 +98,7 @@ RSpec.describe EmailProcessing do
     end
 
     it "marks the key failing when a call fails because of it, and keeps the Email waiting" do
-      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(
-        status: 401, headers: { "Content-Type" => "application/json" },
-        body: { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }.to_json
-      )
+      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(anthropic_wrong_key)
       email = waiting_email
 
       EmailProcessing::MAX_FAILURES.times { processing.process(email) }
@@ -112,7 +109,8 @@ RSpec.describe EmailProcessing do
     end
 
     it "doesn't blame the key when the provider fails for another reason" do
-      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(status: 400, body: { error: { message: "bad request" } }.to_json)
+      # https://platform.claude.com/docs/en/api/errors: 400 invalid_request_error, not the key's fault.
+      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(anthropic_error(400, "invalid_request_error", "bad request"))
       email = waiting_email
 
       processing.process(email)

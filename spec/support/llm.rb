@@ -32,6 +32,19 @@ module LlmSpecHelpers
       .to_return(status: 200, headers: { "Content-Type" => "application/json" }, body:)
   end
 
+  # An Anthropic error response, for WebMock's to_return. Hand-written from Anthropic's errors page
+  # (https://platform.claude.com/docs/en/api/errors), which names each status and type but quotes
+  # no message, so the messages are ours.
+  def anthropic_error(status, type, message)
+    { status:, headers: { "Content-Type" => "application/json" }, body: { type: "error", error: { type:, message: } }.to_json }
+  end
+
+  # https://platform.claude.com/docs/en/api/errors: 401 authentication_error, a wrong key.
+  def anthropic_wrong_key = anthropic_error(401, "authentication_error", "invalid x-api-key")
+
+  # https://platform.claude.com/docs/en/api/errors: 402 billing_error, no credits.
+  def anthropic_no_credits = anthropic_error(402, "billing_error", "Your credit balance is too low")
+
   def anthropic_request_body
     request = WebMock::RequestRegistry.instance.requested_signatures.hash.keys
       .reverse.find { |signature| signature.uri.to_s.start_with?("https://api.anthropic.com") }

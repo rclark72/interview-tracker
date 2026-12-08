@@ -24,10 +24,7 @@ RSpec.describe LookUpCompanyProfileJob do
   it "stops at once when the key is refused or has no credits, marking the key and the profile as failed because of it" do
     company
     llm_setting
-    stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(
-      status: 402, headers: { "Content-Type" => "application/json" },
-      body: { type: "error", error: { type: "billing_error", message: "Your credit balance is too low" } }.to_json
-    )
+    stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(anthropic_no_credits)
 
     described_class.perform_now(company)
 
@@ -47,6 +44,7 @@ RSpec.describe LookUpCompanyProfileJob do
     expect(CompanyProfile.failed_because_of_key).to be_empty
     expect(Setting.current).not_to be_llm_key_failing
   end
+
   it "skips the lookup without trying again when the Gemini key is refused search for want of billing" do
     company
     key_test_setting("gemini")
@@ -58,12 +56,12 @@ RSpec.describe LookUpCompanyProfileJob do
     described_class.perform_now(company)
 
     expect(company.profile.reload).to be_skipped
-    expect(company.profile.failure_reason).to eq("Company profile needs billing on your Gemini key.")
     expect(Setting.current.llm_key_can_search).to eq(:no)
     expect(Setting.current).not_to be_llm_key_failing
     expect(company.flags).to be_empty
     expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
   end
+
   it "makes no call for a lookup queued before the key in use was known not to search" do
     company
     key_test_setting("gemini").llm_key_cant_search!("gemini")

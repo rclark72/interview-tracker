@@ -52,25 +52,22 @@ RSpec.describe LlmClient do
 
   describe "a failed call" do
     def failure_for(response, setting: llm_setting, **call)
-      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(status: response[:status], body: response[:body].to_json,
-                                                                    headers: { "Content-Type" => "application/json" })
+      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(response)
       described_class.new(setting:, max_retries: 0).call(instructions: "x", input: "y", schema:, **call)
     rescue described_class::Failed => failure
       failure
     end
 
-    # https://platform.claude.com/docs/en/api/errors
-    def anthropic_error(status, type, message) = { status:, body: { type: "error", error: { type:, message: } } }
-
     it "says the key is wrong or out of credits, the failures that are the key's fault" do
-      wrong_key = failure_for(anthropic_error(401, "authentication_error", "invalid x-api-key"))
-      no_credits = failure_for(anthropic_error(402, "billing_error", "Your credit balance is too low"))
+      wrong_key = failure_for(anthropic_wrong_key)
+      no_credits = failure_for(anthropic_no_credits)
 
       expect(wrong_key).to have_attributes(provider: "anthropic", kind: :wrong_key, key_failure: :wrong_key)
       expect(no_credits).to have_attributes(provider: "anthropic", kind: :no_credits, key_failure: :no_credits)
     end
 
     it "doesn't blame the key for a rate limit, a server error or no network" do
+      # https://platform.claude.com/docs/en/api/errors: 429 rate_limit_error and 529 overloaded_error.
       rate_limited = failure_for(anthropic_error(429, "rate_limit_error", "Number of request tokens has exceeded your limit"))
       overloaded = failure_for(anthropic_error(529, "overloaded_error", "Overloaded"))
       stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_timeout
