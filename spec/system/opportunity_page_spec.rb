@@ -196,6 +196,33 @@ RSpec.describe "Opportunity page", type: :system do
     expect(northwind.reload.notes).to eq("Freight logistics, Series C")
   end
 
+  it "names the Company of an Opportunity whose Company is unknown" do
+    unknown = Opportunity.start!(stage: "screening", agency: Agency.create!(name: "Talentfront"))
+
+    visit opportunity_path(unknown)
+    within("#company-name") do
+      find("button.val", text: "Company not known yet").click
+      fill_in "Company name", with: "Quarry Labs"
+      click_button "Save"
+    end
+
+    expect(page).to have_text("Company set to Quarry Labs.")
+    within("#company-name") { expect(page).to have_text("Quarry Labs") }
+    expect(unknown.reload.company.name).to eq("Quarry Labs")
+  end
+
+  it "renames a known Company" do
+    visit opportunity_path(opportunity)
+    within("#company-name") do
+      find("button.val", text: "Northwind Freight").click
+      fill_in "Company name", with: "Northwind Freight Co"
+      click_button "Save"
+    end
+
+    expect(page).to have_text("Company renamed to Northwind Freight Co.")
+    expect(northwind.reload.name).to eq("Northwind Freight Co")
+  end
+
   it "opens from its card on Home" do
     opportunity
 
