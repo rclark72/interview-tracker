@@ -21,6 +21,7 @@ class Opportunity < ApplicationRecord
   has_many :participants, dependent: :destroy
   has_many :contacts, -> { distinct }, through: :participants
   has_many :interviews, dependent: :destroy
+  has_many :follow_ups, dependent: :destroy
   has_many :opportunity_emails, dependent: :destroy
   has_many :emails, through: :opportunity_emails
   has_many :flags, as: :record, dependent: :destroy
@@ -146,9 +147,15 @@ class Opportunity < ApplicationRecord
     @setting_stage = true
     update!(stage: to)
     stage_changes.reset
+    close_follow_ups!(email:, at:) if Stage.final?(to)
     change
   ensure
     @setting_stage = false
+  end
+
+  # Every open Follow-up closes when the Opportunity reaches a final Stage.
+  def close_follow_ups!(email:, at:)
+    follow_ups.open.each { _1.close!(:not_needed, reason: :final_stage, email:, at:) }
   end
 
   def stage_set_through_rules

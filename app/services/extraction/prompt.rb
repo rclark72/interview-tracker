@@ -4,8 +4,7 @@ class Extraction
   module Prompt
     VERSION = 1
 
-    # An open Deadline as the LLM sees it. Follow-ups are their own slice; until it lands no
-    # Opportunity has any.
+    # An open Deadline Follow-up as the LLM sees it.
     Deadline = Data.define(:id, :what, :due_on)
 
     MAIN_INSTRUCTIONS = <<~TEXT.freeze

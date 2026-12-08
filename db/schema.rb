@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000020) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000043) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -118,6 +118,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000020) do
     t.index ["email_id"], name: "index_flags_on_email_id"
     t.index ["record_type", "record_id"], name: "index_flags_on_record"
     t.index ["state"], name: "index_flags_on_state"
+  end
+
+  create_table "follow_ups", force: :cascade do |t|
+    t.integer "opportunity_id", null: false
+    t.string "kind", null: false
+    t.text "what", null: false
+    t.date "due_on"
+    t.string "source", null: false
+    t.integer "email_id"
+    t.integer "interview_id"
+    t.string "state", default: "open", null: false
+    t.datetime "closed_at"
+    t.string "closed_reason"
+    t.integer "closed_by_email_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["closed_by_email_id"], name: "index_follow_ups_on_closed_by_email_id"
+    t.index ["email_id"], name: "index_follow_ups_on_email_id"
+    t.index ["interview_id"], name: "index_follow_ups_on_interview_id"
+    t.index ["opportunity_id", "state"], name: "index_follow_ups_on_opportunity_id_and_state"
+    t.index ["opportunity_id"], name: "index_follow_ups_on_opportunity_id"
   end
 
   create_table "inboxes", force: :cascade do |t|
@@ -291,6 +312,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000020) do
   add_foreign_key "extractions", "emails"
   add_foreign_key "extractions", "opportunities"
   add_foreign_key "flags", "emails"
+  add_foreign_key "follow_ups", "emails"
+  add_foreign_key "follow_ups", "emails", column: "closed_by_email_id"
+  add_foreign_key "follow_ups", "interviews"
+  add_foreign_key "follow_ups", "opportunities"
   add_foreign_key "interview_contacts", "contacts"
   add_foreign_key "interview_contacts", "interviews"
   add_foreign_key "interviews", "opportunities"

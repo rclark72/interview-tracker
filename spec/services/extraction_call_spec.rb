@@ -119,6 +119,22 @@ RSpec.describe ExtractionCall do
       expect(wrong_interview.error).to include("names Interview #{done.id}, which is not open on it")
     end
 
+    it "gives each candidate's open Deadlines, and accepts one it was given as done" do
+      opportunity = Opportunity.start!(stage: :interviewing, company: acme)
+      deadline = opportunity.follow_ups.create!(kind: :deadline, what: "Return the take-home", due_on: Date.new(2026, 12, 10),
+                                                source: :by_hand)
+      opportunity.follow_ups.create!(kind: :deadline, what: "Old form", due_on: Date.new(2026, 12, 1), source: :by_hand).done!
+      opportunity.follow_ups.add_by_hand!(what: "Send portfolio", due_on: nil)
+      completed = [ { "id" => deadline.id.to_s, "supporting_sentence" => "Got it.", "confidence" => "high" } ]
+      stub_anthropic(anthropic_body(valid_main_answer(match: opportunity.id.to_s, "completed_follow_ups" => completed)))
+
+      extraction = described_class.main(plain_email)
+
+      expect(extraction.input).to include("  open Deadlines:\n  - id #{deadline.id}: Return the take-home, due 2026-12-10")
+      expect(extraction.input).not_to include("Old form", "Send portfolio")
+      expect(extraction).to be_answered
+    end
+
     it "keeps a failed call with its error" do
       stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(status: 401, body: "{}")
 

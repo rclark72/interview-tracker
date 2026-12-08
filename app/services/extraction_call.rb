@@ -9,8 +9,11 @@
 # to has open Deadlines. It is told the message is the owner's own, sees only that Opportunity's
 # open Deadlines, and can only report which of them are done.
 class ExtractionCall
-  # No Follow-ups exist until their slice lands, so no Opportunity has open Deadlines yet.
-  NO_DEADLINES = ->(_opportunity) { [] }
+  # An Opportunity's open Deadlines, as the LLM sees them.
+  OPEN_DEADLINES = lambda do |opportunity|
+    opportunity.follow_ups.open.deadline.order(:due_on, :id)
+               .map { Extraction::Prompt::Deadline.new(id: _1.id, what: _1.what, due_on: _1.due_on) }
+  end
 
   def self.main(email, **options)
     new(**options).main(email)
@@ -20,7 +23,7 @@ class ExtractionCall
     new(**options).sent_mail(email, opportunity:, deadlines:)
   end
 
-  def initialize(client: LlmClient.new, deadlines: NO_DEADLINES)
+  def initialize(client: LlmClient.new, deadlines: OPEN_DEADLINES)
     @client = client
     @deadlines = deadlines
   end

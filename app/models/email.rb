@@ -32,6 +32,13 @@ class Email < ApplicationRecord
     Email.where(inbox_id:, thread_key:).order(:sent_at)
   end
 
+  # When it was sent, in the zone its Date header gave.
+  def local_sent_at
+    sent_at.getlocal(time_zone_offset.presence || "+00:00")
+  rescue ArgumentError
+    sent_at.utc
+  end
+
   # A checked Email that relates to no Opportunity.
   def lookalike?
     checked? && relevant == false

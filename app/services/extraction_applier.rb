@@ -18,7 +18,8 @@
 # - A Merge suggestion, never a merge, when two open Opportunities share a Company and have similar
 #   Role titles, or the Email reveals a Company that already has an open Opportunity.
 #
-# Follow-ups are applied by their own slice.
+# - The Email's Follow-ups are added, and the Deadlines it says are done are closed (see
+#   FollowUps). Follow-ups never raise a Flag.
 class ExtractionApplier
   ROLE_FIELDS = {
     "title" => "role_title", "level" => "role_level", "location" => "role_location",
@@ -94,6 +95,7 @@ class ExtractionApplier
     ROLE_FIELDS.each { |key, field| fill(opportunity, field, entry.dig("role", key)) }
     move_stage(opportunity, entry["stage_change"]) unless @started.include?(opportunity.id)
     apply_people(opportunity, entry, claim_invites:)
+    FollowUps.new(opportunity, email: @email).apply!(entry["follow_ups"], entry["completed_follow_ups"])
     revealed = company_was_blank && opportunity.company_id && !@started.include?(opportunity.id)
     suggest_merges(opportunity, revealed:)
     opportunity
