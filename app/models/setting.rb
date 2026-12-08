@@ -74,6 +74,13 @@ class Setting < ApplicationRecord
   # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.
   def llm_ready? = llm_key_saved?
 
+  # While the key in use is failing, extraction is paused: no LLM calls, and Emails wait as
+  # unprocessed until a key is saved or a test passes (onboarding spec, section 7).
+  def extraction_paused? = llm_key_failing?
+
+  # Whether Emails are extracted now: the key in use is saved and not failing.
+  def extraction_runs? = llm_ready? && !extraction_paused?
+
   # :working or :failing. Read from a plain column, so banners render without decrypting the key.
   def llm_key_status(provider = llm_provider) = llm_key_failure(provider) ? :failing : :working
   def llm_key_failing?(provider = llm_provider) = llm_key_status(provider) == :failing

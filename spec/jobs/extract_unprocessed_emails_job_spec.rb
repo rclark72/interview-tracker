@@ -29,6 +29,19 @@ RSpec.describe ExtractUnprocessedEmailsJob do
 
     expect(enqueued_jobs).to be_empty
   end
+
+  it "leaves Emails waiting while the key in use is failing, until a key is saved" do
+    setting = llm_setting
+    setting.llm_key_failing!("anthropic", :no_credits)
+    email = waiting_email
+
+    described_class.perform_now
+    expect(enqueued_jobs).to be_empty
+
+    setting.update!(anthropic_api_key: "sk-ant-topped-up")
+    described_class.perform_now
+    expect(queued).to contain_exactly(email)
+  end
 end
 
 RSpec.describe ExtractEmailJob do
