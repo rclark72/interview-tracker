@@ -53,6 +53,10 @@ end
 group :test do
   # Blocks real network access in specs
   gem "webmock"
+
+  # Drive headless Chrome for system specs, with no chromedriver
+  gem "capybara"
+  gem "cuprite"
 end
 
 group :development do

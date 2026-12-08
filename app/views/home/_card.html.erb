@@ -1,0 +1,21 @@
+<div class="card" draggable="true"
+     data-board-url-param="<%= opportunity_stage_path(opportunity) %>"
+     data-board-from-param="<%= closed ? "closed" : opportunity.stage %>"
+     data-board-name-param="<%= opportunity.display_name %>"
+     data-action="dragstart->board#start dragend->board#end">
+  <div class="row nowrap">
+    <%= brand_mark(opportunity.display_name) %>
+    <div>
+      <div class="co"><%= opportunity.display_name %></div>
+      <% if opportunity.company && opportunity.agency %>
+        <div class="ag">via <%= opportunity.agency.name %></div>
+      <% end %>
+    </div>
+  </div>
+  <div class="role"><%= opportunity.role_title.presence || "Role not known yet" %></div>
+  <% if closed %>
+    <div class="role"><span class="st st-<%= opportunity.stage %>"><%= stage_label(opportunity.stage) %></span></div>
+  <% elsif (interview = opportunity.next_interview) %>
+    <div class="nl int"><%= interview_label(interview) %></div>
+  <% end %>
+</div>

@@ -69,4 +69,8 @@ bundle exec rspec
 Specs need no network (WebMock blocks it) and no Redis (Sidekiq runs in fake mode), and use
 fixed test-only encryption keys.
 
+System specs (`spec/system`) drive headless Chrome through Cuprite, so they need Chrome or
+Chromium installed but no chromedriver. Set `BROWSER_PATH` if Chrome isn't found on its own,
+and `HEADFUL=1` to watch them run.
+
 `tools/sample_fetcher` is a separate tool with its own Gemfile; see its README.
