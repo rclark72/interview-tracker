@@ -124,7 +124,7 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 form.notes { display: grid; gap: 6px; justify-items: start; margin-top: 10px; }
 
 .rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
-.rc { border: 1px solid var(--line); border-radius: 8px; padding: 8px; border-top: 4px solid var(--line); }
+.rc { border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; overflow-wrap: anywhere; border-top: 4px solid var(--line); }
 .rc.done { border-top-color: var(--ok); }
 .rc.scheduled { border-top-color: var(--hot); }
 .rc.proposed { border-top-style: dashed; border-top-color: var(--mute); }
