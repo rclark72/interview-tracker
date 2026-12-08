@@ -1,0 +1,27 @@
+# Applicant tracking and scheduling hosts. Mail from these is about a Company but never on its
+# own domain. A host matches itself and every subdomain (us.greenhouse-mail.io matches
+# greenhouse-mail.io). The prefilter reads this list too.
+greenhouse.io
+greenhouse-mail.io
+lever.co
+ashbyhq.com
+myworkday.com
+myworkdayjobs.com
+bamboohr.com
+icims.com
+smartrecruiters.com
+jobvite.com
+workable.com
+workablemail.com
+calendly.com
+goodtime.io
+recruitee.com
+teamtailor.com
+teamtailor-mail.com
+applytojob.com
+jazzhr.com
+breezy.hr
+successfactors.com
+taleo.net
+paradox.ai
+gem.com

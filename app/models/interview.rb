@@ -1,0 +1,39 @@
+# One conversation within an Opportunity. A proposed Interview has no time yet; a reschedule
+# moves the same Interview.
+class Interview < ApplicationRecord
+  KINDS = { phone_screen: "phone_screen", technical: "technical", onsite: "onsite", other: "other" }.freeze
+  STATUSES = { proposed: "proposed", scheduled: "scheduled", cancelled: "cancelled", done: "done" }.freeze
+
+  belongs_to :opportunity
+  has_many :interview_contacts, dependent: :destroy
+  has_many :contacts, through: :interview_contacts
+
+  enum :kind, KINDS, validate: true
+  enum :status, STATUSES, validate: true
+
+  validates :starts_at, absence: { message: "must be blank while the Interview is proposed" }, if: :proposed?
+  validates :starts_at, presence: true, if: -> { scheduled? || done? }
+  validate :time_zone_is_known
+  validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+
+  scope :upcoming, -> { scheduled.where(starts_at: Time.current..).order(:starts_at) }
+
+  # The start time in the zone it was given in.
+  def local_starts_at
+    return unless starts_at
+
+    time_zone.present? ? starts_at.in_time_zone(time_zone) : starts_at
+  end
+
+  def ends_at
+    starts_at + duration_minutes.minutes if starts_at && duration_minutes
+  end
+
+  private
+
+  def time_zone_is_known
+    return if time_zone.blank? || ActiveSupport::TimeZone[time_zone]
+
+    errors.add(:time_zone, "is not a known time zone")
+  end
+end

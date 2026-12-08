@@ -1,0 +1,133 @@
+# The owner's candidacy for one Role at one Company. Its Stage only changes through the methods
+# below, each of which records a Stage change with its cause.
+class Opportunity < ApplicationRecord
+  class StageNotAllowed < StandardError; end
+
+  EMPLOYMENT_TYPES = { full_time: "full_time", contract: "contract", contract_to_hire: "contract_to_hire" }.freeze
+
+  belongs_to :company, optional: true
+  belongs_to :agency, optional: true
+  belongs_to :merged_into, class_name: "Opportunity", optional: true
+
+  has_many :stage_changes, -> { in_order }, dependent: :destroy
+  has_many :participants, dependent: :destroy
+  has_many :contacts, -> { distinct }, through: :participants
+  has_many :interviews, dependent: :destroy
+  has_many :opportunity_emails, dependent: :destroy
+  has_many :emails, through: :opportunity_emails
+
+  # Scopes only (Opportunity.applied); the Stage is never set through enum bang methods.
+  enum :stage, Stage::ALL.index_with(&:itself), instance_methods: false, validate: true
+  enum :role_employment_type, EMPLOYMENT_TYPES, prefix: :role, validate: { allow_nil: true }
+
+  scope :open_stage, -> { where(stage: Stage::OPEN) }
+  scope :unmerged, -> { where(merged_into_id: nil) }
+
+  validate :stage_set_through_rules, on: :update
+  validate :not_merged_into_itself
+
+  # Starts an Opportunity at a Stage and records how it started.
+  def self.start!(stage: "prospect", cause: :by_hand, email: nil, at: Time.current, **attributes)
+    raise StageNotAllowed, "an Opportunity cannot start Ghosted" if stage.to_s == Stage::GHOSTED
+
+    transaction do
+      create!(attributes.merge(stage: stage.to_s)).tap do |opportunity|
+        opportunity.stage_changes.create!(from_stage: nil, to_stage: stage.to_s, cause:, email:, changed_at: at)
+      end
+    end
+  end
+
+  def final?
+    Stage.final?(stage)
+  end
+
+  def open?
+    Stage.open?(stage)
+  end
+
+  def ghosted?
+    stage == Stage::GHOSTED
+  end
+
+  # A move read from an Email. Only forward, or to Rejected or Withdrawn; nothing leaves a final
+  # Stage. From Ghosted it returns to the Stage held before, or moves forward of that one.
+  # Returns the Stage change, or nil when the Email names the Stage already held.
+  def move_by_email!(to, email:, at: email.sent_at)
+    to = to.to_s
+    with_lock do
+      return nil if to == stage
+
+      base = ghosted? ? stage_before_ghosted : stage
+      unless to == base || Stage.forward?(base, to)
+        raise StageNotAllowed, "an Email cannot move an Opportunity from #{stage} to #{to}"
+      end
+
+      record_stage_change!(to, cause: :email, email:, at:)
+    end
+  end
+
+  # A new related Email on a Ghosted Opportunity returns it to the Stage it had before.
+  def reopen_from_ghosted!(email:, at: email.sent_at)
+    with_lock do
+      raise StageNotAllowed, "only a Ghosted Opportunity reopens" unless ghosted?
+
+      record_stage_change!(stage_before_ghosted, cause: :email, email:, at:)
+    end
+  end
+
+  # The Quiet period ran out.
+  def ghost!(at: Time.current)
+    with_lock do
+      unless Stage::CAN_GO_QUIET.include?(stage)
+        raise StageNotAllowed, "an Opportunity at #{stage} cannot become Ghosted"
+      end
+
+      record_stage_change!(Stage::GHOSTED, cause: :quiet_period, at:)
+    end
+  end
+
+  # The owner can move an Opportunity anywhere, including out of a final Stage.
+  def change_stage_by_hand!(to, at: Time.current)
+    to = to.to_s
+    with_lock do
+      raise StageNotAllowed, "#{to} is not a Stage" unless Stage::ALL.include?(to)
+      return nil if to == stage
+
+      record_stage_change!(to, cause: :by_hand, at:)
+    end
+  end
+
+  # The Stage an Opportunity held when it last became Ghosted. Changes are read in the order
+  # they were made, since a backfilled Email can carry an earlier date than the move to Ghosted.
+  def stage_before_ghosted
+    return unless ghosted?
+
+    StageChange.where(opportunity: self, to_stage: Stage::GHOSTED).order(:id).last&.from_stage
+  end
+
+  def company_name
+    company&.name
+  end
+
+  private
+
+  def record_stage_change!(to, cause:, at:, email: nil)
+    change = stage_changes.create!(from_stage: stage, to_stage: to, cause:, email:, changed_at: at)
+    @setting_stage = true
+    update!(stage: to)
+    stage_changes.reset
+    change
+  ensure
+    @setting_stage = false
+  end
+
+  def stage_set_through_rules
+    return unless will_save_change_to_stage? && !@setting_stage
+
+    errors.add(:stage, "changes only through a Stage change")
+  end
+
+  def not_merged_into_itself
+    errors.add(:merged_into, "cannot be the same Opportunity") if merged_into_id && merged_into_id == id
+  end
+end

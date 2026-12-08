@@ -1,0 +1,173 @@
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
+  create_table "agencies", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "companies", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "contact_addresses", force: :cascade do |t|
+    t.integer "contact_id", null: false
+    t.string "address", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["address"], name: "index_contact_addresses_on_address", unique: true
+    t.index ["contact_id"], name: "index_contact_addresses_on_contact_id"
+  end
+
+  create_table "contacts", force: :cascade do |t|
+    t.string "name"
+    t.string "employer_type"
+    t.integer "employer_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["employer_type", "employer_id"], name: "index_contacts_on_employer"
+  end
+
+  create_table "emails", force: :cascade do |t|
+    t.string "message_id", null: false
+    t.string "gm_msgid"
+    t.string "gm_thrid"
+    t.string "in_reply_to"
+    t.text "references_header"
+    t.string "from_address", null: false
+    t.string "from_name"
+    t.json "to_addresses", default: [], null: false
+    t.json "cc_addresses", default: [], null: false
+    t.datetime "sent_at", null: false
+    t.string "time_zone_offset"
+    t.string "subject"
+    t.string "direction", null: false
+    t.string "processing_state", default: "unprocessed", null: false
+    t.boolean "relevant"
+    t.text "relevance_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["gm_thrid"], name: "index_emails_on_gm_thrid"
+    t.index ["message_id"], name: "index_emails_on_message_id", unique: true
+  end
+
+  create_table "interview_contacts", force: :cascade do |t|
+    t.integer "interview_id", null: false
+    t.integer "contact_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_interview_contacts_on_contact_id"
+    t.index ["interview_id", "contact_id"], name: "index_interview_contacts_on_interview_id_and_contact_id", unique: true
+    t.index ["interview_id"], name: "index_interview_contacts_on_interview_id"
+  end
+
+  create_table "interviews", force: :cascade do |t|
+    t.integer "opportunity_id", null: false
+    t.string "kind", null: false
+    t.string "status", null: false
+    t.datetime "starts_at"
+    t.string "time_zone"
+    t.integer "duration_minutes"
+    t.string "calendar_uid"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["opportunity_id"], name: "index_interviews_on_opportunity_id"
+    t.index ["starts_at"], name: "index_interviews_on_starts_at"
+  end
+
+  create_table "opportunities", force: :cascade do |t|
+    t.string "stage", null: false
+    t.integer "company_id"
+    t.integer "agency_id"
+    t.string "role_title"
+    t.string "role_level"
+    t.string "role_location"
+    t.string "role_remote"
+    t.string "role_employment_type"
+    t.string "role_compensation"
+    t.string "role_posting_url"
+    t.text "role_other_details"
+    t.text "offer_note"
+    t.text "prep_notes"
+    t.integer "merged_into_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["agency_id"], name: "index_opportunities_on_agency_id"
+    t.index ["company_id"], name: "index_opportunities_on_company_id"
+    t.index ["merged_into_id"], name: "index_opportunities_on_merged_into_id"
+    t.index ["stage"], name: "index_opportunities_on_stage"
+  end
+
+  create_table "opportunity_emails", force: :cascade do |t|
+    t.integer "opportunity_id", null: false
+    t.integer "email_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_id"], name: "index_opportunity_emails_on_email_id"
+    t.index ["opportunity_id", "email_id"], name: "index_opportunity_emails_on_opportunity_id_and_email_id", unique: true
+    t.index ["opportunity_id"], name: "index_opportunity_emails_on_opportunity_id"
+  end
+
+  create_table "organization_domains", force: :cascade do |t|
+    t.string "organization_type", null: false
+    t.integer "organization_id", null: false
+    t.string "domain", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["domain"], name: "index_organization_domains_on_domain", unique: true
+    t.index ["organization_type", "organization_id"], name: "index_organization_domains_on_organization"
+  end
+
+  create_table "participants", force: :cascade do |t|
+    t.integer "contact_id", null: false
+    t.integer "opportunity_id", null: false
+    t.string "part", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_participants_on_contact_id"
+    t.index ["opportunity_id", "contact_id", "part"], name: "index_participants_on_opportunity_id_and_contact_id_and_part", unique: true
+    t.index ["opportunity_id"], name: "index_participants_on_opportunity_id"
+  end
+
+  create_table "stage_changes", force: :cascade do |t|
+    t.integer "opportunity_id", null: false
+    t.string "from_stage"
+    t.string "to_stage", null: false
+    t.datetime "changed_at", null: false
+    t.string "cause", null: false
+    t.integer "email_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_id"], name: "index_stage_changes_on_email_id"
+    t.index ["opportunity_id"], name: "index_stage_changes_on_opportunity_id"
+  end
+
+  add_foreign_key "contact_addresses", "contacts"
+  add_foreign_key "interview_contacts", "contacts"
+  add_foreign_key "interview_contacts", "interviews"
+  add_foreign_key "interviews", "opportunities"
+  add_foreign_key "opportunities", "agencies"
+  add_foreign_key "opportunities", "companies"
+  add_foreign_key "opportunities", "opportunities", column: "merged_into_id"
+  add_foreign_key "opportunity_emails", "emails"
+  add_foreign_key "opportunity_emails", "opportunities"
+  add_foreign_key "participants", "contacts"
+  add_foreign_key "participants", "opportunities"
+  add_foreign_key "stage_changes", "emails"
+  add_foreign_key "stage_changes", "opportunities"
+end
