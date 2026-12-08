@@ -22,6 +22,11 @@ RSpec.describe "Hand merges", type: :system do
     find(".card", text: title)
   end
 
+  # A modal dialog left in the top layer makes the rest of the page inert, even once it is hidden.
+  def expect_page_usable
+    expect(page.evaluate_script("document.querySelector('dialog:modal') === null")).to be(true)
+  end
+
   # The compare view in the merge dialog: one labelled row per field that differs.
   def expect_compare_for(fields)
     within("dialog.mg-dialog[open]") do
@@ -101,6 +106,7 @@ RSpec.describe "Hand merges", type: :system do
     within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_text("Merged.")
+    expect_page_usable
     expect(page).to have_css(".card", count: 1)
     expect(platform.reload.merged_into).to eq(duplicate)
   end
@@ -161,7 +167,10 @@ RSpec.describe "Hand merges", type: :system do
     end
 
     expect(page).to have_text("Merged.")
+    expect_page_usable
     within(".company") { expect(page).to have_text("Joanna Park") }
+    within(".company li", text: "Joanna Park") { click_link "Merge…" }
+    expect(page).to have_css("dialog.mg-dialog[open]")
     expect(jo.reload.addresses.map(&:address)).to contain_exactly("jo@northwind.example", "joanna@mail.example")
     expect(jo.participants.map(&:part)).to contain_exactly("recruiter", "hiring_manager")
   end
