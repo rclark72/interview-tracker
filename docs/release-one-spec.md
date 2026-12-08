@@ -26,7 +26,7 @@ multiple users, guided onboarding, calendar sync (an .ics download per Interview
 
 Source: [Per-branch dev environment without restarts](https://github.com/rclark72/interview-tracker/issues/3).
 
-- Rails 8, SQLite, Hotwire (Turbo and Stimulus), RSpec, Sidekiq with Redis. Ruby 3.3.6 as
+- Rails 8, SQLite, Hotwire (Turbo and Stimulus), RSpec, Sidekiq with Redis. Ruby 3.3.14 as
   pinned in `.tool-versions`.
 - WebMock blocks all network access in specs. Sidekiq runs in `fake` or `inline` testing mode so
   specs need no Redis.
