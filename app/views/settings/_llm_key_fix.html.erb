@@ -1,12 +1,12 @@
 <%# How to fix a key that is failing: the key test's copy for a wrong key or no credits (onboarding
     spec, section 5), shared by the key test result and the failing-key banner (section 7).
     Locals: provider; failure, :wrong_key or :no_credits. %>
-<% name = Setting::LLM_PROVIDERS.fetch(provider) %>
+<b><%= Setting.llm_key_failure_headline(provider, failure) %></b>
 <% case failure.to_sym %>
 <% when :wrong_key %>
-  <b><%= name %> doesn't recognise this key.</b> Check you copied all of it, or create a new one.
+  Check you copied all of it, or create a new one.
   <%= llm_key_test_link(provider, :keys) %>
 <% when :no_credits %>
-  <b>This key has no credits.</b> <%= name %> needs prepaid credit before it answers. Buy the $5 minimum, then Test again.
+  <%= Setting::LLM_PROVIDERS.fetch(provider) %> needs prepaid credit before it answers. Buy the $5 minimum, then Test again.
   <%= llm_key_test_link(provider, :billing) %>
 <% end %>

@@ -26,6 +26,9 @@ class Setting < ApplicationRecord
   KEY_FAILURE_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_key_failure" }.freeze
   KEY_CAN_SEARCH_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_key_can_search" }.freeze
   KEY_FAILURES = LlmClient::Failed::KEY_FAILURES
+  # Why a key is failing, in the key test's words (onboarding spec, section 5): the headline of its
+  # fix text, also given as the reason a Company profile lookup waits for the key.
+  KEY_FAILURE_HEADLINES = { wrong_key: "%<provider>s doesn't recognise this key.", no_credits: "This key has no credits." }.freeze
   CAN_SEARCH = %i[yes no unknown].freeze
   # Days each Stage can go without hearing from the other side before it becomes Ghosted. A
   # Prospect waits on the owner, so it has none.
@@ -46,6 +49,10 @@ class Setting < ApplicationRecord
 
   def self.current
     first || new
+  end
+
+  def self.llm_key_failure_headline(provider, failure)
+    format(KEY_FAILURE_HEADLINES.fetch(failure.to_sym), provider: LLM_PROVIDERS.fetch(provider))
   end
 
   def llm_provider = LLM_MODELS.dig(llm_model, :provider)

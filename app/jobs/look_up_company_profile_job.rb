@@ -14,20 +14,11 @@ class LookUpCompanyProfileJob < ApplicationJob
   discard_on ActiveJob::DeserializationError
 
   retry_on LlmClient::Failed, CompanyProfileLookup::Failed, wait: :polynomially_longer, attempts: ATTEMPTS do |job, error|
-    job.failed(job.arguments.first, "The lookup failed #{ATTEMPTS} times. Last error: #{error.message.truncate(200)}")
+    CompanyProfile.failed!(job.arguments.first, "The lookup failed #{ATTEMPTS} times. Last error: #{error.message.truncate(200)}")
   end
 
   rescue_from LlmClient::NotSetUp do |error|
-    failed(arguments.first, "No LLM key is saved yet (#{error.message}). Save one in Settings, then look it up again.")
-  end
-
-  KEY_FAILURE_REASONS = {
-    wrong_key: "%<provider>s doesn't recognise the LLM key.",
-    no_credits: "The %<provider>s key has no credits."
-  }.freeze
-
-  def self.key_failure_reason(provider, failure)
-    "The lookup was refused: #{format(KEY_FAILURE_REASONS.fetch(failure.to_sym), provider: Setting::LLM_PROVIDERS.fetch(provider))}"
+    CompanyProfile.failed!(arguments.first, "No LLM key is saved yet (#{error.message}). Save one in Settings, then look it up again.")
   end
 
   def perform(company)
@@ -39,10 +30,6 @@ class LookUpCompanyProfileJob < ApplicationJob
     raise unless Setting.current.llm_call_failed!(failure)
     return CompanyProfile.skipped!(company, failure.provider) if failure.kind == :cant_search
 
-    failed(company, self.class.key_failure_reason(failure.provider, failure.key_failure), key_failure: failure.key_failure)
-  end
-
-  def failed(company, reason, key_failure: nil)
-    CompanyProfile.failed!(company, reason, key_failure:)
+    CompanyProfile.key_failed!(company, failure.provider, failure.key_failure)
   end
 end

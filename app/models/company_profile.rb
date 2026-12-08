@@ -6,6 +6,8 @@ class CompanyProfile < ApplicationRecord
   # key without billing). Looked up once the key can search.
   STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed", skipped: "skipped" }.freeze
   SKIPPED_REASON = "Company profile needs billing on your %<provider>s key.".freeze
+  # Failed because of the LLM key, with the key's fix text headline (Setting::KEY_FAILURE_HEADLINES).
+  KEY_FAILURE_REASON = "Looked up once the %<provider>s key is fixed. %<headline>s".freeze
   # What the lookup was anchored on: the website the owner gave, the Company's email domain, or
   # its name alone.
   LOOKED_UP_BY = { website: "website", domain: "domain", name: "name" }.freeze
@@ -63,8 +65,7 @@ class CompanyProfile < ApplicationRecord
   # skipped while it is known not to search. Returns the profile when held back, else nil.
   def self.held_back!(company, setting = Setting.current)
     if setting.llm_key_failing?
-      failed!(company, LookUpCompanyProfileJob.key_failure_reason(setting.llm_provider, setting.llm_key_failure),
-              key_failure: setting.llm_key_failure)
+      key_failed!(company, setting.llm_provider, setting.llm_key_failure)
     elsif setting.llm_key_cant_search?
       skipped!(company, setting.llm_provider)
     end
@@ -76,6 +77,13 @@ class CompanyProfile < ApplicationRecord
     (company.profile || company.build_profile).tap do |profile|
       profile.update!(status: :failed, failure_reason: reason, key_failure:, looked_up_at: Time.current)
     end
+  end
+
+  # Failed because provider's key is: failure is :wrong_key or :no_credits. Tried again once the
+  # key passes (failed_because_of_key).
+  def self.key_failed!(company, provider, failure)
+    headline = Setting.llm_key_failure_headline(provider, failure)
+    failed!(company, format(KEY_FAILURE_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider), headline:), key_failure: failure)
   end
 
   # Every Company with no Company profile yet: those made before profiles existed.
