@@ -139,6 +139,22 @@ RSpec.describe Replay::FullRun do
     expect(report[/## Extraction misses.*?\n## /m]).to include("gmail/g-1.eml", "Screening")
   end
 
+  it "checks every message of a labelled thread the LLM classified, not only the interview ones" do
+    append_label("gmail/g-8.eml", <<~EML, label: "lookalike", thread: "t1")
+      From: Jo Recruiter <jo@startup.example>
+      Subject: Our newsletter
+      Date: Thu, 5 Nov 2026 10:00:00 +0000
+      Message-ID: <eight@startup.example>
+
+      News from Startup.
+    EML
+
+    _, report = run(ScriptedLlm.new(answers.merge("Our newsletter" => lookalike)))
+
+    expect(report).to include("Threads on one Opportunity: 1 of 2")
+    expect(report[/## Threads split.*?\n## /m]).to include("t1", "gmail/g-8.eml nowhere")
+  end
+
   it "counts a missed interview Email as wrong on every labelled field" do
     _, report = run(ScriptedLlm.new(answers.merge("Quick update" => lookalike)))
 

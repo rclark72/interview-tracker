@@ -18,6 +18,7 @@ module Replay
       def incoming_interview? = sample.interview? && !sent
       # The LLM call failed or its answer was refused, so the Email was not classified.
       def llm_error? = !sent && !filtered && relevant.nil?
+      def llm_classified? = !sent && !filtered && !relevant.nil?
       def missed? = incoming_interview? && !relevant? && !llm_error?
       def passed_lookalike? = sample.lookalike? && relevant?
 

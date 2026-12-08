@@ -34,8 +34,9 @@ module Replay
     end
 
     def threads(outcomes)
-      outcomes.select { _1.sample.interview? && !_1.sent && _1.sample.labelled_thread }
+      outcomes.select { _1.llm_classified? && _1.sample.labelled_thread }
               .group_by { _1.sample.labelled_thread }
+              .select { |_, members| members.any? { _1.sample.interview? } }
               .map { |name, members| LabelledThread.new(name:, landings: members.map { [ _1, pick(_1.landed, _1.sample.company)&.fetch(:id) ] }) }
     end
 
