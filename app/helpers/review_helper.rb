@@ -21,9 +21,14 @@ module ReviewHelper
         "Started at #{stage_label(flag.after_value)}"
       end
     when "field" then "#{field_label(flag.field_name)} set to “#{flag.after_value}”"
-    when "matched" then "Email linked to this Opportunity"
+    when "matched"
+      flag.record.is_a?(Interview) ? "#{flag.record.kind.humanize} interview updated from the Email" : "Email linked to this Opportunity"
     when "created"
-      flag.record.is_a?(Opportunity) ? "New Opportunity started" : "New #{flag.record_type} added: #{flag.record.name}"
+      case flag.record
+      when Opportunity then "New Opportunity started"
+      when Interview then "New #{flag.record.kind.humanize} interview added"
+      else "New #{flag.record_type} added: #{flag.record.name}"
+      end
     when "profile" then "Company profile for #{flag.record.name} found at #{flag.after_value}"
     end
   end

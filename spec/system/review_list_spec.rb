@@ -129,4 +129,23 @@ RSpec.describe "Review list", type: :system do
     expect(page).to have_link("Review list 3")
     expect(quiet.reload.stage).to eq("screening")
   end
+
+  it "shows a Flag on an Interview against the Interview's Opportunity" do
+    interview_email = Email.create!(email_attributes(subject: "Let's set up a phone screen"))
+    OpportunityEmail.create!(opportunity: quiet, email: interview_email)
+    interview = quiet.interviews.create!(kind: :phone_screen, status: :proposed)
+    Flag.create!(record: interview, email: interview_email, change_kind: :created, reason: :low_confidence)
+
+    visit root_path
+
+    expect(card("Data Engineer")).to have_css(".pip")
+    click_link "Review list 4"
+    within("#review-list") do
+      expect(item("New Phone screen interview added")).to have_link("Northwind Freight · Data Engineer", href: opportunity_path(quiet))
+      within(item("New Phone screen interview added")) { click_button "Undo" }
+    end
+
+    expect(page).to have_link("Review list 3")
+    expect(Interview.exists?(interview.id)).to be(false)
+  end
 end
