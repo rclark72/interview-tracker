@@ -1,6 +1,6 @@
-# Moves every Opportunity whose Quiet period has run out to Ghosted, dated when it ran out, with a
+# Moves every Opportunity whose Quiet period ran out by now to Ghosted, dated when it ran out, with a
 # Flag for the owner to confirm or undo (release one spec, section 11). Safe to run any number of
-# times; runs after every poll.
+# times; runs after every poll (EmailProcessing#tick).
 #
 # Moves made during the first backfill are not Flagged: those whose Quiet period ran out on or
 # before the moment the first Inbox to finish its backfill finished it, or while no Inbox has
@@ -11,11 +11,10 @@ class QuietPeriodSweep
     new(now).call
   end
 
-  # A clock can only be known to have run out up to the oldest Email still waiting for extraction:
-  # that Email may restart it. The poll runs this before the mail it just read is extracted, and an
-  # Opportunity found in the backfill waits for the rest of its backfilled mail.
+  # now must be no later than the oldest Email still waiting for extraction, as that Email may
+  # restart a clock: EmailProcessing#tick sees to it.
   def initialize(now)
-    @now = [ now, ExtractUnprocessedEmailsJob.waiting.minimum(:sent_at) ].compact.min
+    @now = now
     @setting = Setting.current
     @first_backfill_finished_at = Inbox.minimum(:backfilled_at)
   end

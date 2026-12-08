@@ -1,8 +1,9 @@
 require "rails_helper"
 
 RSpec.describe Replay::FullRun do
-  # Answers like the LLM's, picked by the Email's subject, with __CANDIDATE__ standing for the first
-  # candidate Opportunity it is given. Keeps the subject of every call it is asked.
+  # Answers like the LLM's, picked by the Email's subject, "sent: " and the subject for the sent-mail
+  # call, with __CANDIDATE__ standing for the first candidate Opportunity it is given and
+  # __DEADLINE__ for the first open Deadline. Keeps the subject of every call it is asked.
   class ScriptedLlm
     attr_reader :calls, :model
 
@@ -16,11 +17,13 @@ RSpec.describe Replay::FullRun do
 
     def call(instructions:, input:, schema:)
       subject = input[/^Subject: (.*)$/, 1]
+      subject = "sent: #{subject}" if input.start_with?("Email the owner sent:")
       @calls << subject
       answer = @answers.fetch(subject) { raise "no scripted answer for #{subject.inspect}" }
       raise answer if answer.is_a?(LlmClient::Failed)
 
-      answer = JSON.parse(answer.to_json.gsub("__CANDIDATE__", input[/^- id (\d+):/, 1].to_s))
+      answer = JSON.parse(answer.to_json.gsub("__CANDIDATE__", input[/^- id (\d+):/, 1].to_s)
+                                        .gsub("__DEADLINE__", input[/^\s*- id (\d+): .*, due /, 1].to_s))
 
       LlmClient::Answer.new(provider:, model:, content: answer.to_json, parsed: answer,
                             input_tokens: 1_000, output_tokens: 200, duration_ms: 50)
@@ -168,7 +171,54 @@ RSpec.describe Replay::FullRun do
     shown = report[/## Opportunities, not scored.*?\n## /m]
     expect(shown).to include("#1 Startup", "Engineer", "screening", "Jo Recruiter (recruiter)",
                              "technical, proposed, Sam CTO", "gmail/g-1.eml, gmail/g-2.eml, gmail/g-3.eml")
-    expect(shown).to include("Follow-ups are not shown yet")
+  end
+
+  # g-1 asks for a take-home, which the owner's reply g-7 sends. A Lookalike six weeks later lets
+  # the Quiet period run out in between.
+  it "runs the sent-mail call, the Follow-up rules and the Quiet period as of each sample's date" do
+    append_label("gmail/g-9.eml", <<~EML, label: "lookalike")
+      From: Digest <digest@news.example>
+      Subject: December gardening
+      Date: Mon, 14 Dec 2026 09:00:00 +0000
+      Message-ID: <nine@news.example>
+
+      Bulbs.
+    EML
+    take_home = { "kind" => "deadline", "what" => "Send the take-home", "due_on" => "2026-11-06",
+                  "supporting_sentence" => "Send it by Friday.", "confidence" => "high" }
+    first = answers["Interview at Startup"]
+    first["opportunities"].first["follow_ups"] = [ take_home ]
+    llm = ScriptedLlm.new(answers.merge("Interview at Startup" => first, "sent: Re: Interview at Startup" => {
+      "completed_follow_ups" => [ { "id" => "__DEADLINE__", "supporting_sentence" => "Attached.", "confidence" => "high" } ]
+    }))
+
+    _, report = run(llm)
+
+    expect(llm.calls).to include("sent: Re: Interview at Startup")
+    expect(report).to include("LLM calls: 5 new, 0 reused, 0 failed, 1 of them on sent mail")
+    shown = report[/## Opportunities, not scored.*?\n## /m]
+    expect(shown).to include("Deadline due 2026-11-06, done, deadline done",
+                             "screening 2026-11-02 (email); ghosted 2026-11-18 (quiet period)")
+    expect(row(report, "gmail/g-1.eml")).to include("relevant: #1 Startup, Engineer, screening")
+  end
+
+  it "saves the sent-mail answer keyed on the whole input it was given, and reuses it" do
+    first = answers["Interview at Startup"]
+    first["opportunities"].first["follow_ups"] = [
+      { "kind" => "deadline", "what" => "Send the take-home", "due_on" => "2026-11-06", "supporting_sentence" => "Send it.",
+        "confidence" => "high" }
+    ]
+    run(ScriptedLlm.new(answers.merge("Interview at Startup" => first,
+                                      "sent: Re: Interview at Startup" => { "completed_follow_ups" => [] })))
+
+    saved = Replay::Runs.new(@dir).latest.emails.find { _1.file == "gmail/g-7.eml" }
+    expect(saved.answer).to be_nil
+    expect(saved.sent_mail_answers.sole.sent_mail_input_sha256).to be_present
+
+    again = ScriptedLlm.new({})
+    _, report = run(again)
+    expect(again.calls).to be_empty
+    expect(report).to include("LLM calls: 0 new, 5 reused, 0 failed, 1 of them on sent mail")
   end
 
   it "shows unlabelled samples without counting them, and marks Emails cut to length" do

@@ -1,13 +1,17 @@
 module Replay
-  # `bin/rails replay`: the app's real prefilter, preparation, extraction and applying code over the
-  # samples, in date order, against whatever database is connected. The command connects an empty
-  # throwaway one first (Replay::ThrowawayDatabase), so earlier Emails create the Opportunities
-  # later ones must match, and the real database is never written.
+  # `bin/rails replay`: the app's real prefilter and EmailProcessing over the samples, in date
+  # order, against whatever database is connected. The command connects an empty throwaway one
+  # first (Replay::ThrowawayDatabase), so earlier Emails create the Opportunities later ones must
+  # match, and the real database is never written.
   #
-  # Each sample becomes an Email in an Inbox of the owner's. The owner's own messages are stored
-  # with their text, so thread summaries can quote them, and get no call: the narrow sent-mail call
-  # needs open Deadlines, which don't exist until the Follow-ups slice. Incoming ones go through
-  # the Prefilter; those it passes are prepared, sent to the LLM and applied.
+  # Time is the samples' own: before each sample, and once after the last, the Follow-up rules and
+  # the Quiet period run as of that sample's date (EmailProcessing#tick). The set's Inboxes count
+  # as backfilled just before the first sample, so every sample is handled as mail arriving live.
+  #
+  # Each sample becomes an Email in an Inbox of the owner's. Incoming ones go through the
+  # Prefilter; those it passes are processed: prepared, sent to the LLM and applied. The owner's own
+  # messages are stored with their text, so thread summaries can quote them, and processed: each
+  # gets the narrow sent-mail call for every Opportunity with an open Deadline it may close.
   #
   # The synthetic Emails, when given, are replayed from their own empty database, as the owner's
   # samples are, so neither set's Opportunities are candidates for the other's Emails: they are
@@ -20,7 +24,8 @@ module Replay
     end
 
     # What extraction made of one Opportunity, shown for the owner to eyeball, not scored.
-    Shown = Data.define(:id, :name, :agency, :role, :stage, :participants, :interviews, :files) do
+    Shown = Data.define(:id, :name, :agency, :role, :stage, :stage_changes, :participants, :interviews, :follow_ups,
+                        :files) do
       def title
         via = " via #{agency}" if agency && agency != name
         "##{id} #{name}#{via}"
@@ -37,9 +42,10 @@ module Replay
     end
 
     # What happened to one sample, read straight after it was applied. landed holds Landings;
-    # answer is the AnswerRecord of its LLM call, or nil when no call was made.
+    # answer is the AnswerRecord of its main LLM call, or nil when none was made; sent_mail_answers
+    # are those of the sent-mail calls for one of the owner's own.
     Outcome = Data.define(:sample, :sent, :prefilter_rule, :filtered, :relevant, :reason, :error, :cut,
-                          :landed, :answer) do
+                          :landed, :answer, :sent_mail_answers) do
       # Incoming mail the owner labelled interview: what classification must catch and extraction is scored on.
       def incoming_interview? = sample.interview? && !sent
 
@@ -64,8 +70,12 @@ module Replay
       def failed? = answer&.failed? == true
       def new_call? = !answer.nil? && !reused? && !failed?
 
+      # Every LLM call made for it.
+      def answers = [ answer, *sent_mail_answers ].compact
+
       def result(synthetic:)
-        RunRecord::Result.new(file: sample.file, label: sample.label, synthetic:, result: verdict, cut:, answer:)
+        RunRecord::Result.new(file: sample.file, label: sample.label, synthetic:, result: verdict, cut:, answer:,
+                              sent_mail_answers:)
       end
 
       # Why it wasn't counted as interview mail.
@@ -128,12 +138,14 @@ module Replay
       def initialize(samples, answers:)
         @samples = samples
         @answers = answers
+        @processing = EmailProcessing.new(calls: answers)
         @inboxes = {}
         @files = {}
       end
 
       def call
         outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
+        @processing.tick(now: @last_at) if @last_at
         shown = opportunities
         check_ids(shown)
         Replayed.new(samples: @samples, outcomes:, opportunities: shown)
@@ -141,25 +153,34 @@ module Replay
 
       private
 
+      # The Follow-up rules and the Quiet period catch up to the sample's date first, as the app's
+      # poll runs them before it extracts what it just read.
       def replay(sample, index)
+        @first_at ||= sample_date(sample)
+        @last_at = sample_date(sample)
+        @processing.tick(now: @last_at)
         email = store(sample, index)
-        return outcome(sample, email, sent: true) if email.sent?
+        if email.sent?
+          @processing.process(email, now: @last_at)
+          return outcome(sample, email, sent: true, sent_mail_answers: @answers.take_records(email))
+        end
 
         decision = Prefilter.decide(email, content: sample.known_content)
         Prefilter.record(email, decision)
         return outcome(sample, email) if decision.stop?
 
-        EmailPreparer.call(email)
-        answer = @answers.call(email)
-        landed = answer.answered? ? ExtractionApplier.call(email.extractions.sole) : []
-        outcome(sample, email.reload, answer:, landed:)
+        landed = @processing.process(email, now: @last_at).landed
+        outcome(sample, email.reload, answer: @answers.take_records(email).first, landed:)
       end
 
-      def outcome(sample, email, sent: false, answer: nil, landed: [])
+      def outcome(sample, email, sent: false, answer: nil, landed: [], sent_mail_answers: [])
         Outcome.new(sample:, sent:, prefilter_rule: email.prefilter_rule, filtered: email.filtered?,
                     relevant: email.checked? ? email.relevant : nil, reason: email.relevance_reason,
-                    error: answer&.error, cut: email.prepared_text_cut?, landed: landed.map { landing(_1) }, answer:)
+                    error: answer&.error, cut: email.prepared_text_cut?, landed: landed.map { landing(_1) }, answer:,
+                    sent_mail_answers:)
       end
+
+      def sample_date(sample) = sample.headers.date || Time.current
 
       # Reused answers name Opportunities by id, as numbered from an empty database: the set's first
       # Opportunity is #1. Each set is replayed from an empty database, the synthetic one inside a
@@ -175,15 +196,27 @@ module Replay
 
       # What extraction made, for the owner to eyeball: Participants and Interviews have no labels.
       def opportunities
-        Opportunity.includes(:company, :agency, :emails, participants: :contact, interviews: :contacts).order(:id).map do |opportunity|
+        Opportunity.includes(:company, :agency, :emails, :stage_changes, :follow_ups, participants: :contact,
+                                                                                    interviews: :contacts).order(:id).map do |opportunity|
           Shown.new(
             id: opportunity.id, name: opportunity.display_name, agency: opportunity.agency&.name,
             role: opportunity.role_title, stage: opportunity.stage,
+            stage_changes: opportunity.stage_changes.sort_by(&:id).map { stage_change_text(_1) },
             participants: opportunity.participants.map { "#{_1.contact.display_name} (#{_1.part})" },
             interviews: opportunity.interviews_in_order.map { interview_text(_1) },
+            follow_ups: opportunity.follow_ups.sort_by(&:id).map { follow_up_text(_1) },
             files: opportunity.emails.sort_by(&:sent_at).map { @files[_1.id] }
           )
         end
+      end
+
+      def stage_change_text(change)
+        "#{change.to_stage} #{change.changed_at.to_date.iso8601} (#{change.cause.to_s.humanize(capitalize: false)})"
+      end
+
+      def follow_up_text(follow_up)
+        state = follow_up.open? ? "open" : "#{follow_up.state.humanize(capitalize: false)}, #{follow_up.closed_reason.humanize(capitalize: false)}"
+        "#{follow_up.kind.humanize} due #{follow_up.due_on&.iso8601 || '-'}, #{state}"
       end
 
       def interview_text(interview)
@@ -225,7 +258,8 @@ module Replay
         provider = Inbox::PROVIDERS.key?(provider) ? provider : "gmail"
         @inboxes[provider] ||= begin
           unused = @samples.owner_addresses - Inbox.pluck(:address)
-          Inbox.create!(provider:, address: unused.first || "owner-#{provider}@replay.invalid")
+          Inbox.create!(provider:, address: unused.first || "owner-#{provider}@replay.invalid",
+                        backfilled_at: @first_at - 1.second)
         end
       end
     end
