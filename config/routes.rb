@@ -59,7 +59,10 @@ Rails.application.routes.draw do
         post :resume
       end
     end
-    resource :llm, only: :update, module: :settings
+    # Saving a key tests it straight away; Test (?provider=) saves what was typed and tests again.
+    resource :llm, only: :update, module: :settings do
+      post :test
+    end
     resource :quiet_periods, only: :update, module: :settings
     resource :time_zone, only: :update, module: :settings
     resource :brandfetch, only: :update, module: :settings

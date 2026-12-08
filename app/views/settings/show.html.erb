@@ -117,12 +117,23 @@
       <ul class="form-errors"><% llm_errors.each do |error| %><li><%= error.full_message %></li><% end %></ul>
     <% end %>
 
+    <% key_tests = flash[:llm_key_tests] || {} %>
     <% Setting::LLM_PROVIDERS.each do |provider, name| %>
       <div class="field">
         <%= form.label Setting::KEY_COLUMNS[provider], "#{name} API key" %>
-        <%= form.password_field Setting::KEY_COLUMNS[provider], autocomplete: "off",
-              placeholder: @setting.llm_key_saved?(provider) ? "Saved. Type a new one to replace it." : "Not saved" %>
+        <div class="row">
+          <%= form.password_field Setting::KEY_COLUMNS[provider], autocomplete: "off",
+                placeholder: @setting.llm_key_saved?(provider) ? "Saved. Type a new one to replace it." : "Not saved" %>
+          <% if @setting.llm_key_saved?(provider) %>
+            <%# The button's _method comes after the form's hidden one, so the test is a POST. %>
+            <%= form.button "Test", formaction: test_settings_llm_path(provider:), name: "_method", value: "post",
+                  data: { turbo_submits_with: "Testing…" } %>
+          <% end %>
+        </div>
       </div>
+      <% if (test = key_tests[provider]) %>
+        <%= render "settings/llm_key_test", provider:, outcome: test["outcome"].to_s, reason: test["reason"] %>
+      <% end %>
     <% end %>
 
     <div class="field">
