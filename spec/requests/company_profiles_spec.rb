@@ -18,6 +18,17 @@ RSpec.describe "The Company profile", type: :request do
     expect(company.profile.reload).to be_looking_up
   end
 
+  it "isn't looked up again while the LLM key in use is failing, but waits for the key to be fixed" do
+    llm_setting.llm_key_failing!("anthropic", :no_credits)
+    clear_enqueued_jobs
+
+    post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(LookUpCompanyProfileJob).not_to have_been_enqueued
+    expect(CompanyProfile.failed_because_of_key).to eq([ company.profile ])
+    expect(company.profile.summary).to eq("A namesake")
+  end
+
   it "is cleared and looked up from the right website when it is the wrong company" do
     clear_enqueued_jobs
 

@@ -58,6 +58,26 @@ class CompanyProfile < ApplicationRecord
     end
   end
 
+  # Holds a lookup back, with no LLM call, while the key in use can't make it (onboarding spec,
+  # section 7): failed because of the key while it is failing, to be tried again once it passes;
+  # skipped while it is known not to search. Returns the profile when held back, else nil.
+  def self.held_back!(company, setting = Setting.current)
+    if setting.llm_key_failing?
+      failed!(company, LookUpCompanyProfileJob.key_failure_reason(setting.llm_provider, setting.llm_key_failure),
+              key_failure: setting.llm_key_failure)
+    elsif setting.llm_key_cant_search?
+      skipped!(company, setting.llm_provider)
+    end
+  end
+
+  # The lookup failed, for reason; key_failure says when the LLM key is to blame. What the profile
+  # showed stays.
+  def self.failed!(company, reason, key_failure: nil)
+    (company.profile || company.build_profile).tap do |profile|
+      profile.update!(status: :failed, failure_reason: reason, key_failure:, looked_up_at: Time.current)
+    end
+  end
+
   # Every Company with no Company profile yet: those made before profiles existed.
   def self.look_up_missing_later
     Company.where.missing(:profile).find_each(&:look_up_profile_later)

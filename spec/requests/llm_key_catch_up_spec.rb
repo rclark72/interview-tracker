@@ -27,7 +27,8 @@ RSpec.describe "Catching up once the LLM key passes again", type: :request do
 
     expect(emails.map { _1.reload.processing_state }).to eq(%w[checked unprocessed unprocessed])
     expect(company.profile.reload).to have_attributes(status: "failed", key_failure: "no_credits")
-    expect(WebMock).to have_requested(:post, LlmSpecHelpers::ANTHROPIC_URL).times(3)
+    # Two extraction calls; the lookup, made after the key failed, waits for it with no call.
+    expect(WebMock).to have_requested(:post, LlmSpecHelpers::ANTHROPIC_URL).twice
     get root_path
     expect(response.body).to include("Reading mail is paused")
 

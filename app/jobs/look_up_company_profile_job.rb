@@ -3,8 +3,9 @@
 # once: the owner can look it up again once one is. A call refused because of the key (wrong key
 # or no credits) also stops at once: it marks the key failing, and the profile as failed because
 # of the key, to be tried again once the key is fixed. A search refused for want of billing (a
-# Gemini key without it) marks the key as unable to search and the lookup as skipped, not failed;
-# while the key in use is known not to search, a queued lookup is skipped with no call.
+# Gemini key without it) marks the key as unable to search and the lookup as skipped, not failed.
+# While the key in use is failing or known not to search, a queued lookup is held back with no
+# call (CompanyProfile.held_back!).
 class LookUpCompanyProfileJob < ApplicationJob
   ATTEMPTS = 3
 
@@ -25,9 +26,12 @@ class LookUpCompanyProfileJob < ApplicationJob
     no_credits: "The %<provider>s key has no credits."
   }.freeze
 
+  def self.key_failure_reason(provider, failure)
+    "The lookup was refused: #{format(KEY_FAILURE_REASONS.fetch(failure.to_sym), provider: Setting::LLM_PROVIDERS.fetch(provider))}"
+  end
+
   def perform(company)
-    setting = Setting.current
-    return CompanyProfile.skipped!(company, setting.llm_provider) if setting.llm_key_cant_search?
+    return if CompanyProfile.held_back!(company)
 
     CompanyProfileLookup.call(company)
   rescue LlmClient::Failed => failure
@@ -35,12 +39,10 @@ class LookUpCompanyProfileJob < ApplicationJob
     raise unless Setting.current.llm_call_failed!(failure)
     return CompanyProfile.skipped!(company, failure.provider) if failure.kind == :cant_search
 
-    reason = format(KEY_FAILURE_REASONS.fetch(failure.key_failure), provider: Setting::LLM_PROVIDERS.fetch(failure.provider))
-    failed(company, "The lookup was refused: #{reason}", key_failure: failure.key_failure)
+    failed(company, self.class.key_failure_reason(failure.provider, failure.key_failure), key_failure: failure.key_failure)
   end
 
   def failed(company, reason, key_failure: nil)
-    profile = company.profile || company.build_profile
-    profile.update!(status: :failed, failure_reason: reason, key_failure:, looked_up_at: Time.current)
+    CompanyProfile.failed!(company, reason, key_failure:)
   end
 end
