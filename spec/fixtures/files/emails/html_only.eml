@@ -1,0 +1,18 @@
+From: Globex Careers <careers@globex.example>
+To: owner@home.example
+Subject: Your application to Globex
+Date: Thu, 3 Dec 2026 09:30:00 +0100
+Message-ID: <html@globex.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<html><head><style>p { color: red; }</style><title>Globex</title></head>
+<body><img src="https://globex.example/logo.png" alt="Globex logo">
+<p>Dear Robert,</p>
+<p>Thank you for applying to <a href="https://globex.example/roles/9">Senior Engineer</a>.<br>
+Please pick a slot: <a href="https://cal.example/globex">https://cal.example/globex</a></p>
+<ul><li>Step one: <b>screen</b></li><li>Step two: onsite</li></ul>
+<p><a href="https://jobs.globex.example/apply?ref=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">Finish your application</a></p>
+<script>track();</script>
+<p>Kind regards,<br>Globex Talent</p>
+</body></html>

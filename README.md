@@ -20,6 +20,13 @@ entered again.
 `SYNC_SCHEDULE=0` turns the scheduled sync off. It is on by default in the main checkout and off
 by default in branch worktrees. Nothing is scheduled yet.
 
+## Settings
+
+Open `/settings` to save each Inbox's address and app password, test the connection, and save
+an API key per LLM provider with the model in use. Saved secrets are never shown again, only
+replaced. A banner on every page lists what is left to set up, and another names any Inbox whose
+login was refused: it is not read again until a new password is saved or Test connection succeeds.
+
 ## Branch environments
 
 Each branch can run beside the main checkout with its own worktree, database, Redis and URL, so
@@ -68,5 +75,9 @@ bundle exec rspec
 
 Specs need no network (WebMock blocks it) and no Redis (Sidekiq runs in fake mode), and use
 fixed test-only encryption keys.
+
+System specs (`spec/system`) drive headless Chrome through Cuprite, so they need Chrome or
+Chromium installed but no chromedriver. Set `BROWSER_PATH` if Chrome isn't found on its own,
+and `HEADFUL=1` to watch them run.
 
 `tools/sample_fetcher` is a separate tool with its own Gemfile; see its README.

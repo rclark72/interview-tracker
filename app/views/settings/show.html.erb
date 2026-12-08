@@ -1,0 +1,78 @@
+<% content_for :title, "Settings · Interview Tracker" %>
+<header class="top">
+  <h1>Settings</h1>
+  <%= link_to "Back to the tracker", root_path, class: "sm" %>
+  <span class="grow"></span>
+  <% if notice || alert %>
+    <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
+  <% end %>
+</header>
+
+<main class="settings">
+
+<section class="settings-section">
+  <h2>Inboxes</h2>
+  <p class="mute">Each Inbox is read over IMAP with an app password, and never changed.
+    Saved passwords are never shown again; type a new one to replace it.</p>
+
+  <% @inboxes.each do |inbox| %>
+    <%= form_with model: inbox, url: settings_inbox_path(inbox.provider), method: :patch,
+                  id: "inbox-#{inbox.provider}", class: "settings-card panel" do |form| %>
+      <h3>
+        <%= inbox.provider_name %>
+        <span class="status status-<%= inbox.status %>"><%= inbox.persisted? ? inbox.status.humanize : "Not set up" %></span>
+      </h3>
+
+      <% if inbox.errors.any? %>
+        <ul class="form-errors"><% inbox.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+      <% end %>
+      <% if inbox.failing? && inbox.last_error.present? %>
+        <p class="form-errors">Last error: <%= inbox.last_error %></p>
+      <% end %>
+
+      <div class="field">
+        <%= form.label :address %>
+        <%= form.email_field :address, autocomplete: "off", required: true %>
+      </div>
+      <div class="field">
+        <%= form.label :app_password, "App password" %>
+        <%= form.password_field :app_password, autocomplete: "new-password",
+              placeholder: inbox.password_saved? ? "Saved. Type a new one to replace it." : "Not saved yet" %>
+      </div>
+      <div class="row">
+        <%= form.submit "Save" %>
+        <%= form.button "Test connection", formaction: test_settings_inbox_path(inbox.provider), formmethod: :post,
+              name: nil, data: { turbo_submits_with: "Testing…" } %>
+      </div>
+    <% end %>
+  <% end %>
+</section>
+
+<section class="settings-section">
+  <h2>LLM</h2>
+  <p class="mute">One API key per provider. Emails that pass the prefilter wait until the model
+    in use has a key. Saved keys are never shown again; type a new one to replace it.</p>
+
+  <%= form_with model: @setting, url: settings_llm_path, method: :patch, id: "llm", class: "settings-card panel" do |form| %>
+    <% if @setting.errors.any? %>
+      <ul class="form-errors"><% @setting.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+    <% end %>
+
+    <% Setting::LLM_PROVIDERS.each do |provider, name| %>
+      <div class="field">
+        <%= form.label Setting::KEY_COLUMNS[provider], "#{name} API key" %>
+        <%= form.password_field Setting::KEY_COLUMNS[provider], autocomplete: "off",
+              placeholder: @setting.llm_key_saved?(provider) ? "Saved. Type a new one to replace it." : "Not saved" %>
+      </div>
+    <% end %>
+
+    <div class="field">
+      <%= form.label :llm_model, "Model in use" %>
+      <%= form.select :llm_model, Setting::LLM_MODELS.map { |id, model|
+            [ "#{model[:name]} (#{Setting::LLM_PROVIDERS[model[:provider]]}#{', no key' unless @setting.llm_key_saved?(model[:provider])})", id ]
+          } %>
+    </div>
+    <div class="row"><%= form.submit "Save" %></div>
+  <% end %>
+</section>
+</main>

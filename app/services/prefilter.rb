@@ -59,9 +59,8 @@ class Prefilter
   end
 
   def self.calendar_part?(mail)
-    return mail.parts.any? { calendar_part?(_1) } if mail.multipart?
-
-    mail.mime_type.to_s.downcase.in?(%w[text/calendar application/ics]) || mail.filename.to_s.downcase.end_with?(".ics")
+    parts = mail.multipart? ? mail.all_parts : [ mail ]
+    parts.any? { CalendarInvite.calendar_part?(_1) }
   end
 
   # The readable text of a message source: its text parts, decoded, HTML tags removed.
@@ -69,7 +68,7 @@ class Prefilter
     mail = Mail.new(source)
     parts = mail.multipart? ? mail.all_parts.reject(&:multipart?) : [ mail ]
     # A part with no Content-Type is text/plain.
-    parts.select { (_1.mime_type || "text/plain").start_with?("text/") && !calendar_part?(_1) }.map do |part|
+    parts.select { (_1.mime_type || "text/plain").start_with?("text/") && !CalendarInvite.calendar_part?(_1) }.map do |part|
       text = part.decoded.to_s.dup.force_encoding(Encoding::UTF_8).scrub
       part.mime_type == "text/html" ? ActionController::Base.helpers.strip_tags(text) : text
     end.join("\n")
