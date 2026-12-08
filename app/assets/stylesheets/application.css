@@ -203,3 +203,28 @@ form.inline { display: inline; }
 .merge .pick legend { font-weight: 600; padding: 0 4px; }
 .merge .pick label { display: flex; gap: 8px; align-items: baseline; }
 .merge .picks li { padding: 4px 0; }
+
+/* Conversations on the Opportunity page: one folding block per Conversation, its messages inside. */
+.tl-email { text-decoration: none; font-weight: 600; }
+.tl-email:hover { text-decoration: underline; }
+.conv { border-top: 1px solid var(--line); padding: 8px 0; }
+.conv:first-of-type { border-top: 0; }
+.conv > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.conv-last { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv[open] > summary .conv-last { display: none; }
+.also { margin: 6px 0 0; }
+.msgs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.msg { border: 1px solid var(--line); border-left: 4px solid #3a8fb0; border-radius: 8px; padding: 8px 10px; scroll-margin-top: 12px; }
+.msg.msg-sent { border-left-color: var(--ink); background: var(--bg); }
+.msg.msg-lookalike, .msg.msg-elsewhere, .msg.msg-filtered, .msg.msg-unchecked { border-left-color: var(--line); }
+.msg:target { outline: 2px solid var(--hot); outline-offset: 1px; }
+.msg-head { gap: 6px 10px; }
+.mtag { padding: 0 6px; border-radius: 4px; background: var(--bg); color: var(--mute); }
+.mtext { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+.msg:has(> details.quoted[open]) > .mtext.short { display: none; }
+.quoted { margin-top: 4px; }
+.quoted > summary { cursor: pointer; color: var(--mute); }
+.quoted[open] > summary { margin-bottom: 4px; }
+.quoted .when-open, .quoted[open] .when-closed { display: none; }
+.quoted[open] .when-open { display: inline; }
+.atts { margin-top: 6px; }

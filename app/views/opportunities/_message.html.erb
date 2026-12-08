@@ -1,0 +1,42 @@
+<% email = message.email %>
+<% reading = message.reading %>
+<% relation = message.relation(opportunity) %>
+<li class="msg msg-<%= relation %>" id="<%= dom_id(email) %>">
+  <div class="row msg-head">
+    <b><%= message_sender(email) %></b>
+    <% if email.to_addresses.any? %><span class="sm mute">to <%= email.to_addresses.join(", ") %></span><% end %>
+    <span class="grow"></span>
+    <% if (tag_text = message_tag(message, relation)) %><span class="mtag sm"><%= tag_text %></span><% end %>
+    <time class="sm mute" datetime="<%= email.sent_at.iso8601 %>"><%= email.local_sent_at.strftime("%a %-d %b %Y, %H:%M") %></time>
+    <% if (url = email.gmail_url) %>
+      <%= link_to "Open in Gmail", url, class: "sm", target: "_blank", rel: "noopener noreferrer" %>
+    <% end %>
+  </div>
+  <% if email.subject.present? && new_subject?(email, conversation) %>
+    <div class="sm mute">Subject: <%= email.subject %></div>
+  <% end %>
+
+  <% if reading.text? %>
+    <div class="mtext short"><%= reading.text.presence || tag.span("(no text)", class: "empty") %></div>
+    <% if reading.quoted? %>
+      <details class="quoted">
+        <summary class="sm"><span class="when-closed">Show quoted text</span><span class="when-open">Hide quoted text</span></summary>
+        <div class="mtext"><%= reading.whole_text %></div>
+      </details>
+    <% end %>
+    <% if reading.attachments.any? %>
+      <ul class="plain atts sm">
+        <% reading.attachments.each do |attachment| %>
+          <li>📎 <%= attachment.filename %> <span class="mute">(<%= attachment.mime_type %>, <%= number_to_human_size(attachment.size) %>)</span></li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% elsif email.filtered? %>
+    <div class="row sm mute">
+      Kept from the LLM: <%= filtered_rule_label(email.prefilter_rule) %>. Only its headers are stored.
+      <%= button_to "Check this email", send_on_filtered_email_path(email), class: "sm", form_class: "inline" %>
+    </div>
+  <% else %>
+    <p class="sm mute">Its text hasn't been fetched yet.</p>
+  <% end %>
+</li>

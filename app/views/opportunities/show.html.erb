@@ -89,13 +89,18 @@
       <h2 id="timeline-heading">Timeline</h2>
       <ul class="tl">
         <% OpportunityTimeline.new(o).entries.each do |entry| %>
-          <li id="<%= dom_id(entry.item) if entry.kind == :email %>">
+          <li>
             <span class="mute sm"><%= entry.at.strftime("%-d %b") %></span>
             <span class="dot <%= entry.kind %>"></span>
             <div><%= render "timeline_#{entry.kind}", item: entry.item %></div>
           </li>
         <% end %>
       </ul>
+    </section>
+
+    <section class="panel pad" aria-labelledby="conversations-heading" data-controller="reveal">
+      <h2 id="conversations-heading">Conversations</h2>
+      <%= render "conversations", opportunity: o, conversations: OpportunityConversations.new(o).conversations %>
     </section>
   </div>
 

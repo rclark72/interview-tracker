@@ -43,6 +43,13 @@ class Email < ApplicationRecord
     sent_at.utc
   end
 
+  # Its original in Gmail's web app, found by Gmail's own message id. Fastmail has no such link.
+  def gmail_url
+    return unless inbox.gmail? && gm_msgid.to_s.match?(/\A\d+\z/)
+
+    "https://mail.google.com/mail/u/#{ERB::Util.url_encode(inbox.address)}/#all/#{gm_msgid.to_i.to_s(16)}"
+  end
+
   # A checked Email that relates to no Opportunity.
   def lookalike?
     checked? && relevant == false

@@ -9,6 +9,7 @@ class FilteredEmailsController < ApplicationController
   def send_on
     email = Email.filtered.find(params[:id])
     SendOnFilteredEmailJob.perform_later(email)
-    redirect_to filtered_emails_path, notice: "Fetching “#{email.subject.presence || "(no subject)"}” and sending it to the LLM."
+    # The Opportunity page offers it too, for a Filtered email inside one of its Conversations.
+    redirect_back_or_to filtered_emails_path, notice: "Fetching “#{email.subject.presence || "(no subject)"}” and sending it to the LLM."
   end
 end

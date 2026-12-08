@@ -104,14 +104,14 @@ RSpec.describe "Review list", type: :system do
     expect(platform.reload.role_title).to eq("Platform Lead")
   end
 
-  it "shows an Opportunity's own review items on its page, and the source Email in its timeline" do
+  it "shows an Opportunity's own review items on its page, and the source Email among its Conversations" do
     visit opportunity_path(platform)
 
     within(find("section", text: /\AReview/)) do
       expect(page).to have_text("Head of Platform").and have_text("Same Company and similar Role titles")
       expect(page).to have_no_text("Stage moved")
     end
-    expect(page).to have_css("li#email_#{title_email.id}", text: "Updated job description")
+    expect(page).to have_css("details.conv:has(li#email_#{title_email.id})", text: "Updated job description")
   end
 
   it "shows a move to Ghosted, which no Email caused, and undoes it by hand" do

@@ -231,4 +231,83 @@ RSpec.describe "Opportunity page", type: :system do
 
     expect(page).to have_css(".hero h1", text: "Northwind Freight")
   end
+
+  context "with Conversations" do
+    include ActionView::RecordIdentifier
+
+    def fixture(name)
+      file_fixture("emails/#{name}.eml").read.gsub("\n", "\r\n")
+    end
+
+    let(:globex) { Opportunity.start!(stage: "applied", company: Company.create!(name: "Globex")) }
+    let!(:ask) do
+      Email.create!(email_attributes(subject: "Interview at Acme", thread_key: "<plain@acme.example>", from_name: "Jo Smith",
+                                     raw_source: fixture("plain"), processing_state: :checked, relevant: true,
+                                     sent_at: Time.utc(2026, 12, 1, 15)))
+           .tap { OpportunityEmail.create!(opportunity:, email: _1) }
+    end
+    let!(:reply) do
+      Email.create!(email_attributes(subject: "Re: Interview at Acme", thread_key: "<plain@acme.example>",
+                                     raw_source: fixture("reply_quoted"), direction: :sent,
+                                     from_address: "owner@home.example", sent_at: Time.utc(2026, 12, 1, 17)))
+    end
+    let!(:filtered) do
+      Email.create!(email_attributes(subject: "Jobs you may like", thread_key: "<plain@acme.example>",
+                                     processing_state: :filtered, prefilter_rule: "noise_list",
+                                     sent_at: Time.utc(2026, 12, 1, 18)))
+    end
+    let!(:older) do
+      Email.create!(email_attributes(subject: "Thanks for applying", thread_key: "<older@acme.example>",
+                                     raw_source: fixture("html_only"), processing_state: :checked, relevant: true,
+                                     sent_at: Time.utc(2026, 11, 20, 9)))
+           .tap { OpportunityEmail.create!(opportunity:, email: _1) }
+           .tap { OpportunityEmail.create!(opportunity: globex, email: _1) }
+    end
+
+    it "shows each Conversation in full, both sides, newest open and older ones folded" do
+      visit opportunity_path(opportunity)
+
+      within("details.conv[open]") do
+        expect(page).to have_text("Interview at Acme").and have_text("3 messages")
+        within("##{dom_id(reply)}") do
+          expect(page).to have_text("You").and have_text("Thursday at 2pm works for me.")
+          expect(page).to have_no_text("Could you do a call on Thursday")
+          find("summary", text: "Show quoted text").click
+          expect(page).to have_text("> Could you do a call on Thursday")
+        end
+        within("##{dom_id(filtered)}") do
+          expect(page).to have_text("Filtered").and have_text("Kept from the LLM: Noise list")
+          expect(page).to have_button("Check this email")
+        end
+      end
+
+      folded = find("details.conv:not([open])", text: "Thanks for applying")
+      expect(folded).to have_text("Dear Robert, Thank you for applying")
+      folded.find("summary").click
+      within(folded) do
+        expect(page).to have_text("Senior Engineer (https://globex.example/roles/9)")
+        expect(page).to have_text("Also on:").and have_link("Globex")
+        expect(page).to have_no_css("img")
+      end
+    end
+
+    it "jumps from a Timeline line to its message, opening its Conversation" do
+      visit opportunity_path(opportunity)
+      within(".tl") { click_link "Thanks for applying" }
+
+      expect(page).to have_css("details.conv[open] ##{dom_id(older)}", text: "Dear Robert,")
+    end
+
+    it "tags a message that is only about another Opportunity" do
+      theirs = Email.create!(email_attributes(subject: "Globex too?", thread_key: "<plain@acme.example>",
+                                              processing_state: :checked, relevant: true, raw_source: fixture("plain"),
+                                              sent_at: Time.utc(2026, 12, 1, 19)))
+      OpportunityEmail.create!(opportunity: globex, email: theirs)
+      visit opportunity_path(opportunity)
+
+      expect(find("##{dom_id(theirs)}")).to have_css(".mtag", text: "about Globex")
+      expect(find("##{dom_id(ask)}")).to have_no_css(".mtag")
+      expect(find("##{dom_id(reply)}")).to have_no_css(".mtag")
+    end
+  end
 end

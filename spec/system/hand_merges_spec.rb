@@ -48,7 +48,7 @@ RSpec.describe "Hand merges", type: :system do
 
     expect(page).to have_css("h1", text: "Northwind Freight")
     expect(page).to have_text("Merged.")
-    expect(page).to have_css("li#email_#{email.id}", text: "Platform role at Northwind")
+    expect(page).to have_css("details.conv:has(li#email_#{email.id})", text: "Platform role at Northwind")
     expect(platform.reload).to have_attributes(role_title: "Platform Engineering Lead", stage: "applied",
                                                agency: harbor, role_compensation: "€120k")
     expect(platform.interviews.size).to eq(1)
