@@ -348,4 +348,14 @@ RSpec.describe "Opportunity page", type: :system do
     expect(page).to have_text("Looking up Northwind Freight.")
     expect(northwind.profile.reload).to be_looking_up
   end
+
+  it "marks the Opportunity as not interested, which moves it to Withdrawn" do
+    visit opportunity_path(opportunity)
+    click_button "Not interested"
+
+    expect(page).to have_text("Northwind Freight moved to Withdrawn.")
+    expect(page).to have_no_button("Not interested")
+    expect(opportunity.reload.stage).to eq("withdrawn")
+    expect(opportunity.stage_changes.last).to have_attributes(to_stage: "withdrawn", cause: "by_hand")
+  end
 end

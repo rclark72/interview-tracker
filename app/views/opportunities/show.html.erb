@@ -19,6 +19,10 @@
             data: { action: "autosubmit#submit" } %>
     <% end %>
     <%= link_to "Merge with…", new_opportunity_merge_path(o), class: "btn" %>
+    <% unless o.stage == "withdrawn" %>
+      <%= button_to "Not interested", opportunity_stage_path(o), method: :patch, params: { stage: "withdrawn" },
+            form_class: "inline", title: "Move this Opportunity to Withdrawn: you're not pursuing it" %>
+    <% end %>
     <%= button_to "Not a job", opportunity_removal_path(o), form_class: "inline",
           title: "Remove this Opportunity: it was never a job opportunity",
           form: { data: { turbo_confirm: "Remove #{o.display_name}? It was never a job opportunity, and its emails will be kept out of the tracker." } } %>
