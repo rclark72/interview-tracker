@@ -14,28 +14,43 @@ class Preflight
 
   NEW_SHELL = "Then open a new shell.".freeze
 
-  # The packages Ruby needs at build time to have psych, openssl and zlib.
-  RUBY_BUILD_PACKAGES = {
-    mac: "brew install openssl@3 readline libyaml gmp autoconf",
-    debian: "sudo apt install build-essential autoconf libssl-dev libyaml-dev zlib1g-dev libffi-dev libgmp-dev",
-    fedora: "sudo dnf install autoconf gcc patch make bzip2 openssl-devel libyaml-devel libffi-devel " \
-            "readline-devel gdbm-devel ncurses-devel perl-FindBin",
-    other: "Install the build environment in https://github.com/rbenv/ruby-build/wiki#suggested-build-environment"
+  # Each platform's commands, by what they do. ruby_build_packages are what
+  # Ruby needs at build time to have psych, openssl and zlib.
+  COMMANDS = {
+    mac: {
+      ruby_build_packages: "brew install openssl@3 readline libyaml gmp autoconf",
+      build_tools: "xcode-select --install",
+      install_redis: "brew install redis",
+      stop_redis: "brew services stop redis"
+    },
+    debian: {
+      ruby_build_packages: "sudo apt install build-essential autoconf libssl-dev libyaml-dev zlib1g-dev libffi-dev libgmp-dev",
+      build_tools: "sudo apt install build-essential",
+      install_redis: "sudo apt install redis-server && sudo systemctl disable --now redis-server",
+      stop_redis: "sudo systemctl disable --now redis-server"
+    },
+    fedora: {
+      ruby_build_packages: "sudo dnf install autoconf gcc patch make bzip2 openssl-devel libyaml-devel libffi-devel " \
+                           "readline-devel gdbm-devel ncurses-devel perl-FindBin",
+      build_tools: "sudo dnf install gcc make",
+      install_redis: "sudo dnf install valkey valkey-compat-redis",
+      stop_redis: "sudo systemctl disable --now valkey"
+    },
+    other: {
+      ruby_build_packages: "Install the build environment in https://github.com/rbenv/ruby-build/wiki#suggested-build-environment",
+      build_tools: "Install a C compiler (cc) and make with your package manager.",
+      install_redis: "Install Redis 7.0 or later: https://redis.io/docs/latest/operate/oss_and_stack/install/",
+      stop_redis: "sudo systemctl disable --now redis-server"
+    }
   }.freeze
 
+  # For Debian and Ubuntu releases whose own Redis is older than 7.0.
   REDIS_APT_REPOSITORY =
     "sudo apt-get install lsb-release curl gpg && " \
     "curl -fsSL https://packages.redis.io/gpg | sudo gpg --dearmor -o /usr/share/keyrings/redis-archive-keyring.gpg && " \
     'echo "deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb $(lsb_release -cs) main" ' \
     "| sudo tee /etc/apt/sources.list.d/redis.list && sudo apt-get update && " \
     "sudo apt-get install redis && sudo systemctl disable --now redis-server".freeze
-
-  BUILD_TOOLS = {
-    mac: "xcode-select --install",
-    debian: "sudo apt install build-essential",
-    fedora: "sudo dnf install gcc make",
-    other: "Install a C compiler (cc) and make with your package manager."
-  }.freeze
 
   # Both loopback addresses: a server bound to localhost may listen on either.
   def self.answering?(port)
@@ -80,8 +95,8 @@ class Preflight
   end
 
   def wanted_ruby
-    line = File.read(File.join(@root, ".tool-versions"))[/^ruby\s+(\S+)/, 1]
-    line or raise ArgumentError, ".tool-versions has no ruby line"
+    @wanted_ruby ||= File.read(File.join(@root, ".tool-versions"))[/^ruby\s+(\S+)/, 1] or
+      raise ArgumentError, ".tool-versions has no ruby line"
   end
 
   private
@@ -91,7 +106,7 @@ class Preflight
       fix, note = ruby_fix
       [ Problem.new("Ruby #{wanted_ruby} is needed; this is Ruby #{@ruby_version}.", fix, note) ]
     elsif @run.call(%(#{Shellwords.escape(@ruby)} -e 'require "psych"; require "openssl"; require "zlib"')).nil?
-      [ Problem.new("Ruby #{wanted_ruby} was built without psych, openssl or zlib.", RUBY_BUILD_PACKAGES[platform],
+      [ Problem.new("Ruby #{wanted_ruby} was built without psych, openssl or zlib.", platform_command(:ruby_build_packages),
                     "Then reinstall Ruby #{wanted_ruby} with your version manager.") ]
     else
       []
@@ -101,33 +116,27 @@ class Preflight
   # Debian and Ubuntu start a system Redis the Procfile's own would clash with.
   # Fedora 41 and later ship Valkey, with Redis's command names in a compat package.
   def redis_problems
-    problems = []
+    found = []
     if !command?("redis-server")
-      problems << Problem.new("Redis is not installed (redis-server is not on PATH).", redis_install)
+      found << Problem.new("Redis is not installed (redis-server is not on PATH).", redis_install)
     else
       version = @run.call("redis-server --version").to_s[/v=(\d+(?:\.\d+)*)/, 1]
       if version.nil? || Gem::Version.new(version) < Gem::Version.new("7.0")
-        problems << Problem.new("Redis 7.0 or later is needed (Sidekiq 8 requires it); this is Redis #{version || 'of an unknown version'}.",
+        found << Problem.new("Redis 7.0 or later is needed (Sidekiq 8 requires it); this is Redis #{version || 'of an unknown version'}.",
                                 redis_install)
       end
-      problems << Problem.new("redis-cli is not on PATH.", redis_install) unless command?("redis-cli")
+      found << Problem.new("redis-cli is not on PATH.", redis_install) unless command?("redis-cli")
     end
     port = Integer(@env.fetch("REDIS_PORT", "6379"))
     unless @port_free.call(port)
-      problems << Problem.new("Something is already answering on port #{port}, Redis's port (REDIS_PORT).",
-                              stop_redis, "Or #{another_port('REDIS_PORT', port)}")
+      found << Problem.new("Something is already answering on port #{port}, Redis's port (REDIS_PORT).",
+                              platform_command(:stop_redis), "Or #{another_port('REDIS_PORT', port)}")
     end
-    problems
+    found
   end
 
   def redis_install
-    case platform
-    when :mac then "brew install redis"
-    when :fedora then "sudo dnf install valkey valkey-compat-redis"
-    when :debian
-      apt_redis_too_old? ? REDIS_APT_REPOSITORY : "sudo apt install redis-server && sudo systemctl disable --now redis-server"
-    else "Install Redis 7.0 or later: https://redis.io/docs/latest/operate/oss_and_stack/install/"
-    end
+    platform == :debian && apt_redis_too_old? ? REDIS_APT_REPOSITORY : platform_command(:install_redis)
   end
 
   # Ubuntu before 24.04 and Debian before 12 package a Redis older than 7.0,
@@ -138,19 +147,11 @@ class Preflight
     candidate.nil? || Gem::Version.new(candidate) < Gem::Version.new("7.0")
   end
 
-  def stop_redis
-    case platform
-    when :mac then "brew services stop redis"
-    when :fedora then "sudo systemctl disable --now valkey"
-    else "sudo systemctl disable --now redis-server"
-    end
-  end
-
   # Twelve locked gems compile C extensions at bundle install. On macOS, cc is a
   # stub that opens an installer dialog until the Command Line Tools are there.
   def build_tool_problems
     ready = mac? ? !@run.call("xcode-select -p").nil? : command?("cc") && command?("make")
-    ready ? [] : [ Problem.new("A C compiler and make are needed to build gems.", BUILD_TOOLS[platform]) ]
+    ready ? [] : [ Problem.new("A C compiler and make are needed to build gems.", platform_command(:build_tools)) ]
   end
 
   def web_port_problems
@@ -204,6 +205,10 @@ class Preflight
 
   def command?(name)
     !@run.call("command -v #{name}").nil?
+  end
+
+  def platform_command(name)
+    COMMANDS.fetch(platform).fetch(name)
   end
 
   def mac?
