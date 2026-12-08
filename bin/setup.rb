@@ -4,13 +4,15 @@
 require_relative "../lib/preflight"
 
 APP_ROOT = File.expand_path("..", __dir__)
-SKIP_SERVER = ARGV.include?("--skip-server")
+skip_server = ARGV.include?("--skip-server")
+reset = ARGV.include?("--reset")
 
-problems = Preflight.new(root: APP_ROOT, check_web_port: !SKIP_SERVER).report
+problems = Preflight.new(root: APP_ROOT, check_web_port: !skip_server).report
 abort problems if problems
 
 require "fileutils"
 require_relative "../lib/encryption_keys_file"
+require_relative "../lib/dev_server"
 
 def system!(*args)
   system(*args, exception: true)
@@ -34,26 +36,14 @@ FileUtils.chdir APP_ROOT do
 
   puts "\n== Preparing database =="
   system! "bin/rails db:prepare"
-  system! "bin/rails db:reset" if ARGV.include?("--reset")
+  system! "bin/rails db:reset" if reset
 
   puts "\n== Removing old logs and tempfiles =="
   system! "bin/rails log:clear tmp:clear"
 
-  unless SKIP_SERVER
+  unless skip_server
     puts "\n== Starting development server =="
-    port = Integer(ENV.fetch("PORT", "3000"))
     $stdout.flush # before bin/dev's output
-    server = Process.spawn("bin/dev")
-    trap("INT") { } # Ctrl-C reaches bin/dev as well; wait for it to stop.
-    trap("TERM") { Process.kill("TERM", server) }
-
-    # Once the web server answers, the last line is where to go next.
-    Thread.new do
-      sleep 0.5 until Preflight.answering?(port)
-      puts "\nOpen http://localhost:#{port} to set up your tracker."
-      $stdout.flush
-    end
-    Process.wait(server)
-    exit($?.exitstatus || 1)
+    exit DevServer.new(command: "bin/dev", port: Integer(ENV.fetch("PORT", "3000"))).run
   end
 end
