@@ -68,6 +68,8 @@ group :development do
 end
 
 gem "icalendar", "~> 2.14"
+# Reads the sample set's labels.csv in bin/rails replay; no longer a default gem from Ruby 3.4.
+gem "csv"
 
 # One client for every LLM provider, with structured output (release one spec, section 8)
 gem "ruby_llm", "~> 2.2"

@@ -39,7 +39,7 @@ RSpec.describe "Filtered emails", type: :system do
     expect(page).to have_text("Fetching “Your week in tech” and sending it to the LLM")
     perform_enqueued_jobs(only: SendOnFilteredEmailJob)
     perform_enqueued_jobs(only: ExtractEmailJob)
-    expect(digest.reload).to have_attributes(processing_state: "unprocessed", prefilter_rule: "by_hand",
+    expect(digest.reload).to have_attributes(processing_state: "checked", relevant: false, prefilter_rule: "by_hand",
                                              raw_source: include("Ten links worth reading"))
     expect(digest.extractions.main.sole).to have_attributes(answer:)
     expect(anthropic_request_body.to_json).to include("Ten links worth reading")

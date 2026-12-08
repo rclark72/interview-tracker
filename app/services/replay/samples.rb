@@ -1,0 +1,62 @@
+require "csv"
+require Rails.root.join("tools/sample_fetcher/lib/sample_fetcher/samples_dir").to_s
+
+module Replay
+  # The labelled sample set the sample fetcher writes: labels.csv and one .eml per row, in date
+  # order. A row's thread is its inbox's thread id from labels.csv, or else the thread root in the
+  # message's own headers.
+  class Samples
+    include Enumerable
+
+    Sample = Data.define(:file, :inbox, :label, :thread_key, :source, :headers) do
+      def interview? = label == "interview"
+      def lookalike? = label == "lookalike"
+      def sent_at = headers.date
+      def from_address = ContactAddress.normalize(headers.from[:address])
+      def subject = headers.subject
+    end
+
+    # SAMPLES_DIR, refused when it sits inside a git repository, the sample fetcher's check.
+    def self.dir(env = ENV)
+      dir = SampleFetcher::SamplesDir.resolve(env)
+      raise Error, "#{dir} does not exist. Set SAMPLES_DIR to the sample fetcher's folder." unless File.directory?(dir)
+
+      dir
+    end
+
+    attr_reader :dir
+
+    def initialize(dir)
+      @dir = dir
+    end
+
+    def each(&)
+      samples.each(&)
+    end
+
+    private
+
+    def samples
+      @samples ||= rows.map { |row| sample(row) }
+                       .sort_by { |s| [ s.sent_at ? 0 : 1, s.sent_at || DateTime.new, s.file ] }
+    end
+
+    def rows
+      path = File.join(dir, "labels.csv")
+      raise Error, "No labels.csv in #{dir}. Run the sample fetcher's fetch first." unless File.exist?(path)
+
+      CSV.read(path, headers: true).reject { _1["file"].to_s.strip.empty? }
+    end
+
+    def sample(row)
+      path = File.join(dir, row["file"])
+      raise Error, "labels.csv lists #{row['file']}, which is not in #{dir}." unless File.exist?(path)
+
+      source = File.binread(path).force_encoding(Encoding::UTF_8).scrub
+      headers = EmailHeaders.new(source)
+      Sample.new(file: row["file"], inbox: row["inbox"].to_s, label: row["label"].to_s.strip.downcase,
+                 thread_key: row["thread"].to_s.strip.presence || headers.thread_root || row["file"],
+                 source:, headers:)
+    end
+  end
+end
