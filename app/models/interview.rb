@@ -9,6 +9,7 @@ class Interview < ApplicationRecord
   belongs_to :opportunity
   has_many :interview_contacts, dependent: :destroy
   has_many :contacts, through: :interview_contacts
+  has_many :flags, as: :record, dependent: :destroy
 
   enum :kind, KINDS, validate: true
   enum :status, STATUSES, validate: true
@@ -18,6 +19,7 @@ class Interview < ApplicationRecord
   validate :time_zone_is_known
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
+  scope :open_status, -> { where(status: %w[proposed scheduled]) }
   scope :upcoming, -> { scheduled.where(starts_at: Time.current..).order(:starts_at) }
 
   # The start time in the zone it was given in.

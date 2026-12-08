@@ -12,7 +12,13 @@
 # - Stages only move forward, or to Rejected or Withdrawn; nothing leaves a final Stage. A related
 #   Email on a Ghosted Opportunity returns it to the Stage it had before.
 #
-# Participants, Interviews, Follow-ups and Merge suggestions are applied by their own slices.
+# - The people the Email names become Contacts and Participants (see People), and its Interviews
+#   are made, matched, moved or cancelled, with the calendar invites' reading winning (see
+#   Interviews).
+# - A Merge suggestion, never a merge, when two open Opportunities share a Company and have similar
+#   Role titles, or the Email reveals a Company that already has an open Opportunity.
+#
+# Follow-ups are applied by their own slice.
 class ExtractionApplier
   ROLE_FIELDS = {
     "title" => "role_title", "level" => "role_level", "location" => "role_location",
@@ -34,6 +40,7 @@ class ExtractionApplier
     @email = extraction.email
     @answer = extraction.answer
     @started = []
+    @invites = CalendarInvite.read(@email.raw_source)
   end
 
   # Returns the Opportunities the Email was applied to; empty for a Lookalike.
@@ -47,7 +54,8 @@ class ExtractionApplier
         lookalike!(NOT_PERSONAL)
       else
         @email.update!(processing_state: :checked, relevant: true, relevance_reason: @answer["reason"])
-        @answer["opportunities"].map { |entry| apply_entry(entry) }
+        entries = @answer["opportunities"]
+        entries.map { |entry| apply_entry(entry, claim_invites: entries.one?) }
       end
     end
   end
@@ -66,22 +74,62 @@ class ExtractionApplier
   end
 
   def to_owner?
-    owner = Inbox.pluck(:address).map { ContactAddress.normalize(_1) }
     recipients = [ *@email.to_addresses, *@email.cc_addresses ].map { ContactAddress.normalize(_1) }
-    recipients.intersect?(owner)
+    recipients.intersect?(owner_addresses)
   end
 
-  def apply_entry(entry)
+  def owner_addresses
+    @owner_addresses ||= Inbox.pluck(:address).map { ContactAddress.normalize(_1) }
+  end
+
+  def apply_entry(entry, claim_invites:)
     company = organization(Company, entry["company"], reason: :new_company)
     agency = organization(Agency, entry["agency"], reason: :new_agency)
     opportunity = match_or_start(entry, company:, agency:)
     OpportunityEmail.find_or_create_by!(opportunity:, email: @email)
 
+    company_was_blank = opportunity.company_id.nil?
     fill(opportunity, "company_id", company&.id)
     fill(opportunity, "agency_id", agency&.id)
     ROLE_FIELDS.each { |key, field| fill(opportunity, field, entry.dig("role", key)) }
     move_stage(opportunity, entry["stage_change"]) unless @started.include?(opportunity.id)
+    apply_people(opportunity, entry, claim_invites:)
+    revealed = company_was_blank && opportunity.company_id && !@started.include?(opportunity.id)
+    suggest_merges(opportunity, revealed:)
     opportunity
+  end
+
+  def apply_people(opportunity, entry, claim_invites:)
+    people = People.new(opportunity, owner_addresses:)
+    entry["participants"].each do |participant|
+      people.participant!(name: participant["name"], address: participant["email"], part: participant["part"],
+                          works_for: participant["works_for"])
+    end
+    Interviews.new(opportunity, email: @email, people:, flag: method(:flag))
+              .apply!(entry["interviews"], @invites, claim_unknown: claim_invites)
+  end
+
+  # Opportunities that are still going: open or Ghosted, and not merged away.
+  def live?(opportunity)
+    Extraction::Candidates::SHORTLIST_STAGES.include?(opportunity.stage) && opportunity.merged_into_id.nil?
+  end
+
+  # Merge suggestions against the other live Opportunities at its Company: all of them when this
+  # Email revealed the Company, else those with a similar Role title. Two openings this Email
+  # started side by side were named apart, so they are never suggested.
+  def suggest_merges(opportunity, revealed:)
+    return unless opportunity.company_id && live?(opportunity)
+
+    others = Opportunity.unmerged.where(company_id: opportunity.company_id, stage: Extraction::Candidates::SHORTLIST_STAGES)
+                        .where.not(id: opportunity.id).order(:id)
+    others.each do |other|
+      if revealed
+        MergeSuggestion.suggest!(opportunity, other, reason: :revealed_company, email: @email)
+      elsif RoleTitle.similar?(opportunity.role_title, other.role_title) &&
+            !(@started.include?(opportunity.id) && @started.include?(other.id))
+        MergeSuggestion.suggest!(opportunity, other, reason: :similar_role, email: @email)
+      end
+    end
   end
 
   def match_or_start(entry, company:, agency:)

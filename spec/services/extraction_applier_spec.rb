@@ -12,14 +12,24 @@ RSpec.describe ExtractionApplier do
   let(:source) { email }
 
   def entry(match: "new", confidence: "high", company: { "name" => "Acme", "domain" => "acme.example" },
-            agency: { "name" => nil, "domain" => nil }, role: {}, stage_change: nil)
+            agency: { "name" => nil, "domain" => nil }, role: {}, stage_change: nil, participants: [], interviews: [])
     {
       "match" => { "id" => match.to_s, "confidence" => confidence },
       "company" => company, "agency" => agency,
       "role" => ExtractionApplier::ROLE_FIELDS.keys.index_with(nil).merge(role),
-      "stage_change" => stage_change, "participants" => [], "interviews" => [], "follow_ups" => [],
+      "stage_change" => stage_change, "participants" => participants, "interviews" => interviews, "follow_ups" => [],
       "completed_follow_ups" => []
     }
+  end
+
+  def person(name, email = nil, part: "recruiter", works_for: nil)
+    { "name" => name, "email" => email, "part" => part, "works_for" => works_for }
+  end
+
+  def interview(id: "new", kind: "phone_screen", status: "scheduled", starts_at: nil, time_zone: nil,
+                duration_minutes: nil, people: [], confidence: "high")
+    { "id" => id.to_s, "kind" => kind, "status" => status, "starts_at" => starts_at, "time_zone" => time_zone,
+      "duration_minutes" => duration_minutes, "people" => people, "confidence" => confidence }
   end
 
   def stage_change(stage, confidence: "high")
@@ -312,6 +322,293 @@ RSpec.describe ExtractionApplier do
       apply(entry(match: opportunity.id, stage_change: stage_change("applied")))
 
       expect(opportunity.reload.stage).to eq("interviewing")
+    end
+  end
+
+  describe "Contacts and Participants" do
+    let(:opportunity) { Opportunity.start!(stage: :applied, company: acme) }
+
+    it "makes a Contact for a new address, with their part and the Company of their domain" do
+      apply(entry(match: opportunity.id, participants: [ person("Jo Recruiter", "Jo@Acme.example") ]))
+
+      contact = Contact.sole
+      expect(contact).to have_attributes(name: "Jo Recruiter", employer: acme)
+      expect(contact.addresses.map(&:address)).to eq([ "jo@acme.example" ])
+      expect(opportunity.participants.sole).to have_attributes(contact:, part: "recruiter")
+    end
+
+    it "reuses the Contact with that address and fills their blank name" do
+      known = Contact.new.tap { _1.add_address("jo@acme.example") }.tap(&:save!)
+
+      apply(entry(match: opportunity.id, participants: [ person("Jo Recruiter", "jo@acme.example") ]))
+
+      expect(Contact.sole).to eq(known)
+      expect(known.reload.name).to eq("Jo Recruiter")
+    end
+
+    it "reuses a Contact known only by name who is already on that Opportunity" do
+      sam = Contact.create!(name: "Sam Engineer")
+      opportunity.participants.create!(contact: sam, part: :interviewer)
+
+      apply(entry(match: opportunity.id, participants: [ person("sam engineer", part: "hiring_manager") ]))
+
+      expect(Contact.sole).to eq(sam)
+      expect(opportunity.participants.map(&:part)).to contain_exactly("interviewer", "hiring_manager")
+    end
+
+    it "reuses a Contact known only by name who works at that Company" do
+      sam = Contact.create!(name: "Sam Engineer", employer: acme)
+
+      apply(entry(match: opportunity.id, participants: [ person("Sam Engineer", part: "interviewer") ]))
+
+      expect(Contact.sole).to eq(sam)
+      expect(opportunity.contacts).to eq([ sam ])
+    end
+
+    it "makes a new Contact when the name only matches someone elsewhere" do
+      globex = Company.create!(name: "Globex")
+      elsewhere = Contact.create!(name: "Sam Engineer", employer: globex)
+
+      apply(entry(match: opportunity.id, participants: [ person("Sam Engineer", part: "interviewer") ]))
+
+      expect(Contact.count).to eq(2)
+      expect(opportunity.contacts.sole).not_to eq(elsewhere)
+      expect(opportunity.contacts.sole.addresses).to be_empty
+    end
+
+    it "adds a later address to the Contact known only by name" do
+      sam = Contact.create!(name: "Sam Engineer")
+      opportunity.participants.create!(contact: sam, part: :interviewer)
+
+      apply(entry(match: opportunity.id, participants: [ person("Sam Engineer", "sam@acme.example", part: "interviewer") ]))
+
+      expect(Contact.sole).to eq(sam)
+      expect(sam.addresses.reload.map(&:address)).to eq([ "sam@acme.example" ])
+    end
+
+    it "never adds an address to a namesake who already has a different one" do
+      sam = Contact.new(name: "Sam Engineer", employer: acme).tap { _1.add_address("sam@acme.example") }.tap(&:save!)
+
+      apply(entry(match: opportunity.id, participants: [ person("Sam Engineer", "sam.e@acme.example", part: "interviewer") ]))
+
+      expect(Contact.count).to eq(2)
+      expect(sam.addresses.reload.map(&:address)).to eq([ "sam@acme.example" ])
+    end
+
+    it "takes who they work for from the Email when their address doesn't say" do
+      hunters = Agency.create!(name: "Hunters")
+
+      apply(entry(match: opportunity.id, participants: [ person("Pat", "pat@gmail.com", works_for: "hunters") ]))
+
+      expect(Contact.sole.employer).to eq(hunters)
+    end
+
+    it "never makes the owner a Contact" do
+      apply(entry(match: opportunity.id, participants: [ person("Me", spec_inbox.address, part: "interviewer") ]))
+
+      expect(Contact.count).to eq(0)
+    end
+  end
+
+  describe "Interviews read from the Email" do
+    let(:opportunity) { Opportunity.start!(stage: :screening, company: acme) }
+
+    it "makes a scheduled Interview for a firm time" do
+      apply(entry(match: opportunity.id, interviews: [
+        interview(starts_at: "2026-12-15T10:00:00-08:00", time_zone: "America/Los_Angeles", duration_minutes: 30)
+      ]))
+
+      expect(opportunity.interviews.sole).to have_attributes(
+        kind: "phone_screen", status: "scheduled", starts_at: Time.utc(2026, 12, 15, 18),
+        time_zone: "America/Los_Angeles", duration_minutes: 30, calendar_uid: nil
+      )
+    end
+
+    it "makes a proposed Interview when there is no firm time, whatever the reading says" do
+      apply(entry(match: opportunity.id, interviews: [ interview(status: "scheduled", starts_at: nil) ]))
+
+      expect(opportunity.interviews.sole).to have_attributes(status: "proposed", starts_at: nil)
+    end
+
+    it "keeps a time the Email only proposes off the Interview" do
+      apply(entry(match: opportunity.id, interviews: [ interview(status: "proposed", starts_at: "2026-12-15T10:00:00-08:00") ]))
+
+      expect(opportunity.interviews.sole).to have_attributes(status: "proposed", starts_at: nil)
+    end
+
+    it "schedules the open Interview it matches once a time is firm" do
+      proposed = opportunity.interviews.create!(kind: :technical, status: :proposed)
+
+      apply(entry(match: opportunity.id, interviews: [
+        interview(id: proposed.id, kind: "technical", starts_at: "2026-12-16T14:00:00Z")
+      ]))
+
+      expect(opportunity.interviews.sole).to eq(proposed)
+      expect(proposed.reload).to have_attributes(status: "scheduled", starts_at: Time.utc(2026, 12, 16, 14))
+    end
+
+    it "moves the same Interview on a reschedule" do
+      scheduled = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: Time.utc(2026, 12, 16, 14))
+
+      apply(entry(match: opportunity.id, interviews: [
+        interview(id: scheduled.id, kind: "technical", starts_at: "2026-12-17T15:00:00Z")
+      ]))
+
+      expect(opportunity.interviews.sole).to eq(scheduled)
+      expect(scheduled.reload.starts_at).to eq(Time.utc(2026, 12, 17, 15))
+    end
+
+    it "leaves a scheduled Interview's time alone when the Email gives none" do
+      scheduled = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: Time.utc(2026, 12, 16, 14))
+
+      apply(entry(match: opportunity.id, interviews: [ interview(id: scheduled.id, kind: "technical", status: "proposed") ]))
+
+      expect(scheduled.reload).to have_attributes(status: "scheduled", starts_at: Time.utc(2026, 12, 16, 14))
+    end
+
+    it "cancels the Interview it matches" do
+      scheduled = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: Time.utc(2026, 12, 16, 14))
+
+      apply(entry(match: opportunity.id, interviews: [ interview(id: scheduled.id, status: "cancelled") ]))
+
+      expect(scheduled.reload).to have_attributes(status: "cancelled", starts_at: Time.utc(2026, 12, 16, 14))
+    end
+
+    it "adds the people it names, reusing the Participants it knows" do
+      apply(entry(match: opportunity.id, participants: [ person("Jo Recruiter", "jo@acme.example") ],
+                  interviews: [ interview(status: "proposed", people: [ "Jo Recruiter", "Sam Engineer" ]) ]))
+
+      jo = Contact.for_address("jo@acme.example")
+      sam = Contact.find_by!(name: "Sam Engineer")
+      expect(opportunity.interviews.sole.contacts).to contain_exactly(jo, sam)
+      expect(opportunity.participants.map { [ _1.contact, _1.part ] }).to contain_exactly([ jo, "recruiter" ], [ sam, "interviewer" ])
+    end
+
+    it "flags a low-confidence Interview" do
+      apply(entry(match: opportunity.id, interviews: [ interview(status: "proposed", confidence: "low") ]))
+
+      expect(Flag.sole).to have_attributes(record: opportunity.interviews.sole, reason: "low_confidence", change_kind: "created")
+    end
+  end
+
+  describe "Interviews read from a calendar invite" do
+    let(:opportunity) { Opportunity.start!(stage: :screening, company: acme) }
+
+    def invite_email(**options)
+      email(raw_source: mail_with_calendar_part(ics(**options)))
+    end
+
+    it "takes the invite's time, UID and people over the reading" do
+      invited = invite_email
+
+      apply(entry(match: opportunity.id, interviews: [ interview(starts_at: "2026-12-15T09:00:00-08:00", people: [ "Jo" ]) ]),
+            to: invited)
+
+      interview = opportunity.interviews.sole
+      expect(interview).to have_attributes(status: "scheduled", starts_at: Time.utc(2026, 12, 15, 18), time_zone: "America/Los_Angeles",
+                                           duration_minutes: 45, calendar_uid: "interview-1@acme.example", calendar_sequence: 0)
+      sam = Contact.for_address("sam@acme.example")
+      expect(interview.contacts).to eq([ sam ])
+      expect(sam).to have_attributes(name: "Sam, Engineer", employer: acme)
+      expect(opportunity.participants.sole).to have_attributes(contact: sam, part: "interviewer")
+    end
+
+    it "reads an invite the answer didn't mention" do
+      apply(entry(match: opportunity.id), to: invite_email)
+
+      expect(opportunity.interviews.sole).to have_attributes(kind: "other", status: "scheduled", calendar_uid: "interview-1@acme.example")
+    end
+
+    it "moves the Interview with that UID on a later SEQUENCE, even when the reading says new" do
+      apply(entry(match: opportunity.id, interviews: [ interview ]), to: invite_email)
+      later = invite_email(sequence: 1, dtstart: "DTSTART;TZID=America/Los_Angeles:20261216T130000",
+                           dtend: "DTEND;TZID=America/Los_Angeles:20261216T140000")
+
+      apply(entry(match: opportunity.id, interviews: [ interview ]), to: later)
+
+      expect(opportunity.interviews.sole).to have_attributes(starts_at: Time.utc(2026, 12, 16, 21), duration_minutes: 60,
+                                                             calendar_sequence: 1)
+    end
+
+    it "ignores an invite older than the one already read" do
+      apply(entry(match: opportunity.id), to: invite_email(sequence: 2))
+      stale = invite_email(sequence: 1, dtstart: "DTSTART;TZID=America/Los_Angeles:20261216T130000")
+
+      apply(entry(match: opportunity.id), to: stale)
+
+      expect(opportunity.interviews.sole).to have_attributes(starts_at: Time.utc(2026, 12, 15, 18), calendar_sequence: 2)
+    end
+
+    it "cancels the Interview on a cancelled invite, whatever the reading says" do
+      apply(entry(match: opportunity.id), to: invite_email)
+      scheduled = opportunity.interviews.sole
+
+      apply(entry(match: opportunity.id, interviews: [ interview(id: scheduled.id, status: "scheduled") ]),
+            to: email(raw_source: mail_with_calendar_part(ics(method: "CANCEL", sequence: 1), method: "CANCEL")))
+
+      expect(scheduled.reload).to have_attributes(status: "cancelled", starts_at: Time.utc(2026, 12, 15, 18))
+    end
+
+    it "schedules a proposed Interview when its invite arrives" do
+      proposed = opportunity.interviews.create!(kind: :phone_screen, status: :proposed)
+
+      apply(entry(match: opportunity.id, interviews: [ interview(id: proposed.id) ]), to: invite_email)
+
+      expect(opportunity.interviews.sole).to eq(proposed)
+      expect(proposed.reload).to have_attributes(status: "scheduled", calendar_uid: "interview-1@acme.example")
+    end
+  end
+
+  describe "Merge suggestions" do
+    let!(:existing) { Opportunity.start!(stage: :applied, company: acme, role_title: "Senior Software Engineer") }
+
+    it "suggests a merge when two open Opportunities share a Company and have similar Role titles" do
+      started = apply(entry(role: { "title" => "Sr. Software Engineer" })).sole
+
+      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, started ], reason: MergeSuggestion::REASONS[:similar_role],
+                                                      state: "open", email: source)
+      expect(started.reload.merged_into).to be_nil
+    end
+
+    it "suggests nothing for different Role titles" do
+      apply(entry(role: { "title" => "Engineering Manager" }))
+
+      expect(MergeSuggestion.count).to eq(0)
+    end
+
+    it "suggests nothing between openings one Email names apart" do
+      existing.update!(company: Company.create!(name: "Elsewhere"))
+
+      apply(entry(role: { "title" => "Software Engineer" }), entry(role: { "title" => "Senior Software Engineer" }))
+
+      expect(MergeSuggestion.count).to eq(0)
+    end
+
+    it "suggests nothing when either Opportunity has closed" do
+      existing.move_by_email!(:rejected, email: source)
+
+      apply(entry(role: { "title" => "Senior Software Engineer" }))
+
+      expect(MergeSuggestion.count).to eq(0)
+    end
+
+    it "suggests a merge when an Email reveals a Company that already has an open Opportunity" do
+      hunters = Agency.new(name: "Hunters").tap { _1.add_domain("hunters.example") }.tap(&:save!)
+      undisclosed = Opportunity.start!(stage: :screening, agency: hunters, role_title: "Platform Lead")
+
+      apply(entry(match: undisclosed.id, agency: { "name" => "Hunters", "domain" => "hunters.example" }))
+
+      expect(undisclosed.reload.company).to eq(acme)
+      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, undisclosed ], reason: MergeSuggestion::REASONS[:revealed_company])
+    end
+
+    it "never suggests the same pair twice, nor one the owner called not the same" do
+      first = apply(entry(role: { "title" => "Senior Software Engineer" })).sole
+      MergeSuggestion.sole.not_the_same!
+
+      apply(entry(match: first.id, role: { "title" => "Senior Software Engineer" }), to: email)
+
+      expect(MergeSuggestion.sole).to be_not_same
     end
   end
 
