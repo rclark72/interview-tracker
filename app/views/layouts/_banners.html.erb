@@ -1,9 +1,9 @@
 <% failing_inboxes.each do |inbox| %>
   <div class="banner banner-alert" role="alert">
-    <strong><%= inbox.provider_name %> (<%= inbox.address %>) refused the login</strong>
+    <strong><%= inbox.address %> (<%= inbox.provider_name %>) refused the login</strong>
     <% if inbox.last_error.present? %><span class="banner-detail"><%= inbox.last_error %></span><% end %>
     It won't be read again until you save a new app password or Test connection succeeds.
-    <%= link_to "Fix it in Settings", settings_path(anchor: "inbox-#{inbox.provider}") %>
+    <%= link_to "Fix it in Settings", settings_path(anchor: "inbox-#{inbox.id}") %>
   </div>
 <% end %>
 <% if (gaps = setup_gaps).any? %>
@@ -12,10 +12,11 @@
     <%= link_to "Go to Settings", settings_path %>
   </div>
 <% end %>
-<% if Setting.current.filtered_senders_prompt? && controller_name != "filtered_emails" %>
-  <% filtered = Email.filtered %>
+<% prompting = Inbox.awaiting_senders_prompt.order(:address).to_a %>
+<% if prompting.any? && controller_name != "filtered_emails" %>
+  <% filtered = Email.filtered.where(inbox: prompting) %>
   <div class="banner banner-setup" role="status">
-    The first backfill is done. <%= pluralize(filtered.count, "email") %> from
+    The backfill of <%= prompting.map(&:address).to_sentence %> is done. <%= pluralize(filtered.count, "email") %> from
     <%= pluralize(filtered.distinct.count(:from_address), "sender") %> <%= filtered.count == 1 ? "was" : "were" %> filtered out before the LLM.
     <%= link_to "Skim the filtered senders", filtered_emails_path %> to check nothing was missed.
     <%= button_to "Dismiss", filtered_senders_prompt_path, method: :delete, form_class: "inline", class: "link" %>

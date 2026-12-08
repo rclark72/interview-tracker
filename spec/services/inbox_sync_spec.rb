@@ -88,6 +88,22 @@ RSpec.describe InboxSync do
     expect(gmail.cursor_for(all_mail)).to have_attributes(uidvalidity: 2, last_uid: 1002)
   end
 
+  it "catches up on at most two months when a Paused Inbox resumes, without duplicates" do
+    gmail_message("<before@acme>", id: 1, at: Time.utc(2026, 6, 1, 9))
+    InboxSync.call(gmail, connect: ->(_inbox, &block) { block.call(imap) }, today: Date.new(2026, 6, 2))
+    gmail.pause!
+    gmail_message("<too-old@acme>", id: 2, at: Time.utc(2026, 9, 1, 9))
+    gmail_message("<while-paused@acme>", id: 3, at: Time.utc(2026, 11, 1, 9))
+
+    gmail.resume!
+    expect(gmail.mailbox_cursors).to be_empty
+    expect(gmail.reload).to have_attributes(backfilled_at: nil, backfill_from: be_present, paused?: false)
+
+    expect(sync(gmail).created).to eq(1)
+    expect(imap.calls).to include([ :uid_search, [ "SINCE", "08-Oct-2026" ] ])
+    expect(Email.order(:sent_at).pluck(:message_id)).to eq(%w[<before@acme> <while-paused@acme>])
+  end
+
   it "de-duplicates Gmail on X-GM-MSGID, even when the Message-ID is missing" do
     deliver(all_mail, nil, attrs: { "X-GM-MSGID" => 9, "X-GM-THRID" => 9 })
     sync(gmail)

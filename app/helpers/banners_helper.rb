@@ -3,7 +3,7 @@
 # render even when the encryption keys are lost.
 module BannersHelper
   def failing_inboxes
-    Inbox.failing.order(:provider)
+    Inbox.reported_failing.order(:address)
   end
 
   # What still stops the tracker from working, as short phrases. Empty when set up.

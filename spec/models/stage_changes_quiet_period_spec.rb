@@ -262,6 +262,19 @@ RSpec.describe StageChanges, ".sweep_quiet_periods!" do
       expect(Flag.sole).to have_attributes(reason: "quiet_period")
     end
 
+    it "does not flag a move made by a later Inbox's backfill, on an Opportunity with mail it read" do
+      added = Inbox.create!(provider: :gmail, address: "owner@gmail.example")
+      first = Email.create!(email_attributes(inbox: added, sent_at: start, to_addresses: [ added.address ],
+                                             created_at: start + 39.days))
+      opportunity = Opportunity.start!(stage: :applied, cause: :email, email: first, at: start).tap { _1.emails << first }
+      added.update!(backfilled_at: start + 40.days)
+
+      sweep(at: start + 40.days)
+
+      expect(opportunity.reload.stage).to eq("ghosted")
+      expect(Flag.count).to eq(0)
+    end
+
     it "is not restarted by the backfill rule closing an old ask, so the move dates from the history and has no Flag" do
       backfill_done = start + 50.days
       opportunity = travel_to(backfill_done - 1.hour) do
