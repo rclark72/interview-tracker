@@ -135,6 +135,19 @@ class Opportunity < ApplicationRecord
     company&.name
   end
 
+  # The owner names the Company of an Opportunity whose Company is still unknown: an existing
+  # Company with that name (case aside) is used, otherwise a new one is made.
+  def name_company_by_hand!(name)
+    name = name.to_s.squish
+    raise ArgumentError, "Give the Company a name." if name.empty?
+
+    transaction do
+      self.company = Company.named(name) || Company.create!(name:)
+      save!
+    end
+    company
+  end
+
   # What the owner calls it: the Company, or the Agency while the Company is still unknown.
   def display_name
     company_name || agency&.name || "Unknown company"

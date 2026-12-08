@@ -17,6 +17,8 @@ Rails.application.routes.draw do
       resources :fields, only: :update, param: :name
       resources :locks, only: :destroy, param: :name
       resource :prep_notes, only: :update
+      # Names the Company while it is still unknown.
+      resource :company, only: :update
       # A hand merge: pick the other one, then pick between the fields that differ.
       resource :merge, only: %i[new create]
     end
