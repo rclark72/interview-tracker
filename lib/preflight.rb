@@ -116,17 +116,17 @@ class Preflight
     when :mac then "brew install redis"
     when :fedora then "sudo dnf install valkey valkey-compat-redis"
     when :debian
-      old_debian? ? REDIS_APT_REPOSITORY : "sudo apt install redis-server && sudo systemctl disable --now redis-server"
+      apt_redis_too_old? ? REDIS_APT_REPOSITORY : "sudo apt install redis-server && sudo systemctl disable --now redis-server"
     else "Install Redis 7.0 or later: https://redis.io/docs/latest/operate/oss_and_stack/install/"
     end
   end
 
-  # Ubuntu before 24.04 and Debian before 12 package a Redis older than 7.0.
-  def old_debian?
-    return false unless os_release["VERSION_ID"] # Debian testing and sid
-
-    version = os_release["VERSION_ID"].to_f
-    os_release["ID"] == "ubuntu" ? version < 24 : os_release["ID"] == "debian" && version < 12
+  # Ubuntu before 24.04 and Debian before 12 package a Redis older than 7.0,
+  # and so may their derivatives, whose own version numbers say nothing about
+  # it. APT knows which Redis it would install.
+  def apt_redis_too_old?
+    candidate = @run.call("apt-cache policy redis-server").to_s[/Candidate: (?:\d+:)?(\d+(?:\.\d+)*)/, 1]
+    candidate.nil? || Gem::Version.new(candidate) < Gem::Version.new("7.0")
   end
 
   def stop_redis

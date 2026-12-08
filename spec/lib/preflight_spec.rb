@@ -20,6 +20,7 @@ RSpec.describe Preflight do
       "command -v redis-server" => "/usr/bin/redis-server\n",
       "command -v redis-cli" => "/usr/bin/redis-cli\n",
       "redis-server --version" => "Redis server v=7.0.15 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=d064f9f48c901a92\n",
+      "apt-cache policy redis-server" => "redis-server:\n  Installed: 5:7.0.15-1build2\n  Candidate: 5:7.0.15-1build2\n",
       "command -v cc" => "/usr/bin/cc\n",
       "command -v make" => "/usr/bin/make\n",
       "xcode-select -p" => "/Library/Developer/CommandLineTools\n"
@@ -117,8 +118,11 @@ RSpec.describe Preflight do
     let(:jammy) { %(NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="22.04"\n) }
     let(:fedora) { %(NAME="Fedora Linux"\nID=fedora\nVERSION_ID=42\n) }
 
+    let(:jammy_apt) { "redis-server:\n  Installed: (none)\n  Candidate: 5:6.0.16-1ubuntu1\n" }
+
     it "needs 7.0 or later, from Redis's own APT repository on Ubuntu 22.04" do
       outputs["cat /etc/os-release"] = jammy
+      outputs["apt-cache policy redis-server"] = jammy_apt
       outputs["redis-server --version"] = "Redis server v=6.0.16 sha=00000000:0 malloc=jemalloc-5.2.1 bits=64 build=a3fdef44459b3ad6\n"
 
       problem = preflight.problems.sole
@@ -126,6 +130,13 @@ RSpec.describe Preflight do
       expect(problem.fix).to start_with("sudo apt-get install lsb-release curl gpg && ")
         .and include("https://packages.redis.io/deb $(lsb_release -cs) main")
         .and end_with("sudo apt-get install redis && sudo systemctl disable --now redis-server")
+    end
+
+    it "asks APT which Redis it would install, so Debian derivatives such as Linux Mint 21 get the right command" do
+      outputs["cat /etc/os-release"] = %(NAME="Linux Mint"\nID=linuxmint\nID_LIKE="ubuntu debian"\nVERSION_ID="21.3"\n)
+      outputs.merge!("command -v redis-server" => nil, "apt-cache policy redis-server" => jammy_apt)
+
+      expect(preflight.problems.sole.fix).to start_with("sudo apt-get install lsb-release curl gpg && ")
     end
 
     {
@@ -226,6 +237,7 @@ RSpec.describe Preflight do
 
     it "lists every problem at once with its fix" do
       outputs["cat /etc/os-release"] = %(NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="22.04"\n)
+      outputs["apt-cache policy redis-server"] = "redis-server:\n  Installed: 5:6.0.16-1ubuntu1\n  Candidate: 5:6.0.16-1ubuntu1\n"
       outputs["redis-server --version"] = "Redis server v=6.0.16 sha=00000000:0\n"
 
       report = preflight.report
