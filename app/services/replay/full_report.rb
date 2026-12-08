@@ -39,15 +39,19 @@ module Replay
         "replayed from their own empty database and scored apart from the samples above."
     end
 
-    # Emails whose result differs from the earlier run's, or that only one of the two has.
+    # Emails whose result differs from the earlier run's, or that only one of the two has, with
+    # synthetic ones marked.
     def changes
       return section("Changes since the last run", "No earlier run to compare with.") unless @previous
 
-      before = @previous.emails.to_h { [ _1.file, _1.result ] }
-      after = @run.emails.to_h { [ _1.file, _1.result ] }
-      changed = (after.keys | before.keys).reject { before[_1] == after[_1] }.sort
-      rows = changed.map { [ _1, before[_1] || "not in that run", after[_1] || "not in this run" ] }
-      section("Changes since run #{@previous.id}", table(%w[File Before Now], rows))
+      before = @previous.emails.index_by(&:file)
+      after = @run.emails.index_by(&:file)
+      changed = (after.keys | before.keys).reject { before[_1]&.result == after[_1]&.result }.sort
+      rows = changed.map do |file|
+        synthetic = (after[file] || before[file]).synthetic
+        [ file, ("synthetic" if synthetic), before[file]&.result || "not in that run", after[file]&.result || "not in this run" ]
+      end
+      section("Changes since run #{@previous.id}", table(%w[File Synthetic Before Now], rows))
     end
 
     # The scored sections for one set of samples, their titles starting with prefix.

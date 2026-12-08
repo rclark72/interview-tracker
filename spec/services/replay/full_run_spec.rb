@@ -259,6 +259,19 @@ RSpec.describe Replay::FullRun do
       expect(llm.calls).to be_empty
       expect(synthetic_part(report)).to include("LLM calls: 0 new, 2 reused, 0 failed", "Interview Emails: 1 caught, 0 missed")
     end
+
+    it "marks synthetic Emails as such among the changes since the last run" do
+      run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+      llm = ScriptedLlm.new(synthetic_answers.merge("Quick update" => lookalike, "Your offer from Brightwater" => lookalike))
+
+      _, report = run(llm, synthetic: synthetic_samples, fresh: true)
+
+      rows = report[/## Changes since.*?
+## /m].lines.grep(/^\| /)
+      expect(rows.first).to match(/\| File \| Synthetic \| Before \| Now \|/)
+      expect(rows.find { _1.include?("synthetic/offer.eml") }).to match(/\| synthetic\/offer\.eml \| synthetic \|/)
+      expect(rows.find { _1.include?("gmail/g-3.eml") }).to match(/\| gmail\/g-3\.eml \|  \|/)
+    end
   end
 
   def saved_runs
