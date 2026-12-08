@@ -1,7 +1,7 @@
 require "net/imap"
 
 module Imap
-  # Logs in to an Inbox over TLS with its app password, yields the connection, and always
+  # Logs in to an Inbox over TLS, or STARTTLS where the Inbox says so, with its app password, yields the connection, and always
   # logs out. Only Imap::ReadOnlyMailbox may send commands on the connection it yields.
   module Session
     TIMEOUT = 30
@@ -17,12 +17,12 @@ module Imap
 
     module_function
 
-    # client: ->(host, port) { a Net::IMAP-like connection }, for specs.
+    # client: ->(inbox) { a Net::IMAP-like connection }, for specs.
     def open(inbox, client: method(:connect))
       password = saved_password(inbox)
-      imap = client.call(inbox.host, inbox.port)
+      imap = client.call(inbox)
       begin
-        imap.login(inbox.address, password)
+        imap.login(inbox.login_name, password)
       rescue Net::IMAP::NoResponseError => error
         raise LoginRefused, error.message
       end
@@ -38,8 +38,20 @@ module Imap
       end
     end
 
-    def connect(host, port)
-      Net::IMAP.new(host, port:, ssl: true, open_timeout: TIMEOUT)
+    # Never unencrypted: STARTTLS runs before anything else is sent. Only Proton's Bridge on this
+    # Mac skips verifying the certificate, which it signs itself.
+    def connect(inbox)
+      ssl = inbox.self_signed_ok? ? { verify_mode: OpenSSL::SSL::VERIFY_NONE } : {}
+      return Net::IMAP.new(inbox.host, port: inbox.port, ssl: ssl.presence || true, open_timeout: TIMEOUT) unless inbox.starttls?
+
+      imap = Net::IMAP.new(inbox.host, port: inbox.port, open_timeout: TIMEOUT)
+      begin
+        imap.starttls(**ssl)
+      rescue StandardError
+        imap.disconnect
+        raise
+      end
+      imap
     end
 
     def saved_password(inbox)

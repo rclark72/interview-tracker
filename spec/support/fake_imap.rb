@@ -22,8 +22,10 @@ class FakeImap
   # unknown_attrs: fetch attributes this server answers with BAD, as a server without the
   # extension would.
   # refuse_login: the text of the NO a server answers a bad password with.
-  def initialize(mailboxes: [ "INBOX", "Sent", "[Gmail]/All Mail" ], unknown_attrs: [], refuse_login: nil)
+  # special_use: folder name => flag, such as { "Sent Messages" => :Sent }, as LIST reports them.
+  def initialize(mailboxes: [ "INBOX", "Sent", "[Gmail]/All Mail" ], unknown_attrs: [], refuse_login: nil, special_use: {})
     @refuse_login = refuse_login
+    @special_use = special_use
     @mailboxes = Hash.new { |hash, name| hash[name] = { uidvalidity: 1, next_uid: 1, messages: [] } }
     mailboxes.each { @mailboxes[_1] }
     @unknown_attrs = unknown_attrs
@@ -67,6 +69,11 @@ class FakeImap
   end
 
   def clear_responses(*) = nil
+
+  def list(reference, pattern)
+    record(:list, reference, pattern)
+    @mailboxes.keys.map { |name| Net::IMAP::MailboxList.new([ *@special_use[name] ], "/", name) }
+  end
 
   def responses(name)
     value = { "UIDVALIDITY" => @current[:uidvalidity], "UIDNEXT" => @current[:next_uid] }[name]

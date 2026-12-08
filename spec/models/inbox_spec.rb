@@ -12,7 +12,7 @@ RSpec.describe Inbox do
   it "reads All Mail on Gmail, and INBOX plus Sent on Fastmail" do
     expect(Inbox.new(provider: :gmail)).to have_attributes(host: "imap.gmail.com", mailboxes: [ "[Gmail]/All Mail" ])
     expect(Inbox.new(provider: :fastmail)).to have_attributes(host: "imap.fastmail.com", mailboxes: %w[INBOX Sent])
-    expect(Inbox.new(provider: :yahoo)).not_to be_valid
+    expect(Inbox.new(provider: :hotmail)).not_to be_valid
   end
 
   it "clears a failure when a new password is saved, and only polls Inboxes with a password that wasn't refused" do
@@ -26,6 +26,22 @@ RSpec.describe Inbox do
     expect(failing.reload).to have_attributes(status: "not_set_up", last_error: nil)
     expect(Inbox.pollable).to contain_exactly(failing)
     expect(blank).not_to be_password_saved
+  end
+
+  it "needs a server, port and security for Other IMAP server, and locks them once mail has been read" do
+    other = Inbox.new(provider: :other, address: "me@work.example", port: nil)
+    expect(other).not_to be_valid
+    expect(other.errors.attribute_names).to include(:host, :port)
+    expect(other.security).to eq("tls")
+
+    other.update!(host: "mail.work.example", port: 993)
+    other.update!(host: "imap.work.example", login: "me")
+    Email.create!(email_attributes(inbox: other))
+
+    expect(other.update(host: "new.work.example", port: 143, login: "other")).to be(false)
+    expect(other.errors.attribute_names).to contain_exactly(:host, :port, :login)
+    expect(other.reload.update(sent_mailbox: "Sent Items", security: "starttls")).to be(true)
+    expect(other.mailboxes).to eq([ "INBOX", "Sent Items" ])
   end
 
   it "keeps its address once mail has been read from it" do

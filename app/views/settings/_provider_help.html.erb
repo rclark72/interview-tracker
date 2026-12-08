@@ -1,0 +1,11 @@
+<%# The provider's app-password page, and its note (Proton's Bridge, Other IMAP server). %>
+<% config = Inbox::PROVIDERS.fetch(provider) %>
+<% if config[:app_password_url] || config[:note] %>
+  <p class="mute sm">
+    <%= config[:note] %>
+    <% if config[:app_password_url] %>
+      <%= link_to provider == "proton" ? "How Bridge works" : "Create an app password for #{config[:name]}",
+                  config[:app_password_url], target: "_blank", rel: "noopener" %>
+    <% end %>
+  </p>
+<% end %>

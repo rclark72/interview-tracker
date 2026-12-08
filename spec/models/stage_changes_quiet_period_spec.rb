@@ -233,7 +233,7 @@ RSpec.describe StageChanges, ".sweep_quiet_periods!" do
 
   describe "the first backfill" do
     it "does not flag a move whose Quiet period ran out before the first backfill finished" do
-      spec_inbox.update!(backfilled_at: start + 40.days)
+      spec_inbox.update!(backfilled_at: start + 40.days, first_backfilled_at: start + 40.days)
       opportunity = started(:applied)
 
       sweep(at: start + 40.days)
@@ -243,7 +243,7 @@ RSpec.describe StageChanges, ".sweep_quiet_periods!" do
     end
 
     it "does not flag a move before any Inbox has finished its first backfill" do
-      spec_inbox.update!(backfilled_at: nil)
+      spec_inbox.update!(backfilled_at: nil, first_backfilled_at: nil)
       opportunity = started(:applied)
 
       sweep(at: start + 40.days)

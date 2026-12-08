@@ -36,4 +36,28 @@ RSpec.describe "Settings Inboxes", type: :system do
     expect(page).to have_text("work@gmail.example removed.")
     expect(Inbox.exists?(added.id)).to be(false)
   end
+
+  it "shows the server fields only for Other IMAP server, with the chosen provider's help" do
+    visit settings_path
+    within("#new-inbox") do
+      select "iCloud", from: "Provider"
+      expect(page).to have_link("Create an app password for iCloud", href: "https://support.apple.com/102654")
+      expect(page).to have_no_field("IMAP server")
+
+      select "Proton Mail (Bridge)", from: "Provider"
+      expect(page).to have_text("Bridge must be running on this Mac")
+
+      select "Other IMAP server", from: "Provider"
+      fill_in "Address", with: "me@work.example"
+      fill_in "IMAP server", with: "mail.work.example"
+      fill_in "Port", with: "143"
+      select "STARTTLS", from: "Connection security"
+      fill_in "App password", with: "pw"
+      click_button "Add Inbox"
+    end
+
+    expect(page).to have_text("me@work.example added.")
+    expect(Inbox.other.sole).to have_attributes(host: "mail.work.example", port: 143, security: "starttls")
+    expect(page).to have_field("IMAP server", with: "mail.work.example")
+  end
 end

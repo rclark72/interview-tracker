@@ -36,7 +36,7 @@ One conversation within an **Opportunity**, with a time, a kind (phone screen, t
 _Avoid_: using "interview" for the whole process; that is the **Opportunity**.
 
 **Inbox**:
-One email account the tracker reads, Gmail or Fastmail, with its address and its connection status (connected, failing, not set up). The owner can have any number of **Inboxes**, several from the same provider, and add one at any time; each is known by its address. Its provider never changes, and neither does its address once mail has been read from it. A failing **Inbox** is skipped until the owner fixes it. An **Inbox** with no mail read from it can be removed; one with mail can only be **Paused**. Each **Inbox** has its own **Backfill**.
+One email account the tracker reads with an app password, from a known provider (Gmail, Fastmail, Yahoo, AOL, iCloud, Zoho or Proton Mail through its Bridge) or from any other IMAP server, with its address and its connection status (connected, failing, not set up). The owner can have any number of **Inboxes**, several from the same provider, and add one at any time; each is known by its address. Its provider never changes, and neither does its address once mail has been read from it. A failing **Inbox** is skipped until the owner fixes it. An **Inbox** with no mail read from it can be removed; one with mail can only be **Paused**. Each **Inbox** has its own **Backfill**.
 _Avoid_: account, mailbox (a mailbox is a folder inside an **Inbox**).
 
 **Paused**:

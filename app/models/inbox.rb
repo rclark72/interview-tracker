@@ -2,19 +2,50 @@
 # anything on the server (see Imap::ReadOnlyMailbox). The owner can have any number, several from
 # one provider; each is known by its address.
 class Inbox < ApplicationRecord
-  # How each provider is read. Gmail's All Mail already holds sent mail; Fastmail keeps it apart.
+  # How each provider is read. Gmail's All Mail already holds every folder, sent mail included.
+  # Everywhere else INBOX, Sent and Archive are read: Sent and Archive as the server names them
+  # (special-use flags), else by the name given here when the server has that folder. Providers
+  # without a thread id group Conversations by reply headers. Proton Mail is read through Bridge
+  # on this Mac, which serves IMAP on localhost with a self-signed certificate.
   PROVIDERS = {
     "gmail" => {
-      host: "imap.gmail.com", mailboxes: [ "[Gmail]/All Mail" ], sent_mailboxes: [],
-      message_attr: "X-GM-MSGID", thread_attr: "X-GM-THRID"
+      name: "Gmail", host: "imap.gmail.com", all_mail: "[Gmail]/All Mail",
+      message_attr: "X-GM-MSGID", thread_attr: "X-GM-THRID",
+      app_password_url: "https://myaccount.google.com/apppasswords"
     },
     "fastmail" => {
-      host: "imap.fastmail.com", mailboxes: [ "INBOX", "Sent" ], sent_mailboxes: [ "Sent" ],
-      message_attr: nil, thread_attr: "THREADID"
+      name: "Fastmail", host: "imap.fastmail.com", sent: "Sent", archive: "Archive", thread_attr: "THREADID",
+      app_password_url: "https://www.fastmail.help/hc/articles/360058752854"
+    },
+    "yahoo" => {
+      name: "Yahoo", host: "imap.mail.yahoo.com", sent: "Sent", archive: "Archive",
+      app_password_url: "https://help.yahoo.com/kb/SLN15241.html"
+    },
+    "aol" => {
+      name: "AOL", host: "imap.aol.com", sent: "Sent", archive: "Archive",
+      app_password_url: "https://help.aol.com/articles/Create-and-manage-app-password"
+    },
+    "icloud" => {
+      name: "iCloud", host: "imap.mail.me.com", sent: "Sent Messages", archive: "Archive",
+      app_password_url: "https://support.apple.com/102654"
+    },
+    "zoho" => {
+      name: "Zoho", host: "imap.zoho.com", sent: "Sent", archive: "Archive",
+      app_password_url: "https://help.zoho.com/portal/en/kb/articles/mfa-application-specific-passwords"
+    },
+    "proton" => {
+      name: "Proton Mail (Bridge)", host: "127.0.0.1", port: 1143, security: "starttls", sent: "Sent", archive: "Archive",
+      app_password_url: "https://proton.me/support/mail/bridge/introduction-bridge",
+      note: "Bridge must be running on this Mac. Paste the password Bridge shows for this address, not your Proton password."
+    },
+    "other" => {
+      name: "Other IMAP server", sent: "Sent", archive: "Archive",
+      note: "Use the server, port and app password your mail provider gives for IMAP."
     }
   }.freeze
   PORT = 993
-  PROVIDER_NAMES = { "gmail" => "Gmail", "fastmail" => "Fastmail" }.freeze
+  SECURITIES = { "tls" => "TLS", "starttls" => "STARTTLS" }.freeze
+  PROVIDER_NAMES = PROVIDERS.transform_values { _1[:name] }.freeze
   # not_set_up: no password yet, or a new one not yet tried. failing: the server refused the
   # login, so the Inbox is not polled until a new password is saved or Test connection succeeds.
   STATUSES = { connected: "connected", failing: "failing", not_set_up: "not_set_up" }.freeze
@@ -33,6 +64,19 @@ class Inbox < ApplicationRecord
   validates :address, presence: true, uniqueness: true
   validate :address_kept_once_mail_is_stored, on: :update
   validate :provider_kept, on: :update
+  validate :server_kept_once_mail_is_stored, on: :update
+  with_options if: :other? do
+    validates :host, presence: true
+    validates :port, numericality: { only_integer: true, in: 1..65_535 }
+    validates :security, inclusion: { in: SECURITIES.keys }
+  end
+
+  normalizes :host, with: ->(host) { host.strip.downcase }
+  normalizes :login, :sent_mailbox, with: ->(value) { value.strip }
+  after_initialize { self.security ||= "tls" if new_record? && other? }
+
+  # The very first Backfill's end is kept; backfilled_at moves with every later Backfill.
+  before_save { self.first_backfilled_at ||= backfilled_at }
 
   # A new password clears a failure: the Inbox is tried again on the next poll.
   before_save :reset_status, if: :will_save_change_to_app_password?
@@ -60,6 +104,7 @@ class Inbox < ApplicationRecord
   end
 
   def provider_name = PROVIDER_NAMES.fetch(provider)
+  def security_name = SECURITIES.fetch(security)
 
   def paused? = paused_at?
 
@@ -93,14 +138,53 @@ class Inbox < ApplicationRecord
   # encryption keys were lost.
   def password_saved? = app_password_before_type_cast.present?
 
-  def host = PROVIDERS.fetch(provider)[:host]
-  def port = PORT
-  def mailboxes = PROVIDERS.fetch(provider)[:mailboxes]
-  def message_attr = PROVIDERS.fetch(provider)[:message_attr]
-  def thread_attr = PROVIDERS.fetch(provider)[:thread_attr]
+  # Empty for a provider that failed validation, so the form can show its errors.
+  def config = PROVIDERS.fetch(provider) { {} }
+
+  def host = other? ? self[:host] : config[:host]
+  def port = other? ? self[:port] : config.fetch(:port, PORT)
+  def security = other? ? self[:security] : config.fetch(:security, "tls")
+  def starttls? = security == "starttls"
+  def login_name = (other? && login.presence) || address
+  def message_attr = config[:message_attr]
+  def thread_attr = config[:thread_attr]
+  def app_password_url = config[:app_password_url]
+  def provider_note = config[:note]
+
+  # Bridge's certificate is self-signed, so it is trusted only for Proton on this Mac.
+  def self_signed_ok? = proton? && %w[127.0.0.1 localhost ::1].include?(host)
+
+  # Every folder read, in order. Gmail's All Mail holds them all.
+  def mailboxes
+    return [ config[:all_mail] ] if config[:all_mail]
+
+    [ "INBOX", sent_folder, archive_folder ].compact.uniq
+  end
+
+  # Typed by the owner for Other IMAP server; else as the server names it; else the usual name.
+  def sent_folder
+    (sent_mailbox.presence if other?) || special_mailboxes.fetch("sent", config[:sent])
+  end
+
+  # Read only once the server is known to have it.
+  def archive_folder = special_mailboxes["archive"]
 
   def sent_mailbox?(mailbox)
-    PROVIDERS.fetch(provider)[:sent_mailboxes].include?(mailbox)
+    !config[:all_mail] && mailbox == sent_folder
+  end
+
+  # Records the Sent and Archive folders from the server's folder list: names with their
+  # special-use flags (RFC 6154). Without flags, the usual name counts when the server has it.
+  def learn_special_mailboxes!(folders)
+    return if config[:all_mail]
+
+    names = folders.map(&:first)
+    found = { "sent" => [ :Sent, config[:sent] ], "archive" => [ :Archive, config[:archive] ] }.to_h do |key, (flag, usual)|
+      flagged = folders.find { |_name, flags| flags.include?(flag) }&.first
+      [ key, flagged || (usual if names.include?(usual)) ]
+    end
+    found.compact!
+    update!(special_mailboxes: found) unless found == special_mailboxes
   end
 
   def cursor_for(mailbox)
@@ -125,6 +209,13 @@ class Inbox < ApplicationRecord
   # Stored Emails, cursors and sent-mail detection all belong to this address.
   def address_kept_once_mail_is_stored
     errors.add(:address, "can't change once mail has been read from it") if address_changed? && emails.exists?
+  end
+
+  # Stored mail points at UIDs on this server. To move to another server the owner adds an Inbox.
+  def server_kept_once_mail_is_stored
+    return unless other? && emails.exists?
+
+    %i[host port login].each { errors.add(_1, "can't change once mail has been read from it") if public_send(:"#{_1}_changed?") }
   end
 
   # To switch provider the owner adds another Inbox.

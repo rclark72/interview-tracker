@@ -4,7 +4,8 @@
 # Each mailbox keeps a (uidvalidity, last_uid) cursor. With a valid cursor only UIDs above
 # last_uid are fetched. With no cursor, or after the server changed UIDVALIDITY, a date-based
 # SINCE scan runs instead: the 2-month backfill on the first sync, or from the newest stored
-# Email after a UIDVALIDITY change or when a Paused Inbox resumes, never more than 2 months back. Messages already stored are recognised by X-GM-MSGID and
+# Email after a UIDVALIDITY change or when a Paused Inbox resumes, never more than 2 months back.
+# Each sync first asks the server which folders are Sent and Archive (Inbox#mailboxes). Messages already stored are recognised by X-GM-MSGID and
 # Message-ID, so a re-scan never duplicates them.
 #
 # A refused login marks the Inbox failing, and it stays failing until the owner saves a new
@@ -33,6 +34,8 @@ class InboxSync
   def call
     created = 0
     @connect.call(@inbox) do |imap|
+      @inbox.learn_special_mailboxes!(Imap::ReadOnlyMailbox.new(imap).folders)
+      open_backfill_for_new_folders
       @inbox.mailboxes.each { |mailbox| created += sync_mailbox(imap, mailbox) }
     end
     @inbox.connected!
@@ -46,6 +49,16 @@ class InboxSync
   end
 
   private
+
+  # A folder read for the first time after the Inbox's Backfill, such as an Archive the server
+  # only now names, brings in up to 2 months of old mail: that read is a Backfill too, finished
+  # by InboxPoll.
+  def open_backfill_for_new_folders
+    return unless @inbox.backfilled_at?
+    return if @inbox.mailboxes.all? { @inbox.cursor_for(_1) }
+
+    @inbox.update!(backfill_from: Time.current, backfilled_at: nil)
+  end
 
   def sync_mailbox(imap, mailbox)
     box = Imap::ReadOnlyMailbox.new(imap, extra_attrs: [ @inbox.message_attr, @inbox.thread_attr ]).open(mailbox)
