@@ -1,10 +1,10 @@
 <% content_for :title, "#{@opportunity.display_name} · Interview tracker" %>
 <% o = @opportunity %>
 
-<header class="hero" style="--brand:<%= brand_colour(o.display_name) %>">
+<header class="hero" style="--brand:<%= brand_colour(o.display_name, company: o.company) %>">
   <div class="row">
     <%= link_to "←", root_path, class: "back", aria: { label: "Back to Home" } %>
-    <%= brand_mark(o.display_name, size: 52) %>
+    <%= brand_mark(o.display_name, size: 52, company: o.company) %>
     <div class="grow">
       <h1><%= o.display_name %></h1>
       <div><%= role_summary(o) %></div>

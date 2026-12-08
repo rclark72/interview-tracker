@@ -1,0 +1,27 @@
+# Company profiles come from the web
+
+Release one left web enrichment out of scope, but an Opportunity without the Company's logo, size,
+funding and what it does is hard to prepare for, so each Company now gets a Company profile looked
+up from the web. The facts come from the LLM already set up for extraction, using its provider's
+web search (at most 5 searches a lookup), and the logo from Brandfetch's free Logo API. The lookup
+is anchored on the Company's email domain because names collide; a lookup by name alone, or one
+whose website matches none of the email domains, is flagged for the owner. The profile's website
+never becomes an email domain, so a wrong lookup can't change which mail is recognised.
+
+## Considered Options
+
+- **Paid company-data APIs** (Crunchbase, People Data Labs and similar) for funding and size:
+  rejected for cost and another key, in a single-user app that already pays for an LLM.
+- **Owner-editable profile fields** that lock like Role fields: rejected as a lot of UI for data
+  the owner rarely corrects. The owner can only say "wrong company" and give the right website.
+
+## Consequences
+
+- Brandfetch's terms say Logo API images must be hotlinked, never downloaded or re-hosted, so the
+  logo is not stored and Brandfetch sees which Companies the owner opens. Initials stay as the
+  fallback when there is no client ID or the image fails.
+- The brand colour is not Brandfetch's, whose Brand API needs a server key and has a small free
+  quota, and a hotlinked logo can't be sampled. It is the colour the Company's homepage declares
+  (its theme-color tag, then its web manifest), else the colour derived from the name.
+- Profiles are not refreshed on a schedule. Funding goes stale, so each profile shows when it was
+  looked up, and the owner can look it up again.

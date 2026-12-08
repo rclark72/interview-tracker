@@ -6,7 +6,9 @@ module ReviewHelper
     "new_agency" => "an Agency not seen before",
     "several_candidates" => "more than one Opportunity could match",
     "offer_or_final_stage" => "an Offer or a final Stage",
-    "quiet_period" => "the Quiet period ran out"
+    "quiet_period" => "the Quiet period ran out",
+    "profile_by_name" => "looked up by name only",
+    "profile_website_mismatch" => "website isn't one of its email domains"
   }.freeze
 
   # What the Email changed, in a line.
@@ -22,6 +24,7 @@ module ReviewHelper
     when "matched" then "Email linked to this Opportunity"
     when "created"
       flag.record.is_a?(Opportunity) ? "New Opportunity started" : "New #{flag.record_type} added: #{flag.record.name}"
+    when "profile" then "Company profile for #{flag.record.name} found at #{flag.after_value}"
     end
   end
 

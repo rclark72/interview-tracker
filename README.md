@@ -30,6 +30,12 @@ Screening 14, Interviewing 14, Offer 10 by default). Pick the time zone every da
 in there too (Eastern by default). Saved secrets are never shown again, only replaced. A banner on every page lists what is left to set up, and another names any Inbox whose
 login was refused: it is not read again until a new password is saved or Test connection succeeds.
 
+Each Company gets a Company profile looked up from the web when it is first seen: what it does,
+size, funding, links and its homepage's brand colour, from the LLM in use with web search (at most
+5 searches a lookup on Anthropic). Companies that existed before are looked up once when Sidekiq
+starts with the sync schedule on. Logos need a free Brandfetch client ID, saved in Settings; without
+one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profiles-from-the-web.md).
+
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the
 Review list, once every Email from before that moment has been extracted. There is no Flag when the
 period ran out on or before the moment the first Inbox to finish its 2-month backfill finished it

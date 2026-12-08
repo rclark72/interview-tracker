@@ -1,6 +1,6 @@
 <% company = opportunity.company %>
 <div class="row nowrap">
-  <%= brand_mark(opportunity.display_name, size: 40) %>
+  <%= brand_mark(opportunity.display_name, size: 40, company:) %>
   <div>
     <div id="company-name" data-controller="field">
       <div data-field-target="show">
@@ -26,7 +26,7 @@
     </div>
   </div>
 </div>
-<div class="ph sm">Logo, about, size, funding and news land here with web enrichment. The colour and initials are a stand-in.</div>
+<% if company %><%= render "opportunities/profile", company: %><% end %>
 
 <h3>People</h3>
 <% if opportunity.participants.any? %>

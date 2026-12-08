@@ -1,0 +1,51 @@
+<%# The Company profile: what the web says about the Company. Read-only; the owner can look it up again or say it is the wrong company. %>
+<% profile = company.profile %>
+<section class="profile" id="company-profile" aria-label="Company profile">
+  <% if profile.nil? || (profile.looking_up? && !profile.shows_facts?) %>
+    <p class="sm mute">Looking up <%= company.name %>. Reload in a minute or so.</p>
+  <% elsif !profile.shows_facts? %>
+    <p class="sm mute">No profile yet. <%= profile.failure_reason %></p>
+  <% else %>
+    <% if profile.summary %><p class="about"><b><%= profile.summary %></b></p><% end %>
+    <% if profile.description %><p class="sm"><%= profile.description %></p><% end %>
+    <dl class="sm">
+      <% if profile.industry %><dt>Industry</dt><dd><%= profile.industry %></dd><% end %>
+      <% if profile.headcount %><dt>Size</dt><dd><%= profile.headcount %> people</dd><% end %>
+      <% if profile.headquarters %><dt>HQ</dt><dd><%= profile.headquarters %></dd><% end %>
+      <% if profile.founded_year %><dt>Founded</dt><dd><%= profile.founded_year %></dd><% end %>
+      <% if profile.ownership %><dt>Ownership</dt><dd><%= profile.ownership.humanize %></dd><% end %>
+      <% if profile.total_funding %><dt>Funding</dt><dd><%= profile.total_funding %> raised</dd><% end %>
+      <% if profile.last_round %>
+        <dt>Last round</dt><dd><%= [ profile.last_round, profile.last_round_on ].compact.join(", ") %></dd>
+      <% end %>
+      <% links = { "Website" => profile.website, "LinkedIn" => profile.linkedin_url }.compact %>
+      <% if links.any? %>
+        <dt>Links</dt>
+        <dd><%= safe_join(links.map { |label, url| link_to(label, url, target: "_blank", rel: "noopener noreferrer") }, " · ") %></dd>
+      <% end %>
+      <% if profile.sources.any? %>
+        <dt>Sources</dt>
+        <dd><%= safe_join(profile.sources.each_with_index.map { |url, index|
+              link_to(CompanyProfile.host_of(url) || "source #{index + 1}", url, target: "_blank", rel: "noopener noreferrer") }, " · ") %></dd>
+      <% end %>
+    </dl>
+    <% if profile.looking_up? %><p class="sm mute">Looking it up again…</p><% end %>
+  <% end %>
+
+  <% if profile&.looked_up_at %>
+    <p class="sm mute">From the web, looked up <%= profile.looked_up_at.in_time_zone.strftime("%-d %b %Y") %><%=
+      { "name" => " by name only", "website" => " at #{profile.given_website}" }[profile.looked_up_by] %>.</p>
+  <% end %>
+  <div class="row">
+    <%= button_to "Look up again", company_profile_path(company), method: :post, class: "sm" %>
+  </div>
+  <details class="sm">
+    <summary>Wrong company?</summary>
+    <%= form_with url: company_profile_path(company), method: :patch do %>
+      <%= label_tag "profile_website", "The right website, to look it up from there", class: "sm mute" %>
+      <%= text_field_tag :website, nil, id: "profile_website", placeholder: "example.com" %>
+      <button>Clear and look up</button>
+      <p class="sm mute">Leave it empty to just clear the profile.</p>
+    <% end %>
+  </details>
+</section>

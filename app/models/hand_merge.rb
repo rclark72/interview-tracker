@@ -80,6 +80,8 @@ class HandMerge
       take_values(from_other)
       finish_other
     end
+    # The merged Company may now have other domains, so its Company profile is looked up again.
+    kept.look_up_profile_later if kept.is_a?(Company)
     kept.reload
   end
 

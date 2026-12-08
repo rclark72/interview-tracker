@@ -16,6 +16,9 @@ Sidekiq.configure_server do |config|
   schedule = nil
   config.on(:startup) do
     schedule = SyncSchedule.start(enabled: Rails.configuration.x.sync_schedule) { SyncInboxesJob.perform_later }
+    # Companies made before Company profiles existed are looked up once. Like the poll, not in
+    # branch worktrees, which would pay for the same lookups again.
+    CompanyProfile.look_up_missing_later if Rails.configuration.x.sync_schedule
   end
   config.on(:shutdown) { schedule&.shutdown }
 end

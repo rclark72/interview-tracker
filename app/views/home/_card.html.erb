@@ -7,7 +7,7 @@
      data-action="pointerdown->board#grab click->board#swallow:capture">
   <% if review %><span class="pip" title="Has open review items" role="img" aria-label="Has open review items"></span><% end %>
   <div class="row nowrap">
-    <%= brand_mark(opportunity.display_name) %>
+    <%= brand_mark(opportunity.display_name, company: opportunity.company) %>
     <div>
       <div class="co"><%= link_to opportunity.display_name, opportunity, draggable: false %></div>
       <% if opportunity.company && opportunity.agency %>
