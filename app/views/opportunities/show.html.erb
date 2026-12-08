@@ -58,7 +58,7 @@
               <div class="sm mute">Round <%= index + 1 %> · <%= interview.status.humanize %></div>
               <b><%= interview.kind.humanize %></b>
               <% if interview.starts_at %>
-                <div class="sm"><%= interview.starts_at.in_time_zone.strftime("%a %-d %b, %H:%M") %></div>
+                <div class="sm"><%= interview.starts_at.in_time_zone.strftime("%a %-d %b, %-I:%M %p") %></div>
               <% end %>
               <% if interview.contacts.any? %>
                 <div class="sm mute"><%= interview.contacts.map(&:display_name).to_sentence %></div>

@@ -7,7 +7,7 @@
     <% if email.to_addresses.any? %><span class="sm mute">to <%= email.to_addresses.join(", ") %></span><% end %>
     <span class="grow"></span>
     <% if (tag_text = message_tag(message, relation)) %><span class="mtag sm"><%= tag_text %></span><% end %>
-    <time class="sm mute" datetime="<%= email.sent_at.iso8601 %>"><%= email.local_sent_at.strftime("%a %-d %b %Y, %H:%M") %></time>
+    <time class="sm mute" datetime="<%= email.sent_at.iso8601 %>"><%= email.sent_at.in_time_zone.strftime("%a %-d %b %Y, %-I:%M %p") %></time>
     <% if (url = email.gmail_url) %>
       <%= link_to "Open in Gmail", url, class: "sm", target: "_blank", rel: "noopener noreferrer" %>
     <% end %>

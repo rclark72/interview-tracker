@@ -137,7 +137,7 @@ RSpec.describe "Opportunity page", type: :system do
         expect(find(".step.future", text: "Offer")).to have_no_text("Nov")
       end
       within(".rc", text: "Onsite") do
-        expect(page).to have_text("Thu 10 Dec, 13:00").and have_text("Four rounds, lunch included")
+        expect(page).to have_text("Thu 10 Dec, 1:00 PM").and have_text("Four rounds, lunch included")
         expect(page).to have_link(".ics")
       end
       expect(find(".rc", text: "Technical")).to have_text("Proposed").and have_no_link(".ics")

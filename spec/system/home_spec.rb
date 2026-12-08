@@ -36,7 +36,7 @@ RSpec.describe "Home", type: :system do
       end
       within(column("Screening")) do
         expect(card("Staff Engineer")).to have_text("NF").and have_text("via Harborline Talent")
-          .and have_text("Phone screen · Thu 10 Dec, 14:30")
+          .and have_text("Phone screen · Thu 10 Dec, 2:30 PM")
       end
       expect(column("Closed")).to have_text("Platform Lead")
       expect(page).to have_button("Sync now", disabled: false).and have_link("Review list 0")
