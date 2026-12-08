@@ -38,6 +38,7 @@ class DemoLoader
     riot = company("Riot Games", "riotgames.com")
     datadog = company("Datadog", "datadoghq.com")
     gitlab = company("GitLab", "gitlab.com", notes: "All-remote, async culture.")
+    shopify = company("Shopify", "shopify.com")
     harbor = agency("Harborline Talent", "harborlinetalent.example")
     keystone = agency("Keystone Search", "keystonesearch.example")
 
@@ -184,6 +185,7 @@ class DemoLoader
       ]
     )
     take_part(opp, greta, :recruiter)
+    flag_stage_change(opp.stage_changes.last, reason: :offer_or_final_stage)
     interview(opp, kind: :onsite, status: :done, at: now - 20.days, minutes: 240, contacts: [ greta ])
 
     # Applied via an Agency, Company not yet disclosed
@@ -273,7 +275,30 @@ class DemoLoader
     )
     take_part(opp, hana, :recruiter)
     interview(opp, kind: :phone_screen, status: :done, at: now - 40.days, minutes: 30, contacts: [ hana ])
-    StageChanges.ghost!(opp, at: now - 26.days)
+    flag_stage_change(StageChanges.ghost!(opp, at: now - 26.days), reason: :quiet_period)
+
+    # Shopify: the owner applied, then a recruiter wrote about the same opening. The tracker merged
+    # the two on its own, and Flagged it.
+    noor = contact("Noor Haddad", "noor.haddad@shopify.com", employer: shopify)
+    applied = opportunity(
+      email("Thanks for applying to Shopify", from: "no-reply@ashbyhq.com", at: now - 15.days, body: <<~TEXT),
+        Thanks for applying for Senior Backend Developer. We're reviewing applications and will be in
+        touch about next steps.
+      TEXT
+      stage: :applied, company: shopify, role_title: "Senior Backend Developer", role_remote: "Remote (Americas)",
+      role_employment_type: :full_time
+    )
+    outreach = email("Sr. Backend Developer at Shopify", from: address(noor), at: now - 5.days, body: <<~TEXT)
+      Hi! I recruit for Shopify's Checkout team. We have a Sr. Backend Developer opening, remote in
+      the Americas, with a base of $170k-$190k CAD equivalent. Would you like to chat?
+
+      Noor
+    TEXT
+    from_recruiter = opportunity(outreach, stage: :prospect, company: shopify, role_title: "Sr. Backend Developer",
+                                           role_compensation: "$170k-$190k base")
+    take_part(from_recruiter, noor, :recruiter)
+    AutomaticMerge.merge_if_sure!(applied, from_recruiter, revealed: false, email: outreach) or
+      raise "the Shopify pair should merge automatically"
 
     # Final Stages
     opportunity(
@@ -364,6 +389,12 @@ class DemoLoader
         StageChanges.read_from_email(opp, to, email: mail)
       end
     end
+  end
+
+  # A Flag on a Stage change for the owner to check, as the app makes them.
+  def flag_stage_change(change, reason:)
+    Flag.create!(record: change.opportunity, change_kind: :stage, field_name: "stage", reason:, email: change.email,
+                 before_value: change.from_stage, after_value: change.to_stage)
   end
 
   def take_part(opportunity, contact, part)

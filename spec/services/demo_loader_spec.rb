@@ -33,6 +33,18 @@ RSpec.describe DemoLoader do
     end
   end
 
+  it "leaves Flags to check: one from an Email, a move to Ghosted and an Automatic merge" do
+    load_demo
+
+    expect(Flag.open.where.not(email: nil).where.not(reason: :automatic_merge)).to exist
+    expect(Flag.open.quiet_period.sole).to have_attributes(record: Opportunity.ghosted.sole, after_value: "ghosted")
+
+    merge = Flag.open.automatic_merge.sole
+    kept = merge.record.kept_opportunity
+    expect(merge.record.other_opportunity.merged_into).to eq(kept)
+    expect { merge.undo! }.to change { Opportunity.unmerged.count }.by(1)
+  end
+
   it "stores the text of every incoming and sent Email" do
     load_demo
 
