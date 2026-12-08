@@ -9,14 +9,13 @@ RSpec.describe "Settings", type: :request do
     allow(LlmKeyTest).to receive(:call) { |provider| LlmKeyTest::Result.new(provider:, outcome: :works, reason: nil) }
   end
 
-  it "shows an Add an Inbox form and the LLM, with a banner listing what's left to set up" do
+  it "shows an Add an Inbox form and the LLM, with a banner asking for a key" do
     # Past first run, which an empty tracker would otherwise open (spec/requests/first_run_redirect_spec.rb).
     Setting.current.update!(setup_finished_at: Time.current)
     get root_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Finish setting up:", "add an Inbox app password",
-                                      "add the Anthropic API key for Claude Haiku 5.5")
+    expect(response.body).to include("Add an LLM key to start reading your mail.")
 
     get settings_path
 
@@ -24,6 +23,7 @@ RSpec.describe "Settings", type: :request do
   end
 
   it "adds any number of Inboxes, several from one provider, and never shows a saved secret again" do
+    Setting.current.update!(setup_finished_at: Time.current)
     post settings_inboxes_path, params: { inbox: { provider: "gmail", address: "owner@gmail.example", app_password: "abcd efgh ijkl mnop" } }
     expect(response).to redirect_to(settings_path(anchor: "inbox-#{Inbox.last.id}"))
     post settings_inboxes_path, params: { inbox: { provider: "gmail", address: "work@gmail.example", app_password: "work-secret" } }
@@ -43,7 +43,7 @@ RSpec.describe "Settings", type: :request do
     expect(response.body).to include("owner@gmail.example", "work@gmail.example", "owner@fastmail.example")
     expect(response.body).not_to include("abcdefgh", "work-secret", "fm-secret", "sk-ant-secret")
     expect(response.body).to include("Saved. Type a new one to replace it.")
-    expect(response.body).not_to include("Finish setting up")
+    expect(response.body).not_to include("Finish setting up", "Add an LLM key")
   end
 
   it "keeps a saved secret when its field is left blank" do

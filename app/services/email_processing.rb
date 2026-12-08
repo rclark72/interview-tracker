@@ -38,6 +38,9 @@ class EmailProcessing
     waiting_incoming.minimum(:sent_at)
   end
 
+  # Those of the given incoming Emails still waiting, as the Backfill banner counts them.
+  def waiting_among(emails) = waiting_incoming.where(id: emails.select(:id))
+
   def process(email, now: Time.current)
     processed = email.sent? ? process_sent(email) : process_incoming(email)
     processed.landed.each { InterviewDuplicates.collapse!(_1) }

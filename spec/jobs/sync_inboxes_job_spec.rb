@@ -10,6 +10,8 @@ RSpec.describe SyncInboxesJob do
   let!(:inbox) { Inbox.create!(provider: :fastmail, address: "owner@fastmail.example", app_password: "secret") }
 
   before do
+    # Nothing is read until setup finishes (spec/requests/setup_finish_spec.rb).
+    Setting.current.update!(setup_finished_at: Time.current)
     allow(Imap::Session).to receive(:open) { |_inbox, &block| block.call(imap) }
   end
 

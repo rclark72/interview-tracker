@@ -6,12 +6,7 @@
     <%= link_to "Fix it in Settings", settings_path(anchor: "inbox-#{inbox.id}") %>
   </div>
 <% end %>
-<% if (gaps = setup_gaps).any? %>
-  <div class="banner banner-setup" role="status">
-    <strong>Finish setting up:</strong> <%= gaps.to_sentence %>.
-    <%= link_to "Go to Settings", settings_path %>
-  </div>
-<% end %>
+<%= render "layouts/setup_banners" %>
 <% prompting = Inbox.awaiting_senders_prompt.order(:address).to_a %>
 <% if prompting.any? && controller_name != "filtered_emails" %>
   <% filtered = Email.filtered.where(inbox: prompting) %>

@@ -117,6 +117,10 @@ class Inbox < ApplicationRecord
   # The one the setup checklist's First Inbox step shows.
   def self.last_added = order(:id).last
 
+  # The one setup's Finish starts reading and names: the last connected. Without one, Finish is
+  # blocked.
+  def self.finishing = connected.order(:id).last
+
   def provider_name = PROVIDER_NAMES.fetch(provider)
 
   # A Gmail Inbox at the owner's work or school: its Google admin decides whether app passwords work.

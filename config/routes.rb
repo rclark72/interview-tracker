@@ -34,6 +34,10 @@ Rails.application.routes.draw do
       resource :brandfetch, only: :update do
         post :test
       end
+      # Start reading my mail (create) finishes setup; Finish later leaves it for the tracker.
+      resource :finish, only: :create do
+        post :later
+      end
     end
   end
 

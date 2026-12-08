@@ -113,10 +113,12 @@ RSpec.describe "Setup checklist", type: :request do
     expect(page.at_css(".banner-alert").text).to include("owner@gmail.com (Gmail) refused the login")
   end
 
-  it "leaves by Finish later for a page that doesn't send the owner straight back" do
+  it "leaves by Finish later for the tracker, which no longer sends the owner back to the welcome" do
     get setup_path
 
-    get page.css(".top a").find { _1.text == "Finish later" }["href"]
+    post page.css(".top form").find { _1.text.strip == "Finish later" }["action"]
+    expect(response).to redirect_to(root_path)
+    get root_path
     expect(response).to have_http_status(:ok)
   end
 

@@ -1,5 +1,6 @@
 # How far the owner has got with first-run setup (onboarding spec, sections 3 and 4): each step's
-# state, the step the owner is on, when setup finished, and whether the Demo is loaded.
+# state, the step the owner is on, when setup finished or was left for later (section 6), and
+# whether the Demo is loaded.
 class Setting
   module SetupProgress
     extend ActiveSupport::Concern
@@ -20,8 +21,28 @@ class Setting
     # A step not yet done or skipped has no entry in setup_steps.
     SETUP_STEP_STATES = %w[done skipped].freeze
 
-    # First run shows until setup finishes or the Demo is loaded, and only on an empty tracker.
-    def first_run? = setup_finished_at.nil? && !demo_loaded? && self.class.tracker_empty?
+    # First run shows until setup finishes, is left for later or the Demo is loaded, and only on an
+    # empty tracker.
+    def first_run? = setup_unfinished? && setup_finish_later_at.nil? && self.class.tracker_empty?
+
+    def setup_finished? = setup_finished_at?
+
+    # Neither set up nor the Demo: the Finish setting up banner shows.
+    def setup_unfinished? = !setup_finished? && !demo_loaded?
+
+    # Start reading my mail: marks setup finished and starts the Backfill, which only then reads
+    # mail (SyncInboxesJob). Finishing needs one connected Inbox.
+    def finish_setup!
+      raise ArgumentError, "Finishing needs one connected Inbox" unless Inbox.finishing
+
+      update!(setup_finished_at: Time.current, setup_steps: setup_steps.merge("finish" => "done"))
+      SyncInboxesJob.perform_later
+    end
+
+    # Finish later: the owner goes to the tracker, which no longer sends them to the welcome.
+    def finish_setup_later!
+      update!(setup_finish_later_at: Time.current) unless setup_finish_later_at?
+    end
 
     # done, skipped or not_yet.
     def setup_step_state(step) = setup_steps.fetch(step, "not_yet")
@@ -30,6 +51,9 @@ class Setting
     def open_setup_step = SETUP_STEPS.key?(setup_step) ? setup_step : SETUP_STEPS.keys.first
 
     def setup_steps_done = CONTINUABLE_SETUP_STEPS.count { setup_step_state(_1) == "done" }
+
+    # "{N} of 6 steps left" on the Finish setting up banner: every step not done, Finish included.
+    def setup_steps_left = SETUP_STEPS.size - setup_steps_done
 
     # Opens a step, as Back, Change and Set up do; the owner comes back to it after leaving.
     def open_setup_step!(step)
