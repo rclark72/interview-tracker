@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# Starts web, Sidekiq and Redis from the Procfile.
+# PORT (default 3000) is the web port; REDIS_PORT (default 6379) the Redis port.
+export PORT="${PORT:-3000}"
+exec bundle exec foreman start -f Procfile "$@"
