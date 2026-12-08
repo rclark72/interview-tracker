@@ -20,7 +20,7 @@ module HomeHelper
   end
 
   def interview_label(interview)
-    "#{interview.kind.humanize} · #{interview.starts_at.strftime('%a %-d %b, %H:%M')}"
+    "#{interview.kind.humanize} · #{interview.starts_at.strftime('%a %-d %b, %-I:%M %p')}"
   end
 
   def week_day_label(day)

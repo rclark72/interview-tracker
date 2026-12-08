@@ -26,7 +26,7 @@
       <% day.interviews.each do |interview| %>
         <div class="wk-i int">
           <b><%= interview.opportunity.display_name %></b><br>
-          <%= interview.starts_at.strftime("%H:%M") %> · <%= interview.kind.humanize %>
+          <%= interview.starts_at.strftime("%-I:%M %p") %> · <%= interview.kind.humanize %>
         </div>
       <% end %>
     </div>

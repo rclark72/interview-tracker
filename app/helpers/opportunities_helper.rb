@@ -15,7 +15,7 @@ module OpportunitiesHelper
   end
 
   def interview_title(interview)
-    time = interview.starts_at&.in_time_zone&.strftime("%a %-d %b, %H:%M")
+    time = interview.starts_at&.in_time_zone&.strftime("%a %-d %b, %-I:%M %p")
     [ interview.kind.humanize, interview.status, time ].compact.join(" · ")
   end
 

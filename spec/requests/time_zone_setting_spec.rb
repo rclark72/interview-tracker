@@ -16,8 +16,8 @@ RSpec.describe "Time zone setting", type: :request do
 
     get opportunity_path(opportunity)
 
-    expect(response.body).to include("Thu 10 Dec, 10:00")
-    expect(response.body).not_to include("15:00")
+    expect(response.body).to include("Thu 10 Dec, 10:00 AM")
+    expect(response.body).not_to include("3:00 PM")
   end
 
   it "shows every page in the zone picked in Settings" do
@@ -26,11 +26,11 @@ RSpec.describe "Time zone setting", type: :request do
     expect(flash[:notice]).to eq("Time zone saved.")
 
     get opportunity_path(opportunity)
-    expect(response.body).to include("Thu 10 Dec, 07:00")
+    expect(response.body).to include("Thu 10 Dec, 7:00 AM")
 
     travel_to(Time.utc(2026, 12, 10, 12, 0)) do
       get root_path
-      expect(response.body).to include("07:00 · Technical")
+      expect(response.body).to include("7:00 AM · Technical")
     end
   end
 
