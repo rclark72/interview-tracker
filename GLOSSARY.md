@@ -32,8 +32,12 @@ A **Contact**'s part in one **Opportunity**: recruiter, hiring manager or interv
 _Avoid_: role (that is the **Role**).
 
 **Interview**:
-One conversation within an **Opportunity**, with a time, a kind (phone screen, technical, onsite, other), its **Contacts**, and a status (proposed, scheduled, cancelled, done). A proposed **Interview** has no time yet. A reschedule moves the same **Interview**. A scheduled **Interview** is done once its time has passed.
+One conversation within an **Opportunity**, with a time, a kind (phone screen, technical, onsite, other), its **Contacts**, and a status (proposed, scheduled, cancelled, done). A proposed **Interview** has no time yet. A reschedule moves the same **Interview**, which keeps the times it was moved from. A scheduled **Interview** is done once its time has passed. Two **Interviews** found to be the same conversation are folded into one.
 _Avoid_: using "interview" for the whole process; that is the **Opportunity**.
+
+**Round**:
+An **Interview** that is proposed, scheduled or done, numbered in time order within its **Opportunity**. A cancelled **Interview** is not a **Round**.
+_Avoid_: step, stage (that is the **Stage**).
 
 **Inbox**:
 One email account the tracker reads with an app password, from a known provider (Gmail, Fastmail, Yahoo, AOL, iCloud, Zoho or Proton Mail through its Bridge) or from any other IMAP server, with its address and its connection status (connected, failing, not set up). The owner can have any number of **Inboxes**, several from the same provider, and add one at any time; each is known by its address. Its provider never changes, and neither does its address once mail has been read from it. A failing **Inbox** is skipped until the owner fixes it. An **Inbox** with no mail read from it can be removed; one with mail can only be **Paused**. Each **Inbox** has its own **Backfill**.
@@ -90,7 +94,7 @@ A field the owner has edited by hand. Only the owner changes it until they unloc
 A change to a field that already has a value, read from an **Email** and waiting for the owner. Empty fields are filled without one.
 
 **Flag**:
-A mark on a change already made that the owner should check: one made from an **Email** because it was uncertain or consequential, a move to Ghosted when the **Quiet period** ran out, or a **Company profile** that may be the wrong company because it was looked up by name alone or its website matches none of the **Company**'s email domains, or an **Automatic merge**. The Ghosted and **Company profile** ones have no **Email**. The owner confirms or undoes it; undoing an **Automatic merge** splits the two **Opportunities** apart again, and undoing a **Company profile** clears it so the owner can give the right website.
+A mark on a change already made that the owner should check: one made from an **Email** because it was uncertain or consequential, a move to Ghosted when the **Quiet period** ran out, or a **Company profile** that may be the wrong company because it was looked up by name alone or its website matches none of the **Company**'s email domains, or an **Automatic merge**, or a proposed **Interview** folded into another because it looked like the same conversation. The Ghosted, **Company profile** and folded ones have no **Email**. The owner confirms or undoes it; undoing an **Automatic merge** splits the two **Opportunities** apart again, undoing a fold splits the two **Interviews** apart for good, and undoing a **Company profile** clears it so the owner can give the right website.
 
 **Merge**:
 Combining two **Opportunities**, two **Companies** or two **Contacts** found to be the same. The owner merges any of them; the tracker merges only **Opportunities**, as an **Automatic merge**. Nothing hanging off either is lost. For each detail that differs the owner picks which to keep, except an **Opportunity**'s **Stage**, which is always the one furthest along. The **Opportunity** further along is the one that carries on, or the older one when both are at the same **Stage**. A merge made by the owner cannot be undone; an **Automatic merge** can.

@@ -1,6 +1,6 @@
 # A change already made from an Email that the owner should check, because it was uncertain or
 # consequential (release one spec, section 9), or a move to Ghosted when the Quiet period ran out
-# (section 11), which has no Email, or an Automatic merge. It keeps what changed, before and after, so the owner can
+# (section 11), which has no Email, or an Automatic merge, or a folded Interview. It keeps what changed, before and after, so the owner can
 # confirm it or undo it from the Review list.
 class Flag < ApplicationRecord
   class CannotUndo < StandardError; end
@@ -9,9 +9,11 @@ class Flag < ApplicationRecord
 
   # created: the Email started the record. matched: the Email was linked to an Opportunity.
   # field: a field was filled. stage: the Stage moved. profile: a Company profile was looked up
-  # that may be the wrong company. merged: two Opportunities were merged automatically.
+  # that may be the wrong company. merged: two Opportunities were merged automatically. folded: a
+  # proposed Interview was folded into another one, as the same conversation.
   CHANGE_KINDS = {
-    created: "created", matched: "matched", field: "field", stage: "stage", profile: "profile", merged: "merged"
+    created: "created", matched: "matched", field: "field", stage: "stage", profile: "profile", merged: "merged",
+    folded: "folded"
   }.freeze
 
   REASONS = {
@@ -23,7 +25,8 @@ class Flag < ApplicationRecord
     quiet_period: "quiet_period",
     profile_by_name: "profile_by_name",
     profile_website_mismatch: "profile_website_mismatch",
-    automatic_merge: "automatic_merge"
+    automatic_merge: "automatic_merge",
+    same_interview: "same_interview"
   }.freeze
 
   # The Stages whose arrival is always flagged.
@@ -37,7 +40,7 @@ class Flag < ApplicationRecord
   enum :reason, REASONS, validate: true
 
   validates :field_name, presence: true, if: -> { field? || stage? }
-  validates :email, presence: true, unless: -> { quiet_period? || profile? || merged? }
+  validates :email, presence: true, unless: -> { quiet_period? || profile? || merged? || folded? }
 
   # The Opportunity the owner opens to see this change: the record itself, an Interview's own
   # Opportunity, else the Opportunity the Email gave this Company or Agency to.
@@ -65,6 +68,7 @@ class Flag < ApplicationRecord
       when "created" then undo_new_record!
       when "profile" then record.profile&.wrong_company!
       when "merged" then record.split!
+      when "folded" then InterviewDuplicates.split!(record, JSON.parse(before_value))
       end
       # Undoing a new record removes the record, and its Flags with it.
       update!(state: :undone) if Flag.exists?(id)

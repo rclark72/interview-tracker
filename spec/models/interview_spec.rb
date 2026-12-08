@@ -31,4 +31,14 @@ RSpec.describe Interview do
 
     expect(interview.contacts.map(&:name)).to contain_exactly("Jo", "Sam")
   end
+
+  it "keeps the times it was moved from, oldest first, but not when it is first scheduled" do
+    moved = Interview.create!(opportunity: Opportunity.start!(stage: "screening"), kind: :phone_screen, status: :proposed)
+    moved.update!(status: :scheduled, starts_at: Time.utc(2026, 12, 15, 18))
+    moved.update!(starts_at: Time.utc(2026, 12, 8, 18))
+    moved.update!(status: :proposed, starts_at: nil)
+
+    expect(moved.reload.earlier_times).to eq([ Time.utc(2026, 12, 8, 18), Time.utc(2026, 12, 15, 18) ])
+    expect(moved.held_time?(Time.utc(2026, 12, 15, 18))).to be(true)
+  end
 end

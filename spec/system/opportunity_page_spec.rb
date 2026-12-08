@@ -160,6 +160,32 @@ RSpec.describe "Opportunity page", type: :system do
     end
   end
 
+  it "numbers the Rounds without the cancelled Interviews, shows earlier times, and folds one into another" do
+    travel_to Time.zone.local(2026, 12, 8, 9) do
+      cancelled = Interview.create!(opportunity:, kind: :phone_screen, status: :cancelled, starts_at: Time.zone.local(2026, 12, 1, 13))
+      screen = Interview.create!(opportunity:, kind: :phone_screen, status: :scheduled, starts_at: Time.zone.local(2026, 12, 4, 13))
+      screen.update!(starts_at: Time.zone.local(2026, 12, 8, 13))
+      copy = Interview.create!(opportunity:, kind: :other, status: :proposed)
+
+      visit opportunity_path(opportunity)
+
+      expect(find(".rc", text: "Phone screen", match: :first)).to have_no_text("Round")
+      within(".rc.scheduled") do
+        expect(page).to have_text("Round 1 · Scheduled").and have_css("s", text: "Fri 4 Dec, 1:00 PM")
+      end
+      within(".rc.proposed") do
+        expect(page).to have_text("Round 2 · Proposed")
+        find("summary", text: "Same as…").click
+        select "Phone screen · scheduled · Tue 8 Dec, 1:00 PM", from: "Same Interview as"
+        accept_confirm { click_button "Fold into one" }
+      end
+
+      expect(page).to have_text("Folded the two")
+      expect(opportunity.interviews.reload).to contain_exactly(cancelled, screen)
+      expect(Interview.exists?(copy.id)).to be(false)
+    end
+  end
+
   it "shows a closed Opportunity ending on its final Stage" do
     StageChanges.by_hand!(opportunity, "rejected", at: Time.zone.local(2026, 12, 2))
 

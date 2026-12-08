@@ -33,7 +33,10 @@ Rails.application.routes.draw do
   resources :flags, only: :update
   resources :suggested_changes, only: :update
   resources :merge_suggestions, only: :update
-  resources :interviews, only: :show
+  resources :interviews, only: :show do
+    # "Same as…": folds this Interview into another of its Opportunity.
+    resource :fold, only: :create, module: :interviews
+  end
   resources :companies, only: :update do
     resource :merge, only: %i[new create], module: :companies
     # "Look up again" (create) and "Wrong company" (update) on the Company profile.

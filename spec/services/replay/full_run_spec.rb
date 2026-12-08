@@ -63,7 +63,7 @@ RSpec.describe Replay::FullRun do
       ])),
       "Re: Interview at Startup" => relevant(opening(match: "__CANDIDATE__", interviews: [
         { "id" => "new", "kind" => "technical", "status" => "proposed", "starts_at" => nil, "time_zone" => nil,
-          "duration_minutes" => nil, "people" => [ "Sam CTO" ], "confidence" => "medium" }
+          "duration_minutes" => nil, "reschedule_needed" => false, "people" => [ "Sam CTO" ], "confidence" => "medium" }
       ])),
       "Quick update" => relevant(opening(match: "__CANDIDATE__")),
       "Ten tips for your next interview" => lookalike
