@@ -36,10 +36,11 @@ class Flag < ApplicationRecord
   validates :field_name, presence: true, if: -> { field? || stage? }
   validates :email, presence: true, unless: -> { quiet_period? || profile? }
 
-  # The Opportunity the owner opens to see this change: the record itself, else the Opportunity
-  # the Email gave this Company or Agency to.
+  # The Opportunity the owner opens to see this change: the record itself, an Interview's own
+  # Opportunity, else the Opportunity the Email gave this Company or Agency to.
   def opportunity
     return record if record.is_a?(Opportunity)
+    return record.opportunity if record.is_a?(Interview)
     return record.opportunities.first unless email
 
     email.opportunities.find { _1.public_send(organization_key) == record_id } || record.opportunities.first
@@ -56,8 +57,8 @@ class Flag < ApplicationRecord
       case change_kind
       when "stage" then undo_stage!
       when "field" then undo_field!
-      when "matched" then unlink_email!
-      when "created" then record.is_a?(Opportunity) ? undo_new_opportunity! : undo_new_organization!
+      when "matched" then record.is_a?(Interview) ? undo_interview_update! : unlink_email!
+      when "created" then undo_new_record!
       when "profile" then record.profile&.wrong_company!
       end
       # Undoing a new record removes the record, and its Flags with it.
@@ -84,6 +85,20 @@ class Flag < ApplicationRecord
     raise CannotUndo, "#{field_name.humanize} has changed since" unless record[field_name].to_s == after_value.to_s
 
     record.update!(field_name => before_value)
+  end
+
+  def undo_new_record!
+    case record
+    when Opportunity then undo_new_opportunity!
+    when Interview then record.destroy!
+    else undo_new_organization!
+    end
+  end
+
+  # The Email was read as news about an Interview already known. What it changed isn't kept, so
+  # it can't be put back from here.
+  def undo_interview_update!
+    raise CannotUndo, "the Email's update to this Interview isn't kept, so change the Interview by hand"
   end
 
   def unlink_email!
