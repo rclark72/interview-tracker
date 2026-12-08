@@ -34,6 +34,14 @@ class Preflight
     other: "Install a C compiler (cc) and make with your package manager."
   }.freeze
 
+  def self.answering?(port)
+    require "socket"
+    Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
+    true
+  rescue SystemCallError, SocketError
+    false
+  end
+
   # check_ports is false when bin/setup won't start the server.
   def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, port_free: nil, check_ports: true)
     @root = root
@@ -213,10 +221,6 @@ class Preflight
   end
 
   def nothing_answering?(port)
-    require "socket"
-    Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
-    false
-  rescue SystemCallError, SocketError
-    true
+    !self.class.answering?(port)
   end
 end
