@@ -11,8 +11,11 @@ class QuietPeriodSweep
     new(now).call
   end
 
+  # A clock can only be known to have run out up to the oldest Email still waiting for extraction:
+  # that Email may restart it. The poll runs this before the mail it just read is extracted, and an
+  # Opportunity found in the backfill waits for the rest of its backfilled mail.
   def initialize(now)
-    @now = now
+    @now = [ now, ExtractUnprocessedEmailsJob.waiting.minimum(:sent_at) ].compact.min
     @setting = Setting.current
     @first_backfill_finished_at = Inbox.minimum(:backfilled_at)
   end

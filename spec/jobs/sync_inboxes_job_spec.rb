@@ -103,14 +103,56 @@ RSpec.describe SyncInboxesJob do
     end
   end
 
-  it "moves an Opportunity whose Quiet period ran out to Ghosted, with a Flag" do
-    inbox.update!(backfilled_at: Time.utc(2026, 10, 1))
-    opportunity = Opportunity.start!(stage: :offer, at: Time.utc(2026, 11, 20))
+  describe "the Quiet period" do
+    def screen_call(message_id, at:)
+      deliver(message_id, from: "Jo Smith <jo@acme.example>", subject: "Interview at Acme", at:,
+                          body: "Could you do a call on Thursday at 2pm?")
+    end
 
-    poll
+    def extract(at:)
+      travel_to(at) do
+        perform_enqueued_jobs(only: ExtractUnprocessedEmailsJob)
+        perform_enqueued_jobs(only: ExtractEmailJob)
+      end
+    end
 
-    expect(opportunity.reload.stage).to eq("ghosted")
-    expect(Flag.sole).to have_attributes(record: opportunity, reason: "quiet_period")
+    it "moves an Opportunity whose Quiet period ran out to Ghosted, with a Flag" do
+      inbox.update!(backfilled_at: Time.utc(2026, 10, 1))
+      opportunity = Opportunity.start!(stage: :offer, at: Time.utc(2026, 11, 20))
+
+      poll
+
+      expect(opportunity.reload.stage).to eq("ghosted")
+      expect(Flag.sole).to have_attributes(record: opportunity, reason: "quiet_period")
+    end
+
+    it "ghosts an Opportunity that went quiet in the backfill without a Flag, after the real sync and extraction" do
+      llm_setting
+      stub_anthropic(recorded_answer("anthropic_acme_screen", candidate: "new"))
+      screen_call("<screen@acme>", at: Time.utc(2026, 10, 20, 9))
+
+      poll(at: Time.utc(2026, 12, 8, 12))
+      extract(at: Time.utc(2026, 12, 8, 12, 5))
+      opportunity = email("<screen@acme>").opportunities.sole
+      expect(opportunity.follow_ups.sole).to have_attributes(kind: "reply_owed", closed_reason: "stale_backfill")
+      poll(at: Time.utc(2026, 12, 8, 12, 15))
+
+      expect(opportunity.reload.stage).to eq("ghosted")
+      expect(opportunity.stage_changes.last).to have_attributes(cause: "quiet_period", changed_at: Time.utc(2026, 11, 3, 9))
+      expect(Flag.where(reason: "quiet_period")).to be_none
+    end
+
+    it "doesn't ghost an Opportunity over mail the poll just read that extraction hasn't seen yet" do
+      llm_setting
+      inbox.update!(backfilled_at: Time.utc(2026, 10, 1))
+      opportunity = Opportunity.start!(stage: :offer, at: Time.utc(2026, 11, 28, 12, 12))
+      screen_call("<again@acme>", at: Time.utc(2026, 12, 8, 12, 10))
+
+      poll(at: Time.utc(2026, 12, 8, 12, 15))
+
+      expect(opportunity.reload.stage).to eq("offer")
+      expect(Flag.count).to eq(0)
+    end
   end
 
   it "leaves Emails that passed waiting unprocessed while there is no LLM key" do
