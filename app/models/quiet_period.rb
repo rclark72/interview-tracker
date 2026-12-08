@@ -4,6 +4,10 @@ class QuietPeriod
   # The owner's open asks that pause the clock. When the last one closes, the clock restarts then.
   PAUSING_KINDS = %w[reply_owed deadline].freeze
 
+  # An open Opportunity past Prospect with nothing for the owner to do and no Interview ahead is
+  # waiting on the other side: "quiet since <date>, Ghosted on <date>". Computed, never stored.
+  WaitingOnThem = Data.define(:quiet_since, :ghosted_on)
+
   def initialize(opportunity, setting: Setting.current)
     @opportunity = opportunity
     @length = setting.quiet_period(opportunity.stage)
@@ -29,6 +33,14 @@ class QuietPeriod
 
   def run_out?(now)
     runs_out_at.present? && runs_out_at <= now
+  end
+
+  # The waiting-on-them state at a moment, or nil when the Opportunity isn't waiting on them.
+  def waiting_on_them(now)
+    return if quiet_since.nil? || @opportunity.follow_ups.open.exists?
+    return if @opportunity.interviews.scheduled.where(starts_at: now..).exists?
+
+    WaitingOnThem.new(quiet_since: quiet_since.to_date, ghosted_on: runs_out_at.to_date)
   end
 
   private

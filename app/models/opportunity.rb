@@ -120,6 +120,12 @@ class Opportunity < ApplicationRecord
     StageChange.where(opportunity: self, to_stage: Stage::GHOSTED).order(:id).last&.from_stage
   end
 
+  # "Quiet since <date>, Ghosted on <date>" while it waits on the other side, else nil
+  # (QuietPeriod::WaitingOnThem).
+  def waiting_on_them(now: Time.current, setting: Setting.current)
+    QuietPeriod.new(self, setting:).waiting_on_them(now)
+  end
+
   # The Opportunity a hand merge kept, following the chain of merges, or itself when not merged.
   def kept_opportunity
     seen = []
