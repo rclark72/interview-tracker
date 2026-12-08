@@ -2,15 +2,16 @@ module Replay
   # The Markdown report of a full replay: classification misses (missed interview mail first, then
   # passed Lookalikes), then every sample with its result.
   class FullReport
-    def initialize(outcomes, dir:, run:, opportunities:)
+    def initialize(outcomes, dir:, run:, previous:, opportunities:)
       @outcomes = outcomes
+      @previous = previous
       @opportunities = opportunities
       @dir = dir
       @run = run
     end
 
     def to_s
-      [ heading, summary,
+      [ heading, changes, summary,
         section("Missed interview Emails", @outcomes.select(&:missed?)),
         section("Passed Lookalikes", @outcomes.select(&:passed_lookalike?)),
         extraction_misses, threads_split, opportunities, every_email ].join("\n\n") + "\n"
@@ -21,6 +22,19 @@ module Replay
     def heading
       "# Replay with #{@run[:model]}, prompt version #{@run[:prompt_version]}\n\n" \
         "Run #{@run[:id]}: #{@outcomes.size} samples from #{@dir}, in date order."
+    end
+
+    # Emails whose result differs from the earlier run's, or that only one of the two has.
+    def changes
+      return "## Changes since the last run\n\nNo earlier run to compare with." unless @previous
+
+      before = @previous["emails"].to_h { [ _1["file"], _1["result"] ] }
+      after = @outcomes.to_h { [ _1.sample.file, _1.verdict ] }
+      changed = (after.keys | before.keys).reject { before[_1] == after[_1] }.sort
+      title = "## Changes since run #{@previous['id']}"
+      return "#{title}\n\nNone." if changed.empty?
+
+      "#{title}\n\n" + table(%w[File Before Now], changed.map { [ _1, before[_1] || "not in that run", after[_1] || "not in this run" ] })
     end
 
     def summary

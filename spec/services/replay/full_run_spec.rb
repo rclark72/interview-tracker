@@ -230,4 +230,32 @@ RSpec.describe Replay::FullRun do
 
     expect { run }.to raise_error(Replay::Error, /empty database/)
   end
+
+  describe "changes since an earlier run" do
+    def changes(report) = report[/## Changes since.*?\n## /m]
+
+    it "lists, at the top, the Emails whose result changed since the previous run" do
+      _, first = run
+      _, second = run(ScriptedLlm.new(answers.merge("Quick update" => lookalike)), fresh: true)
+
+      expect(first).to include("No earlier run to compare with.")
+      expect(second.index("## Changes since")).to be < second.index("- Interview Emails")
+      expect(changes(second)).to include(saved_runs.first["id"], "gmail/g-3.eml", "relevant: #1 Startup, Engineer, screening", "lookalike")
+      expect(changes(second)).not_to include("gmail/g-1.eml")
+    end
+
+    it "compares with a named run instead" do
+      run
+      named = saved_runs.first["id"]
+      run(ScriptedLlm.new(answers.merge("Quick update" => lookalike)), fresh: true)
+
+      _, report = run(since: named, fresh: true)
+
+      expect(changes(report)).to include(named, "None.")
+    end
+
+    it "says when a named run does not exist" do
+      expect { run(since: "nope") }.to raise_error(Replay::Error, /No saved run named nope/)
+    end
+  end
 end

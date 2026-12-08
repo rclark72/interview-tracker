@@ -43,9 +43,11 @@ module Replay
       end
     end
 
-    def initialize(samples, llm:, owner_addresses:, fresh: false, out: $stdout)
+    # since: the saved run to compare with, by id or the start of one; else the latest.
+    def initialize(samples, llm:, owner_addresses:, fresh: false, since: nil, out: $stdout)
       @samples = samples
       @runs = Runs.new(samples.dir)
+      @previous = since ? @runs.find(since) : @runs.latest
       @llm = Answers.new(llm, saved: @runs.answers, fresh:)
       @owner_addresses = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
       @out = out
@@ -64,7 +66,7 @@ module Replay
         started_at: started_at.iso8601(3), duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - clock) * 1000).round,
         emails: outcomes.map(&:to_h)
       }
-      report = FullReport.new(outcomes, dir: @samples.dir, run:, opportunities:).to_s
+      report = FullReport.new(outcomes, dir: @samples.dir, run:, previous: @previous, opportunities:).to_s
       @runs.save(run, report)
       @out.puts report
       0
