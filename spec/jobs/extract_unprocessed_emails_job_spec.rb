@@ -32,7 +32,7 @@ RSpec.describe ExtractUnprocessedEmailsJob do
 
   it "leaves Emails waiting while the key in use is failing, until a key is saved" do
     setting = llm_setting
-    setting.llm_key_failing!("anthropic", :no_credits)
+    LlmKey.new(setting, "anthropic").failing!(:no_credits)
     email = waiting_email
 
     described_class.perform_now
@@ -76,6 +76,15 @@ RSpec.describe ExtractEmailJob do
     expect(refusal).to have_been_requested.once
     expect([ first.reload, second.reload ]).to all(be_unprocessed)
     expect(EmailProcessing.new.waiting).to include(first, second)
+  end
+
+  it "makes no LLM call while no key is saved for the model in use, leaving the Email waiting" do
+    email = Email.create!(email_attributes(raw_source: file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")))
+
+    described_class.perform_now(email)
+
+    expect(a_request(:any, //)).not_to have_been_made
+    expect(email.reload).to be_unprocessed
   end
 
   it "makes no LLM call while the Demo runs, even with a key saved" do

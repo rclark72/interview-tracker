@@ -36,7 +36,8 @@ RSpec.describe "Settings", type: :request do
     expect(Inbox.gmail.order(:id).pluck(:address)).to eq(%w[owner@gmail.example work@gmail.example])
     expect(Inbox.gmail.first).to have_attributes(app_password: "abcdefghijklmnop", status: "connected")
     expect(fastmail.reload).to be_connected
-    expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant-secret", llm_ready?: true)
+    expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant-secret")
+    expect(LlmKey.in_use).to be_saved
 
     get settings_path
 
@@ -54,7 +55,8 @@ RSpec.describe "Settings", type: :request do
     patch settings_llm_path, params: { setting: { gemini_api_key: "", anthropic_api_key: "", llm_model: "gemini-3.5-flash-lite" } }
 
     expect(inbox.reload.app_password).to eq("keep-me")
-    expect(Setting.current).to have_attributes(gemini_api_key: "gem-key", llm_model: "gemini-3.5-flash-lite", llm_ready?: true)
+    expect(Setting.current).to have_attributes(gemini_api_key: "gem-key", llm_model: "gemini-3.5-flash-lite")
+    expect(LlmKey.in_use).to be_saved
   end
 
   it "adds an Other IMAP server Inbox with its own server settings, and links each provider's app-password help" do
@@ -101,7 +103,7 @@ RSpec.describe "Settings", type: :request do
   end
 
   it "shows a failing LLM key's banner, with the key test's fix text, until Test again passes" do
-    Setting.create!(anthropic_api_key: "sk-ant-empty", setup_finished_at: Time.current).llm_key_failing!("anthropic", :no_credits)
+    LlmKey.new(Setting.create!(anthropic_api_key: "sk-ant-empty", setup_finished_at: Time.current), "anthropic").failing!(:no_credits)
 
     get root_path
     banner = Nokogiri::HTML(response.body).at_css(".banner-alert")

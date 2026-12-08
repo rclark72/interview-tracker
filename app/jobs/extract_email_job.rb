@@ -6,7 +6,7 @@
 # a reschedule finds the Interview its first invite made, and a reply finds the Opportunity its
 # thread started. Run side by side, they each started their own.
 #
-# Does nothing while extraction is paused (Setting#extraction_paused?): once one call finds the key
+# Does nothing unless extraction runs (EmailProcessing.runs?): once one call finds the key
 # wrong or out of credits, the Emails queued behind it make no LLM call and stay waiting.
 # Nothing is extracted while the Demo runs either.
 class ExtractEmailJob < ApplicationJob
@@ -15,7 +15,7 @@ class ExtractEmailJob < ApplicationJob
   queue_as QUEUE
 
   def perform(email)
-    return if Setting.current.extraction_paused?
+    return unless EmailProcessing.runs?
 
     EmailProcessing.new.process(email)
   end

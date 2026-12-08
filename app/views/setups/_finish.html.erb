@@ -4,7 +4,7 @@
 <% if (inbox = Inbox.last_connected) %>
   <p>Finishing starts reading the last two months of <%= inbox.address %>. It takes a few minutes, and you can use
     the tracker while it runs.</p>
-  <% unless setting.llm_key_saved? %>
+  <% unless LlmKey.in_use(setting).saved? %>
     <p>Without an LLM key your mail is read, but Emails wait until you add one.</p>
   <% end %>
 <% else %>

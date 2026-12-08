@@ -7,11 +7,10 @@ module BannersHelper
     Inbox.shown.reported_failing.order(:address)
   end
 
-  # The Setting while the key in use is failing, or nil. Extraction is paused meanwhile
-  # (Setting#extraction_paused?).
-  def setting_with_failing_llm_key
-    setting = Setting.current
-    setting if setting.llm_key_failing?
+  # The LLM key in use while it is failing, or nil. Extraction is paused meanwhile
+  # (EmailProcessing.runs?).
+  def failing_llm_key
+    LlmKey.in_use.then { _1 if _1.failing? }
   end
 
   # Until setup finishes, unless the Demo is loaded, and not on the welcome and the checklist
@@ -21,10 +20,10 @@ module BannersHelper
   end
 
   # Once set up with no key for the model in use, Emails wait. A saved key that is failing has its
-  # own banner (setting_with_failing_llm_key).
+  # own banner (failing_llm_key).
   def llm_key_missing?
     setting = Setting.current
-    setting.setup_finished? && !setting.llm_key_saved?
+    setting.setup_finished? && !LlmKey.in_use(setting).saved?
   end
 
   # Once set up with no Inbox password left, as when every Inbox was removed: no mail is read.

@@ -23,7 +23,7 @@ RSpec.describe CompanyProfile do
 
   it "is skipped, with no lookup and no Flag, while the key in use is known not to search" do
     Setting.current.update!(llm_model: "gemini-3.5-flash-lite", gemini_api_key: "gem-spec")
-    Setting.current.llm_key_cant_search!("gemini")
+    LlmKey.new(Setting.current, "gemini").cant_search!
 
     company = Company.create!(name: "Northwind Freight")
 

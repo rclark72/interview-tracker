@@ -21,6 +21,6 @@ class SendOnFilteredEmailJob < ApplicationJob
     end
     return email.update!(processing_state: :filtered, prefilter_rule: stopped_by) unless fetched
 
-    ExtractEmailJob.perform_later(email) if Setting.current.extraction_runs?
+    ExtractEmailJob.perform_later(email) if EmailProcessing.runs?
   end
 end

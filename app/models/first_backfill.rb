@@ -18,7 +18,7 @@ class FirstBackfill
 
   def running?
     !inbox.first_backfilled_at? ||
-      (Setting.current.extraction_runs? && EmailProcessing.any_waiting_among?(inbox.first_backfill_emails))
+      (EmailProcessing.runs? && EmailProcessing.any_waiting_among?(inbox.first_backfill_emails))
   end
 
   # Emails decided so far, by the filter or the LLM, of about the total: more may still arrive.

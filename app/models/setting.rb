@@ -1,8 +1,7 @@
 # The app's single row of settings: one LLM API key per provider, kept encrypted, with its status
-# (LlmKeyStatus), the model in use, the Quiet period of each Stage past Prospect, and the time zone
+# (read and written through LlmKey), the model in use, the Quiet period of each Stage past Prospect, and the time zone
 # pages show times in. Saved keys are never shown again, only replaced.
 class Setting < ApplicationRecord
-  include LlmKeyStatus
   include SetupProgress
   include DemoState
 
@@ -26,6 +25,14 @@ class Setting < ApplicationRecord
   encrypts(*KEY_COLUMNS.values)
   KEY_COLUMNS.each_value { |column| normalizes column, with: ->(key) { key.strip } }
 
+  # Set while LlmKey#tested! saves a passing test of the key in use, so the save catches up.
+  attr_accessor :passed_llm_key_test
+
+  # A new key clears what was known about the old one.
+  before_save { LLM_PROVIDERS.each_key { LlmKey.new(self, _1).reset_if_replaced } }
+  # What waited for the key in use catches up once it works again (LlmKey#catch_up_due?).
+  after_update_commit :catch_up_llm_key
+
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
   validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
   validates :time_zone, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name), message: "is not a known time zone" }
@@ -38,12 +45,6 @@ class Setting < ApplicationRecord
 
   def llm_key(provider = llm_provider)
     public_send(KEY_COLUMNS.fetch(provider))
-  end
-
-  # Checks for a saved key without decrypting it, so pages still render if the encryption keys
-  # were lost.
-  def llm_key_saved?(provider = llm_provider)
-    read_attribute_before_type_cast(KEY_COLUMNS.fetch(provider)).present?
   end
 
   # An unsaved copy with another model in use, for one replay run. A key that can't be decrypted,
@@ -61,25 +62,18 @@ class Setting < ApplicationRecord
   # The zone every page shows dates and times in. Stored times stay in UTC.
   def display_time_zone = ActiveSupport::TimeZone[time_zone]
 
-  # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.
-  def llm_ready? = llm_key_saved?
-
-  # While the key in use is failing, extraction is paused: no LLM calls, and Emails wait as
-  # unprocessed until a key is saved or a test passes (onboarding spec, section 7). Nothing is
-  # extracted while the Demo runs (section 8).
-  def extraction_paused? = llm_key_failing? || demo_loaded?
-
-  # Whether Emails are extracted now: the key in use is saved and not failing, outside the Demo.
-  def extraction_runs? = llm_ready? && !extraction_paused?
-
-  # The key in use is saved and not failing, so Company profiles can be looked up, in the Demo too.
-  def llm_key_works? = llm_ready? && !llm_key_failing?
-
-  private
-
+  # A saved key, or nil when it can't be decrypted because the encryption keys were lost.
   def decryptable_key(column)
     public_send(column)
   rescue ActiveRecord::Encryption::Errors::Base
     nil
+  end
+
+  private
+
+  def catch_up_llm_key
+    due = LlmKey.in_use(self).catch_up_due?
+    self.passed_llm_key_test = false
+    LlmKeyCatchUpJob.perform_later if due
   end
 end

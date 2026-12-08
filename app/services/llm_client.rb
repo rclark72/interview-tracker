@@ -9,7 +9,9 @@ class LlmClient
   # A call that failed, with how long it took, the provider it was sent to and what kind of
   # failure it was (Failed.kind_of). The provider's own error is kept as #cause. key_digest tells
   # which key made the call (Failed.digest), so a key saved since isn't blamed for it, without
-  # keeping the key itself in an error that may be logged.
+  # keeping the key itself in an error that may be logged. A refusal because of the key is
+  # recorded against the saved key before the failure is raised (LlmKey.refused!); blamed? tells
+  # whether it was put down to that key.
   class Failed < StandardError
     # Every kind of failure. A wrong key or no credits are the key's fault (KEY_FAILURES); the
     # owner has to fix the key. The rest may pass on their own.
@@ -28,6 +30,9 @@ class LlmClient
     GEMINI_FREE_TIER_QUOTA = /free[_ ]tier|limit: 0\b/i
 
     attr_reader :duration_ms, :provider, :kind, :key_digest
+    attr_writer :blamed
+
+    def blamed? = !!@blamed
 
     def self.digest(key) = Digest::SHA256.hexdigest(key.to_s)
 
@@ -101,7 +106,7 @@ class LlmClient
   # web_searches: lets the model search the web, at most that many times where the provider
   # takes a cap (Anthropic); OpenAI and Gemini search as they see fit.
   def call(instructions:, input:, schema:, web_searches: nil)
-    raise NotSetUp, "no #{Setting::LLM_PROVIDERS.fetch(provider)} key is saved" unless @setting.llm_ready?
+    raise NotSetUp, "no #{Setting::LLM_PROVIDERS.fetch(provider)} key is saved" unless LlmKey.in_use(@setting).saved?
 
     started = @clock.call
     asking = chat.with_instructions(instructions).with_schema(schema)
@@ -111,9 +116,11 @@ class LlmClient
     Answer.new(provider:, model:, content: message.content.to_s, parsed: parse(message),
                input_tokens: message.tokens&.input, output_tokens: message.tokens&.output, duration_ms:)
   rescue RubyLLM::Error, Faraday::Error => error
-    raise Failed.new("#{error.class}: #{error.message}", duration_ms: started && elapsed_ms(started), provider:,
-                     kind: Failed.kind_of(error, provider:, search: web_searches.present?),
-                     key_digest: Failed.digest(@setting.llm_key))
+    failure = Failed.new("#{error.class}: #{error.message}", duration_ms: started && elapsed_ms(started), provider:,
+                         kind: Failed.kind_of(error, provider:, search: web_searches.present?),
+                         key_digest: Failed.digest(@setting.llm_key))
+    failure.blamed = LlmKey.refused!(failure)
+    raise failure
   end
 
   private

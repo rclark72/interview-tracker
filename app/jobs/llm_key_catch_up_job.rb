@@ -2,7 +2,7 @@
 # waited while it was failing are extracted, and the Company profile lookups it was refused are
 # tried again. A lookup that found nothing reliable is left alone. Once the key is known to
 # search, every Company without a profile is looked up too, the skipped ones included.
-# It is queued once for each test the key in use passes (Setting#llm_key_tested!), not as soon as
+# It is queued once for each test the key in use passes (LlmKey#catch_up_due?), not as soon as
 # a key is saved, so a new key that turns out to have no credits catches up on nothing. The key is
 # checked again when it runs: one that failed again since catches up on nothing either. In the
 # Demo only the lookups run, so saving a key looks up every demo Company once (onboarding spec,
@@ -11,18 +11,18 @@ class LlmKeyCatchUpJob < ApplicationJob
   queue_as :default
 
   def perform
-    setting = Setting.current
-    return unless setting.llm_key_works?
+    key = LlmKey.in_use
+    return unless key.works?
 
     ExtractUnprocessedEmailsJob.perform_later
-    companies_to_look_up(setting).find_each(&:look_up_profile_later)
+    companies_to_look_up(key).find_each(&:look_up_profile_later)
   end
 
   private
 
-  def companies_to_look_up(setting)
+  def companies_to_look_up(key)
     refused = Company.where(id: CompanyProfile.failed_because_of_key.select(:company_id))
-    return refused unless setting.llm_key_can_search == :yes
+    return refused unless key.can_search == :yes
 
     refused
       .or(Company.where(id: CompanyProfile.skipped.select(:company_id)))

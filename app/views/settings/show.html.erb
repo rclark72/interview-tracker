@@ -127,8 +127,8 @@
         <%= form.label Setting::KEY_COLUMNS[provider], "#{name} API key" %>
         <div class="row">
           <%= form.password_field Setting::KEY_COLUMNS[provider], autocomplete: "off",
-                placeholder: secret_placeholder(@setting.llm_key_saved?(provider), "Not saved") %>
-          <% if @setting.llm_key_saved?(provider) %>
+                placeholder: secret_placeholder(LlmKey.new(@setting, provider).saved?, "Not saved") %>
+          <% if LlmKey.new(@setting, provider).saved? %>
             <%# The button's _method comes after the form's hidden one, so the test is a POST. %>
             <%= form.button "Test again", formaction: test_settings_llm_path(provider:), name: "_method", value: "post",
                   data: { turbo_submits_with: "Testing…" } %>
@@ -143,7 +143,7 @@
     <div class="field">
       <%= form.label :llm_model, "Model in use" %>
       <%= form.select :llm_model, Setting::LLM_MODELS.map { |id, model|
-            [ "#{model[:name]} (#{Setting::LLM_PROVIDERS[model[:provider]]}#{', no key' unless @setting.llm_key_saved?(model[:provider])})", id ]
+            [ "#{model[:name]} (#{Setting::LLM_PROVIDERS[model[:provider]]}#{', no key' unless LlmKey.new(@setting, model[:provider]).saved?})", id ]
           } %>
     </div>
     <div class="row"><%= form.submit "Save" %></div>

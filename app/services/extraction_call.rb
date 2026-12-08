@@ -1,6 +1,7 @@
 # Runs one LLM call about one Email and stores it as an Extraction, answered or failed, so nothing
 # is lost and every call can be replayed or costed (release one spec, section 8). A call that fails
-# because of the LLM key (wrong key or no credits) marks the key failing (onboarding spec, section 7).
+# because of the LLM key (wrong key or no credits) keeps that as its key_failure; LlmClient has
+# already marked the key failing (LlmKey.refused!, onboarding spec section 7).
 #
 # main: for an incoming Email that passed the prefilter. Its input is the prepared Email with its
 # thread summary, code's reading of its calendar invites, and each candidate Opportunity with its
@@ -68,7 +69,6 @@ class ExtractionCall
       errors.empty? ? extraction.answer = answer.parsed : extraction.error = errors.join("\n")
     rescue LlmClient::Failed => failure
       extraction.assign_attributes(error: failure.message, duration_ms: failure.duration_ms, key_failure: failure.key_failure)
-      Setting.current.llm_call_failed!(failure)
     end
     extraction.tap(&:save!)
   end

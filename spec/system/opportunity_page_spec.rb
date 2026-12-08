@@ -364,6 +364,7 @@ RSpec.describe "Opportunity page", type: :system do
 
   it "says why a Company has no profile and offers to look it up again" do
     northwind.create_profile!(status: :failed, failure_reason: "No LLM key is saved yet.")
+    llm_setting # saved since
 
     visit opportunity_path(opportunity)
 
