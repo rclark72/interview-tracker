@@ -56,6 +56,14 @@ RSpec.describe DemoLoader do
     expect(AutomaticMerge.sure?(*suggestion.opportunities, revealed: false)).to be(false)
   end
 
+  it "has open Follow-ups of every kind, one of them overdue" do
+    travel_to(Time.utc(2027, 3, 10, 17, 30)) { load_demo }
+
+    open = FollowUp.open
+    expect(open.distinct.pluck(:kind)).to match_array(FollowUp::KINDS.values)
+    expect(open.where(due_on: ...Date.new(2027, 3, 10)).count).to eq(1)
+  end
+
   it "stores the text of every incoming and sent Email" do
     load_demo
 

@@ -100,8 +100,10 @@ class DemoLoader
     take_part(opp, marcus, :hiring_manager)
     take_part(opp, marcus, :interviewer)
     interview(opp, kind: :phone_screen, status: :done, at: now - 14.days, minutes: 30, contacts: [ priya ])
-    interview(opp, kind: :technical, status: :scheduled, at: (now + 2.days).change(hour: 15), minutes: 60,
-                   contacts: [ marcus ], calendar_uid: "demo-meta-tech@meta.com")
+    technical = interview(opp, kind: :technical, status: :scheduled, at: (now + 2.days).change(hour: 15), minutes: 60,
+                               contacts: [ marcus ], calendar_uid: "demo-meta-tech@meta.com")
+    follow_up(opp, :prep, "Prepare for the technical interview with Marcus", due_on: today + 1, interview: technical)
+    opp.follow_ups.add_by_hand!(what: "Ask Priya about relocation support", due_on: today + 5)
     interview(opp, kind: :onsite, status: :proposed, contacts: [ marcus ],
                    notes: "Priya mentioned a half-day onsite after the technical round.")
 
@@ -136,6 +138,9 @@ class DemoLoader
     interview(opp, kind: :phone_screen, status: :done, at: now - 16.days, minutes: 30, contacts: [ dana ])
     interview(opp, kind: :technical, status: :scheduled, at: (now + 1.day).change(hour: 13), minutes: 90,
                    contacts: [ wei, kofi ], notes: "Moved from Monday at their request.")
+    coffee = interview(opp, kind: :other, status: :done, at: (now - 1.day).change(hour: 11), minutes: 30,
+                            contacts: [ wei ], notes: "Informal coffee chat with the hiring manager.")
+    follow_up(opp, :thank_you, "Send Wei a thank-you note for the coffee chat", due_on: today + 1, interview: coffee)
 
     # Screening: Dell, phone screen in four days
     opp = opportunity(
@@ -192,6 +197,7 @@ class DemoLoader
     )
     take_part(opp, greta, :recruiter)
     flag_stage_change(opp.stage_changes.last, reason: :offer_or_final_stage)
+    follow_up(opp, :deadline, "Answer the written offer", due_on: today + 3, email: opp.stage_changes.last.email)
     interview(opp, kind: :onsite, status: :done, at: now - 20.days, minutes: 240, contacts: [ greta ])
 
     # Applied via an Agency, Company not yet disclosed
@@ -263,6 +269,8 @@ class DemoLoader
       role_other_details: "Client is a Series B healthtech, about 80 engineers."
     )
     take_part(opp, theo, :recruiter)
+    follow_up(opp, :reply_owed, "Tell Theo whether to go ahead with the Director search", due_on: today - 1,
+                                                                                       email: opp.emails.first)
 
     # Ghosted: GitLab went quiet after the screen
     opp = opportunity(
@@ -423,6 +431,14 @@ class DemoLoader
   def flag_stage_change(change, reason:)
     Flag.create!(record: change.opportunity, change_kind: :stage, field_name: "stage", reason:, email: change.email,
                  before_value: change.from_stage, after_value: change.to_stage)
+  end
+
+  def today
+    now.to_date
+  end
+
+  def follow_up(opportunity, kind, what, due_on:, email: nil, interview: nil)
+    opportunity.follow_ups.create!(kind:, what:, due_on:, email:, interview:, source: email ? :email : :interview)
   end
 
   def take_part(opportunity, contact, part)
