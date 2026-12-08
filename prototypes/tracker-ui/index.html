@@ -2,8 +2,10 @@
 <!--
   PROTOTYPE — throwaway. Answers map ticket "Tracker UI" (issue #7):
   "What should the tracker look like and how should it behave?"
-  Three structurally different variants of the whole tracker, switchable from the
-  floating bar at the bottom (or ← →). Variant is in the URL: ?variant=A|B|C or #a #b #c.
+  Round 1: three structurally different variants (A board, B spreadsheet, C review-first).
+  Round 2, after the owner picked A's board + C's company detail: D and E add next steps,
+  follow-ups, a visual Stage stepper, a Company panel and prep notes.
+  Switch from the floating bar at the bottom (or ← →). URL: ?variant=D|E|A|B|C or #d etc.
   All data is made up and lives in memory; every action works but nothing is saved.
   State carries across variants; the switcher's "reset" restores the sample data.
   Open this file in a browser: no build, no server.
@@ -81,6 +83,35 @@ td.locked{box-shadow:inset 3px 0 0 var(--lock)}td.hasSug{box-shadow:inset -3px 0
 .mail{background:var(--bg);border-radius:8px;padding:12px;font-size:13px;white-space:pre-wrap}
 .chip{display:inline-block;font-size:11px;border-radius:999px;padding:0 7px;background:var(--lockbg);color:var(--lock);font-weight:600}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:11px}
+/* round two */
+.mono{display:inline-grid;place-items:center;border-radius:22%;color:#fff;font-family:"Space Grotesk",Inter;font-weight:600;flex:none}
+.nl{font-size:12px;margin-top:4px;padding:2px 6px;border-radius:4px}.nl.int{background:light-dark(#dcf5e9,#0f3a2a);color:var(--ok)}.nl.you{background:var(--bg)}.nl.them{color:var(--mute)}.nl.late{background:var(--hotbg);color:var(--hot);font-weight:600}
+.lateTxt{color:var(--hot)!important;font-weight:600}
+.dshell{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;padding-top:14px}@media(max-width:800px){.dshell{grid-template-columns:1fr}}
+.agenda{padding:0 4px 0 max(2vw,14px)}.agenda h3{font-size:12px;color:var(--mute);font-family:Inter;margin:12px 0 4px}
+.ag-i{display:flex;gap:8px;align-items:flex-start;padding:6px;border-radius:6px;color:inherit;text-decoration:none;cursor:pointer;border-left:3px solid transparent}.ag-i:hover{background:var(--panel)}.ag-i.int{border-left-color:var(--ok)}.ag-i.you{border-left-color:var(--ink)}.ag-i.them{border-left-color:var(--line);color:var(--mute)}
+.hero{padding:18px max(2vw,14px) 8px;background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 18%,var(--panel)),var(--panel));border-bottom:1px solid var(--line)}
+.drawer .hero{margin:-18px -18px 12px}
+.stepper{display:flex;margin:18px 0 6px;overflow-x:auto;padding-bottom:4px}
+.step{flex:1;min-width:92px;position:relative;text-align:center;padding-top:22px}
+.step .bar{position:absolute;top:8px;left:0;right:0;height:4px;background:var(--line)}.step:first-child .bar{left:50%}.step:last-child .bar{right:50%}
+.step.past .bar,.step.now .bar{background:var(--brand,var(--ink))}.step.now .bar{right:50%}
+.step .knob{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;background:var(--panel);border:3px solid var(--line)}
+.step.past .knob{background:var(--brand,var(--ink));border-color:var(--brand,var(--ink))}.step.now .knob{border-color:var(--brand,var(--ink));width:22px;height:22px;top:-1px;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 25%,transparent)}
+.step.end .knob{background:#b23a3a;border-color:#b23a3a}.step.end.Withdrawn .knob,.step.end.Ghosted .knob{background:#777;border-color:#777}.step.end .bar{background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px)}
+.sl{font-size:12px;font-weight:600}.step.future .sl{color:var(--mute);font-weight:500}.sd{font-size:11px;color:var(--mute)}
+.rounds{display:flex;gap:3px;justify-content:center;margin-top:3px}.rd{width:9px;height:9px;border-radius:50%;border:2px solid var(--ok)}.rd.done{background:var(--ok)}.rd.proposed{border-style:dashed}.rd.cancelled{border-color:var(--mute)}
+.doss{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:14px;padding:14px max(2vw,14px)}@media(max-width:900px){.doss{grid-template-columns:1fr}}
+.doss>div{display:grid;gap:14px;align-content:start}.pad{padding:14px}.pad h2{margin-bottom:8px}
+.nx{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}.nx:first-child{border-top:0}.nx.done .grow{text-decoration:line-through;opacity:.55}.nx input{min-height:0;margin-top:3px}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.rc{border:1px solid var(--line);border-radius:8px;padding:8px;border-top:4px solid var(--line)}.rc.done{border-top-color:var(--ok)}.rc.scheduled{border-top-color:var(--hot)}.rc.proposed{border-top-style:dashed;border-top-color:var(--mute)}.big1{margin-bottom:8px;font-size:15px}
+.ph{border:1px dashed var(--line);border-radius:8px;padding:8px;margin-top:10px;color:var(--mute)}
+.week{display:grid;grid-template-columns:repeat(8,minmax(110px,1fr));gap:6px;padding:14px max(2vw,14px);overflow-x:auto}
+.wk-d{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;min-height:90px}.wk-d.today{outline:2px solid var(--ink)}.latecol{background:var(--hotbg);border-color:transparent}
+.wk-h{font-size:12px;font-weight:600;margin-bottom:4px}
+.wk-i{display:block;font-size:11px;line-height:1.3;padding:4px 5px;border-radius:5px;margin-bottom:4px;color:inherit;text-decoration:none;cursor:pointer;background:var(--bg);border-left:3px solid var(--ink)}.wk-i.int{border-left-color:var(--ok);background:light-dark(#dcf5e9,#0f3a2a)}.wk-i.them{border-left-color:var(--line);color:var(--mute)}.wk-i.late{border-left-color:var(--hot)}
+.drawer.wide{width:min(900px,100%)}
 </style>
 </head>
 <body>
@@ -141,7 +172,7 @@ function seed(){
   {id:'r6',type:'suggest',opp:'o11',email:'e7',field:'location',to:'Hybrid, Palo Alto 2 days/week'},
   {id:'r7',type:'merge',opp:'o2',other:'o4',why:'Same Company, similar Role titles'}
  ];
- return {contacts,emails,opps,review,lookalikes:38,synced:'9:45 AM'};
+ return enrich({contacts,emails,opps,review,lookalikes:38,synced:'9:45 AM'});
 }
 let S=seed();
 const ui={variant:'A',open:null,editing:null,drawer:false,tab:'opps',sel:new Set(),merge:null,feed:0,into:null,q:'',ctab:'timeline',view:'review'};
@@ -248,10 +279,89 @@ function VC(){const n=S.review.length;const up=S.opps.flatMap(o=>o.ints.filter(i
    <div>${m?`<div class="sm mute">${esc(m.from)} · ${m.inbox} · ${fmtD(m.date)}</div><h3 style="margin:4px 0 8px">${esc(m.subject)}</h3><div class="mail">${esc(m.body)}</div>`:'<p class="mute">Suggested by the tracker, not by one email.</p>'}</div></div></div>`}}
  return header()+`<div class="cshell"><nav class="rail">${rail}</nav><main>${main}</main></div>`}
 
+
+/* ================= Round two: board + next steps + visual detail (variants D, E) ================= */
+const TODAY='2026-12-08';
+function enrich(S){
+ S.companies={'Northwind Labs':{domain:'northwind.io',color:'#1d5fd1',notes:'Fleet software for warehouse robots. Met Tom at RailsConf 2025.'},'Globex':{domain:'globex.com',color:'#0f8a6a',notes:''},'Hartwell Talent':{domain:'hartwelltalent.com',color:'#7a4cc2',notes:'Agency. Dana is responsive; prefers phone.',agency:true},'Initech':{domain:'initech.com',color:'#b23a3a',notes:''},'Umbrella Health':{domain:'umbrellahealth.com',color:'#d1452a',notes:'Telehealth. Offer team is 6 engineers, reporting to VP Eng.'},'Soylent':{domain:'soylent.co',color:'#5c7a29',notes:''},'Acme Robotics':{domain:'acmerobotics.com',color:'#c27c0e',notes:''},'Stark Analytics':{domain:'starkanalytics.com',color:'#334',notes:''},'Vandelay Industries':{domain:'vandelay.com',color:'#8a5a2b',notes:''},'Hooli':{domain:'hooli.com',color:'#e0352b',notes:'Big co. SRE org ~80 people.'}};
+ const N=(id,list)=>{S.opps.find(o=>o.id===id).next=list.map((x,i)=>Object.assign({id:id+'n'+i,done:false},x))};
+ S.opps.forEach(o=>{o.next=[];o.prep={research:'',questions:'',notes:''}});
+ N('o1',[{text:'Prep for onsite: system design + migration story',due:'2026-12-09',who:'you',src:'Onsite on Dec 10'},{text:'Send thank-you notes to the onsite panel',due:'2026-12-11',who:'you',src:'After the onsite'},{text:'Thank-you to Tom Becker after technical',due:'2026-12-03',who:'you',done:true}]);
+ N('o2',[{text:'Reply to Dana: confirm Tue 10:30 phone screen',due:'2026-12-04',who:'you',src:'Email "Good news: Globex wants to talk" asks you a question'}]);
+ N('o3',[{text:'Reply to Dana, or decline',due:'2026-12-03',who:'you',src:'Prospect with no reply from you'}]);
+ N('o4',[{text:'Waiting on Globex since Dec 1',due:'2026-12-15',who:'them',src:'Nudge if nothing by Dec 15'}]);
+ N('o6',[{text:'Answer the offer',due:'2026-12-12',who:'you',src:'Email "Your offer from Umbrella Health": reply by Friday'},{text:'Ask Morgan about equity refresh',due:'2026-12-10',who:'you'}]);
+ N('o8',[{text:'Waiting on Acme since Dec 5',due:'2026-12-19',who:'them',src:'Follow up if quiet by Dec 19, before it goes Ghosted'}]);
+ N('o10',[{text:'Reply to Jordan Patel',due:'2026-12-09',who:'you',src:'Prospect with no reply from you'}]);
+ N('o11',[{text:'Send Alex Kim times for the technical round',due:'2026-12-05',who:'you',src:'Email "Next steps: technical interview" asks you for times'}]);
+ const o1=S.opps[0];o1.prep={research:'Product: fleet orchestration for warehouse robots. Rails monolith + Go services. Recent: launched EU region.',questions:'How is on-call shared?\nWhat does Staff mean here: scope, not headcount?\nWhere is the monolith headed?',notes:'Tom liked the queue-backpressure answer.'};
+ o1.ints[2].notes='Panel: Tom (HM), Ana Ruiz (eng), Lee Chen (product). 4 hours, lunch included.';o1.ints[1].notes='Live coding: rate limiter. Went well.';
+ return S}
+const co=o=>S.companies[o.company]||S.companies[o.agency]||{domain:'',color:'#6b7c86',notes:''};
+const mono=(o,sz=36)=>{const c=co(o),t=(o.company||o.agency||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2);return `<span class="mono" style="background:${c.color};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${esc(t)}</span>`};
+const openNext=o=>o.next.filter(n=>!n.done).sort((a,b)=>a.due<b.due?-1:1);
+const overdue=n=>n.who==='you'&&n.due<TODAY;
+function nextLine(o){const i=nextInt(o),n=openNext(o)[0];const parts=[];
+ if(i&&i.start>=TODAY)parts.push(`<div class="nl int">${esc(i.kind)} · ${fmtT(i.start)}</div>`);
+ if(n)parts.push(`<div class="nl ${n.who}${overdue(n)?' late':''}">${n.who==='you'?'You: ':''}${esc(n.text)}${overdue(n)?' · overdue':n.who==='you'?' · '+fmtD(n.due):''}</div>`);
+ return parts.join('')}
+function cardR2(o){const rv=revFor(o.id).length;return `<div class="card" draggable="true" data-card="${o.id}" data-act="open" data-id="${o.id}">${rv?'<span class="pip" title="Needs review"></span>':''}<div class="row" style="flex-wrap:nowrap">${mono(o,26)}<div><div class="co">${esc(name(o))}</div>${o.agency&&o.company?`<div class="ag">via ${esc(o.agency)}</div>`:''}</div></div><div style="margin-top:4px">${esc(o.role.title)}</div>${!OPEN.includes(o.stage)?`<div style="margin-top:4px">${stage(o.stage)}</div>`:nextLine(o)}</div>`}
+function boardR2(){const cols=OPEN.map(s=>[s,S.opps.filter(o=>o.stage===s)]);const closed=S.opps.filter(o=>!OPEN.includes(o.stage));
+ return `<div class="board" style="padding-top:0">${cols.map(([s,l])=>`<div class="col" data-col="${s}"><h3>${s}<span class="mute">${l.length}</span></h3>${l.map(cardR2).join('')}</div>`).join('')}<div class="col" data-col="closed"><h3>Closed<span class="mute">${closed.length}</span></h3>${closed.map(cardR2).join('')}</div></div>`}
+function agendaItems(){const it=[];S.opps.forEach(o=>{o.ints.filter(i=>i.status==='scheduled'&&i.start>=TODAY).forEach(i=>it.push({o,d:i.start,kind:'int',text:`${i.kind} with ${i.who.join(', ')}`,time:fmtT(i.start)}));o.next.filter(n=>!n.done).forEach(n=>it.push({o,d:n.due,kind:n.who,text:n.text,n}))});return it.sort((a,b)=>a.d<b.d?-1:1)}
+function stepper(o){const path=OPEN;const closed=!OPEN.includes(o.stage);const reached=new Map();o.hist.forEach(h=>reached.set(h.stage,h.date));
+ let lastIdx=closed?Math.max(...o.hist.filter(h=>OPEN.includes(h.stage)).map(h=>path.indexOf(h.stage)),0):path.indexOf(o.stage);
+ const steps=path.map((s,i)=>{const st=i<lastIdx?'past':i===lastIdx?(closed?'past':'now'):'future';let sub='';
+  if(s==='Interviewing'&&o.ints.length)sub=`<div class="rounds">${o.ints.map(x=>`<span class="rd ${x.status}" title="${esc(x.kind)} · ${x.status} · ${fmtT(x.start)}"></span>`).join('')}</div>`;
+  return `<div class="step ${st}"><div class="bar"></div><div class="knob"></div><div class="sl">${s}</div><div class="sd">${reached.has(s)?fmtD(reached.get(s)):''}</div>${sub}</div>`}).join('');
+ const end=closed?`<div class="step end ${o.stage}"><div class="bar"></div><div class="knob"></div><div class="sl">${o.stage}</div><div class="sd">${fmtD(reached.get(o.stage))}</div></div>`:'';
+ return `<div class="stepper">${steps}${end}</div>`}
+function nextPanel(o){const L=[...o.next].sort((a,b)=>a.done-b.done||(a.due<b.due?-1:1));
+ return `<div>${L.map(n=>`<label class="nx ${n.done?'done':''}"><input type="checkbox" data-nx="${o.id}|${n.id}" ${n.done?'checked':''}><span class="grow"><span class="${n.who==='them'?'mute':''}">${n.who==='them'?'Waiting: ':''}${esc(n.text)}</span>${n.src?`<span class="sm mute" style="display:block">${esc(n.src)}</span>`:''}</span><span class="sm ${overdue(n)&&!n.done?'lateTxt':'mute'}" style="white-space:nowrap">${overdue(n)&&!n.done?'overdue · ':''}${fmtD(n.due)}</span></label>`).join('')||'<p class="mute">Nothing pending.</p>'}<form data-addnext="${o.id}" class="row" style="margin-top:6px"><input name="t" placeholder="Add a follow-up…" class="grow"><input name="d" type="date" value="${TODAY}"><button>Add</button></form></div>`}
+function roundCards(o){return o.ints.length?`<div class="rcards">${o.ints.map((i,k)=>`<div class="rc ${i.status}"><div class="sm mute">Round ${k+1} · ${i.status}</div><b>${esc(i.kind)}</b><div class="sm">${fmtT(i.start)}</div><div class="sm mute">${esc(i.who.join(', '))}</div>${i.notes?`<div class="sm" style="margin-top:4px">${esc(i.notes)}</div>`:''}${i.start&&i.status==='scheduled'?'<button class="link sm" data-act="ics">.ics</button>':''}</div>`).join('')}</div>`:'<p class="mute">No Interviews yet.</p>'}
+function prepBox(o,k,l,rows=4){return `<label class="sm mute" style="display:block;margin-top:8px">${l}</label><textarea data-prep="${o.id}|${k}" rows="${rows}" style="width:100%" placeholder="Your notes…">${esc(o.prep[k])}</textarea>`}
+function companyPanel(o){const c=co(o);const others=S.opps.filter(x=>x!==o&&(x.company&&x.company===o.company||x.agency&&x.agency===o.agency));
+ return `<div class="row">${mono(o,40)}<div><b>${esc(o.company||'Company not known yet')}</b><div class="sm mute">${esc(c.domain)}${o.agency?' · via '+esc(o.agency):''}</div></div></div>
+ <div class="ph sm">Logo, about, size, funding and news land here with web enrichment (next map). The colour and initials are a stand-in.</div>
+ <h3 style="margin:10px 0 4px">People</h3>${people(o)}${others.length?`<h3 style="margin:10px 0 4px">Other Opportunities here</h3>${others.map(x=>`<div><button class="link" data-act="open" data-id="${x.id}">${esc(name(x))} · ${esc(x.role.title)}</button> ${stage(x.stage)}</div>`).join('')}`:''}
+ <label class="sm mute" style="display:block;margin-top:10px">Your notes on ${esc(o.company||o.agency)}</label><textarea data-cnote="${esc(o.company||o.agency)}" rows="3" style="width:100%">${esc(c.notes)}</textarea>`}
+function hero(o,back){const c=co(o);return `<div class="hero" style="--brand:${c.color}"><div class="row">${back}${mono(o,52)}<div class="grow"><h1>${esc(name(o))}</h1><div>${esc(o.role.title)}${o.role.level?' · '+esc(o.role.level):''}${o.role.remote?' · '+esc(o.role.remote):''}${o.role.comp?' · '+esc(o.role.comp):''}</div></div>${stageSel(o)}<button data-act="handmerge" data-id="${o.id}">Merge with…</button></div>${stepper(o)}</div>`}
+
+/* ---------- Variant D: board + agenda rail, full-page dossier ---------- */
+function VD(){let h=header(`<button class="${S.review.length?'hot':''}" data-act="drawer">Review list <b>${S.review.length}</b></button>`);
+ if(ui.open&&opp(ui.open)&&!ui.drawer){const o=opp(ui.open);
+  return h+hero(o,'<button data-act="close" aria-label="Back to board">←</button>')+`<div class="doss"><div>
+  <section class="panel pad">${revFor(o.id).map(revInline).join('')}<h2>What's next</h2>${nextPanel(o)}</section>
+  <section class="panel pad"><h2>Interviews</h2>${roundCards(o)}</section>
+  <section class="panel pad"><h2>Prep</h2>${prepBox(o,'research','Research: business, product, tech')}${prepBox(o,'questions','Questions to ask')}${prepBox(o,'notes','Notes')}</section>
+  <section class="panel pad"><h2>Timeline</h2>${timeline(o,false)}</section></div>
+  <div><section class="panel pad"><h2>Company</h2>${companyPanel(o)}</section><section class="panel pad"><h2>Role</h2>${fieldList(o,'lock')}</section></div></div>`}
+ const it=agendaItems();const late=it.filter(x=>x.n&&overdue(x.n)),soon=it.filter(x=>!(x.n&&overdue(x.n))&&x.kind!=='them'),wait=it.filter(x=>x.kind==='them');
+ const li=x=>`<a data-act="open" data-id="${x.o.id}" class="ag-i ${x.kind}">${mono(x.o,20)}<span class="grow"><b>${esc(name(x.o))}</b> <span class="sm">${esc(x.text)}</span></span><span class="sm mute" style="white-space:nowrap">${x.time||fmtD(x.d)}</span></a>`;
+ h+=`<div class="dshell"><aside class="agenda"><h2>Next up</h2>${late.length?`<h3 class="lateTxt">Overdue · ${late.length}</h3>${late.map(li).join('')}`:''}<h3>Coming up</h3>${soon.map(li).join('')}<h3>Waiting on them</h3>${wait.map(li).join('')}</aside><div>${boardR2()}</div></div>`;
+ if(ui.drawer)h+=reviewDrawer();return h}
+function reviewDrawer(){return `<div class="drawer"><div class="row"><h2 class="grow">Review list</h2><button data-act="drawer">Close</button></div><p class="mute sm">Changes below already took effect. Confirm or undo.</p>${S.review.length?S.review.map(r=>{const [y,n]=btns(r);return `<div class="ri"><div class="sm mute">${esc(name(opp(r.opp)))} · ${esc(opp(r.opp).role.title)}${r.email?' · '+esc(S.emails[r.email].subject):''}</div><div>${revText(r)}</div><div class="row" style="margin-top:6px"><button class="pri" data-act="res" data-r="${r.id}" data-ok="1">${y}</button><button data-act="res" data-r="${r.id}" data-ok="">${n}</button><button class="link sm" data-act="open" data-id="${r.opp}">open</button></div></div>`}).join(''):'<p>All clear.</p>'}</div>`}
+
+/* ---------- Variant E: week strip + board, wide tabbed panel ---------- */
+function VE(){let h=header(`<button class="${S.review.length?'hot':''}" data-act="drawer">Review list <b>${S.review.length}</b></button>`);
+ const days=[...Array(7)].map((_,i)=>{const d=new Date('2026-12-07T12:00');d.setDate(d.getDate()+i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+ const it=agendaItems();const late=it.filter(x=>x.n&&overdue(x.n));
+ const pill=x=>`<a data-act="open" data-id="${x.o.id}" class="wk-i ${x.kind}${x.n&&overdue(x.n)?' late':''}"><b>${esc(name(x.o))}</b><br>${x.kind==='int'?fmtT(x.d).split(', ').pop()+' · ':''}${esc(x.text)}</a>`;
+ h+=`<div class="week"><div class="wk-d latecol"><div class="wk-h">Overdue</div>${late.map(pill).join('')||'<span class="sm mute">none</span>'}</div>${days.map(d=>`<div class="wk-d ${d===TODAY?'today':''}"><div class="wk-h">${dt(d).toLocaleDateString('en-US',{weekday:'short'})} ${+d.slice(8)}${d===TODAY?' · today':''}</div>${it.filter(x=>x.d.slice(0,10)===d&&!(x.n&&overdue(x.n))).map(pill).join('')}</div>`).join('')}</div>`+boardR2();
+ if(ui.drawer)h+=reviewDrawer();
+ else if(ui.open&&opp(ui.open)){const o=opp(ui.open),t=ui.etab||'overview';const tabs=[['overview','Overview'],['prep','Prep'],['company','Company'],['timeline','Timeline']];
+  let body='';const ni=nextInt(o);
+  if(t==='overview')body=`${revFor(o.id).map(revInline).join('')}<div class="two" style="margin-top:8px"><div><h3>What's next</h3>${nextPanel(o)}</div><div><h3>${ni?'Next interview':'Interviews'}</h3>${ni?`<div class="rc scheduled big1"><b>${esc(ni.kind)}</b><div>${fmtT(ni.start)}</div><div class="sm mute">${esc(ni.who.join(', '))}</div>${ni.notes?`<div class="sm">${esc(ni.notes)}</div>`:''}<button class="link sm" data-act="ics">.ics</button></div>`:''}${roundCards(o)}</div></div><h3 style="margin-top:14px">Role</h3>${fieldList(o,'lock')}`;
+  if(t==='prep')body=`${prepBox(o,'research','Research: business, product, tech',5)}${prepBox(o,'questions','Questions to ask',4)}${prepBox(o,'notes','Notes',4)}<h3 style="margin-top:12px">Per-round notes</h3>${roundCards(o)}`;
+  if(t==='company')body=companyPanel(o);
+  if(t==='timeline')body=timeline(o,false);
+  h+=`<div class="drawer wide">${hero(o,'')}<div class="row" style="justify-content:space-between"><div class="tabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-act="etab" data-t="${k}">${l}</button>`).join('')}</div><button data-act="close">Close</button></div><div style="margin-top:12px">${body}</div></div>`}
+ return h}
+
 /* ---------- switcher, render, events ---------- */
-const V={A:['Pipeline board',VA],B:['Spreadsheet + pages',VB],C:['Review-first timeline',VC]};const KEYS=Object.keys(V);
+const V={D:['Round 2: board + agenda, dossier page',VD],E:['Round 2: week strip + board, tabbed panel',VE],A:['Pipeline board',VA],B:['Spreadsheet + pages',VB],C:['Review-first timeline',VC]};const KEYS=Object.keys(V);
 function render(){document.getElementById('app').innerHTML=V[ui.variant][1]();document.getElementById('modal').innerHTML=mergeModal();document.getElementById('swl').textContent=ui.variant+' ('+V[ui.variant][0]+')';const f=document.querySelector('[data-save]');if(f){f.focus();f.select&&f.select()}}
-function go(v){ui.variant=v;ui.open=null;ui.drawer=false;ui.editing=null;ui.view='review';try{const u=new URL(location.href);u.searchParams.set('variant',v);u.hash=v.toLowerCase();history.replaceState(null,'',u)}catch(e){location.hash=v.toLowerCase()}render()}
+function go(v){ui.variant=v;ui.open=null;ui.etab='overview';ui.drawer=false;ui.editing=null;ui.view='review';try{const u=new URL(location.href);u.searchParams.set('variant',v);u.hash=v.toLowerCase();history.replaceState(null,'',u)}catch(e){location.hash=v.toLowerCase()}render()}
 const step=d=>go(KEYS[(KEYS.indexOf(ui.variant)+d+KEYS.length)%KEYS.length]);
 document.getElementById('reset').onclick=()=>{S=seed();ui.sel.clear();ui.merge=null;ui.feed=0;go(ui.variant);toast('Sample data reset')};
 document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
@@ -259,7 +369,7 @@ const typing=()=>{const a=document.activeElement;return a&&(a.matches('input,tex
 document.addEventListener('keydown',e=>{if(typing())return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);
  if(ui.variant==='C'&&ui.view==='review'&&S.review.length){const r=S.review[Math.min(ui.feed,S.review.length-1)];if(e.key==='y')resolve(r.id,true);if(e.key==='n')resolve(r.id,false);if(e.key==='j'){ui.feed=(ui.feed+1)%S.review.length;render()}}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,o=t.dataset.id&&opp(t.dataset.id);
- if(a==='open'){ui.open=t.dataset.id;ui.drawer=false;ui.view='opp';ui.into=null}
+ if(a==='open'){ui.open=t.dataset.id;ui.etab='overview';ui.drawer=false;ui.view='opp';ui.into=null}
  else if(a==='close'){ui.open=null}else if(a==='drawer'){ui.drawer=!ui.drawer;ui.open=null}
  else if(a==='edit'){ui.editing={id:t.dataset.id,f:t.dataset.f}}else if(a==='unlock'){unlock(o,t.dataset.f)}
  else if(a==='res'){resolve(t.dataset.r,!!t.dataset.ok);return}else if(a==='tab'){ui.tab=t.dataset.t;ui.open=null}else if(a==='ctab'){ui.ctab=t.dataset.t}
@@ -268,10 +378,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='ics'){toast('Would download an .ics file for this Interview');return}
  else if(a==='handmerge'){ui.into='';if(ui.variant!=='C'){const others=S.opps.filter(x=>x!==o);document.getElementById('modal').innerHTML=`<div class="modal"><div class="panel"><h2>Merge ${esc(name(o))} · ${esc(o.role.title)} with…</h2>${others.map(x=>`<div><button class="link" data-act="pickinto" data-a="${o.id}" data-b="${x.id}">${esc(name(x))} · ${esc(x.role.title)} (${x.stage})</button></div>`).join('')}<div class="row" style="justify-content:flex-end"><button data-act="mcancel">Cancel</button></div></div></div>`;return}}
  else if(a==='pickinto'){openMerge(t.dataset.a,t.dataset.b);return}else if(a==='selmerge'){const [x,y]=[...ui.sel];openMerge(x,y);return}
+ else if(a==='etab'){ui.etab=t.dataset.t}
  else if(a==='mcancel'){ui.merge=null}else if(a==='mgo'){doMerge();return}
  render()});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.stage){setStage(opp(t.dataset.stage),t.value);render()}else if(t.dataset.sel){t.checked?ui.sel.add(t.dataset.sel):ui.sel.delete(t.dataset.sel);if(ui.sel.size>2){ui.sel.delete([...ui.sel][0])}render()}else if(t.dataset.mp){ui.merge.pick[t.dataset.mp]=t.value}});
-document.addEventListener('input',e=>{const t=e.target;if(t.hasAttribute('data-q')){ui.q=t.value;const p=t.selectionStart;render();const n=document.querySelector('[data-q]');n.focus();n.setSelectionRange(p,p)}if(t.hasAttribute('data-into')){ui.into=t.value;render();const n=document.querySelector('[data-into]');n.focus();n.closest('details').open=true;n.setSelectionRange(t.value.length,t.value.length)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.nx){const [oid,nid]=t.dataset.nx.split('|');const n=opp(oid).next.find(x=>x.id===nid);n.done=t.checked;toast(n.done?'Done: '+n.text:'Reopened: '+n.text);render();return}if(t.dataset.stage){setStage(opp(t.dataset.stage),t.value);render()}else if(t.dataset.sel){t.checked?ui.sel.add(t.dataset.sel):ui.sel.delete(t.dataset.sel);if(ui.sel.size>2){ui.sel.delete([...ui.sel][0])}render()}else if(t.dataset.mp){ui.merge.pick[t.dataset.mp]=t.value}});
+document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.addnext)return;e.preventDefault();const o=opp(f.dataset.addnext),v=f.t.value.trim();if(!v)return;o.next.push({id:o.id+'n'+Date.now(),text:v,due:f.d.value||TODAY,who:'you',done:false,src:'Added by you'});toast('Follow-up added');render()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.prep){const [oid,k]=t.dataset.prep.split('|');opp(oid).prep[k]=t.value;return}if(t.dataset.cnote!==undefined){(S.companies[t.dataset.cnote]||{}).notes=t.value;return}if(t.hasAttribute('data-q')){ui.q=t.value;const p=t.selectionStart;render();const n=document.querySelector('[data-q]');n.focus();n.setSelectionRange(p,p)}if(t.hasAttribute('data-into')){ui.into=t.value;render();const n=document.querySelector('[data-into]');n.focus();n.closest('details').open=true;n.setSelectionRange(t.value.length,t.value.length)}});
 function save(t){if(!ui.editing)return;const [id,f]=t.dataset.save.split('|');const o=opp(id),old=f==='note'?o.note:o.role[f];ui.editing=null;if(t.value!==old)editField(o,f,t.value);render()}
 document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.save){if(e.key==='Enter'&&t.tagName==='INPUT'){e.preventDefault();save(t)}if(e.key==='Escape'){ui.editing=null;render()}}},true);
 document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.save)setTimeout(()=>{if(document.contains(t))save(t)},0)});
@@ -284,8 +396,8 @@ document.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const c=
  if(col){if(col.dataset.col==='closed'){document.getElementById('modal').innerHTML=`<div class="modal"><div class="panel"><h2>Close ${esc(name(o))}</h2><div class="row">${['Rejected','Withdrawn','Ghosted'].map(s=>`<button data-act="closeas" data-id="${o.id}" data-s="${s}">${s}</button>`).join('')}<button data-act="mcancel">Cancel</button></div></div></div>`;return}setStage(o,col.dataset.col)}render()});
 document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act="closeas"]');if(t){setStage(opp(t.dataset.id),t.dataset.s);render()}});
-const start=(new URLSearchParams(location.search).get('variant')||location.hash.slice(1)||'A').toUpperCase();
-go(V[start]?start:'A');
+const start=(new URLSearchParams(location.search).get('variant')||location.hash.slice(1)||'D').toUpperCase();
+go(V[start]?start:'D');
 }
 </script>
 </body>
