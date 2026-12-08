@@ -79,6 +79,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000005) do
     t.index ["message_id"], name: "index_emails_on_message_id", unique: true
   end
 
+  create_table "extractions", force: :cascade do |t|
+    t.integer "email_id", null: false
+    t.string "kind", null: false
+    t.integer "opportunity_id"
+    t.json "candidate_ids", default: [], null: false
+    t.string "candidate_source"
+    t.string "provider", null: false
+    t.string "model", null: false
+    t.integer "prompt_version", null: false
+    t.integer "preparer_version"
+    t.text "input", null: false
+    t.text "raw_answer"
+    t.json "answer"
+    t.text "error"
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_id", "kind", "model", "prompt_version"], name: "idx_on_email_id_kind_model_prompt_version_8b74e3b26b"
+    t.index ["email_id"], name: "index_extractions_on_email_id"
+    t.index ["opportunity_id"], name: "index_extractions_on_opportunity_id"
+  end
+
   create_table "inboxes", force: :cascade do |t|
     t.string "provider", null: false
     t.string "address", null: false
@@ -204,6 +228,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000005) do
 
   add_foreign_key "contact_addresses", "contacts"
   add_foreign_key "emails", "inboxes"
+  add_foreign_key "extractions", "emails"
+  add_foreign_key "extractions", "opportunities"
   add_foreign_key "interview_contacts", "contacts"
   add_foreign_key "interview_contacts", "interviews"
   add_foreign_key "interviews", "opportunities"

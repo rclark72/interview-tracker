@@ -68,3 +68,8 @@ group :development do
 end
 
 gem "icalendar", "~> 2.14"
+
+# One client for every LLM provider, with structured output (release one spec, section 8)
+gem "ruby_llm", "~> 2.2"
+# Checks every LLM answer against the extraction contract's JSON Schema
+gem "json_schemer", "~> 2.5"
