@@ -72,7 +72,7 @@ class Flag < ApplicationRecord
       raise CannotUndo, "#{record.display_name} has moved on to #{record.stage.humanize} since"
     end
 
-    record.change_stage_by_hand!(before_value || Stage::OPEN.first)
+    StageChanges.by_hand!(record, before_value || Stage::OPEN.first)
   end
 
   def undo_field!

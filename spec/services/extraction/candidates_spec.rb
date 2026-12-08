@@ -63,7 +63,7 @@ RSpec.describe Extraction::Candidates do
   context "when nothing in the thread is linked" do
     it "shortlists the open Opportunities of the sender's Company" do
       open_one = Opportunity.start!(stage: :screening, company: acme)
-      ghosted = Opportunity.start!(stage: :applied, company: acme).tap { _1.ghost! }
+      ghosted = Opportunity.start!(stage: :applied, company: acme).tap { StageChanges.ghost!(_1, at: Time.current) }
       Opportunity.start!(stage: :rejected, company: acme)
       Opportunity.start!(company: company("Initech", "initech.example"))
 

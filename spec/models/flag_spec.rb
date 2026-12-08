@@ -28,7 +28,7 @@ RSpec.describe Flag do
   describe "#undo!" do
     it "moves a flagged Stage back by hand" do
       opportunity = Opportunity.start!(stage: "interviewing")
-      opportunity.move_by_email!("offer", email:)
+      StageChanges.read_from_email(opportunity, "offer", email:)
       subject = flag(opportunity, change_kind: :stage, field_name: "stage", before_value: "interviewing",
                                   after_value: "offer", reason: :offer_or_final_stage)
 
@@ -41,7 +41,7 @@ RSpec.describe Flag do
 
     it "undoes a move to Ghosted with a hand Stage change" do
       opportunity = Opportunity.start!(stage: "screening")
-      opportunity.ghost!
+      StageChanges.ghost!(opportunity, at: Time.current)
       subject = flag(opportunity, change_kind: :stage, field_name: "stage", before_value: "screening",
                                   after_value: "ghosted")
 
@@ -63,10 +63,10 @@ RSpec.describe Flag do
 
     it "refuses when the Stage has moved on since" do
       opportunity = Opportunity.start!(stage: "interviewing")
-      opportunity.move_by_email!("offer", email:)
+      StageChanges.read_from_email(opportunity, "offer", email:)
       subject = flag(opportunity, change_kind: :stage, field_name: "stage", before_value: "interviewing",
                                   after_value: "offer")
-      opportunity.change_stage_by_hand!("rejected")
+      StageChanges.by_hand!(opportunity, "rejected")
 
       expect { subject.undo! }.to raise_error(Flag::CannotUndo, /moved on to Rejected/)
       expect(subject.reload).to be_open

@@ -79,7 +79,7 @@ RSpec.describe FollowUp do
     it "closes every open Follow-up as Not needed, linked to the Email that moved it" do
       rejection = Email.create!(email_attributes(sent_at: Time.utc(2026, 12, 5)))
 
-      opportunity.move_by_email!(:rejected, email: rejection)
+      StageChanges.read_from_email(opportunity, :rejected, email: rejection)
 
       expect(own.reload).to have_attributes(state: "not_needed", closed_reason: "final_stage", closed_by_email: rejection,
                                             closed_at: rejection.sent_at)
@@ -87,13 +87,13 @@ RSpec.describe FollowUp do
     end
 
     it "closes them when the owner withdraws by hand too" do
-      opportunity.change_stage_by_hand!(:withdrawn)
+      StageChanges.by_hand!(opportunity, :withdrawn)
 
       expect(own.reload).to have_attributes(state: "not_needed", closed_reason: "final_stage", closed_by_email: nil)
     end
 
     it "leaves them open on a move to another open Stage" do
-      opportunity.change_stage_by_hand!(:screening)
+      StageChanges.by_hand!(opportunity, :screening)
 
       expect(own.reload).to be_open
     end

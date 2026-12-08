@@ -30,6 +30,12 @@ class FollowUp < ApplicationRecord
   validates :interview, presence: true, if: :from_interview?, on: :create
 
   scope :closed, -> { where.not(state: :open) }
+  # The owner's asks: a reply or a Deadline the other side is waiting on. Open ones pause the
+  # Quiet period.
+  scope :asks, -> { where(kind: %i[reply_owed deadline]) }
+  # Closed because something happened: mail, an Interview, a Stage, or the owner. The backfill
+  # rule closing an ask that was already old says nothing happened, so it doesn't count.
+  scope :closed_by_events, -> { closed.where.not(closed_reason: "stale_backfill") }
 
   # An Own Follow-up the owner adds. Call on an Opportunity's follow_ups.
   def self.add_by_hand!(what:, due_on:)

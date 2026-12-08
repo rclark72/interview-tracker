@@ -385,7 +385,7 @@ RSpec.describe FollowUpSweep do
   it "makes no Prep or Thank-you on an Opportunity at a final Stage" do
     interview(starts_at: now + 1.day)
     interview(starts_at: now - 1.hour)
-    opportunity.change_stage_by_hand!(:rejected)
+    StageChanges.by_hand!(opportunity, :rejected)
 
     sweep
 

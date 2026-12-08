@@ -2,7 +2,7 @@ require "rails_helper"
 
 # When an Opportunity's Quiet period runs out it becomes Ghosted (release one spec, section 11).
 # Each example starts an Opportunity from an incoming Email at `start`, then travels in time.
-RSpec.describe QuietPeriodSweep do
+RSpec.describe StageChanges, ".sweep_quiet_periods!" do
   include ActiveSupport::Testing::TimeHelpers
 
   let(:start) { Time.utc(2026, 9, 1, 12) }
@@ -11,7 +11,7 @@ RSpec.describe QuietPeriodSweep do
   before { spec_inbox.update!(backfilled_at: start - 1.day) }
 
   def sweep(at:)
-    travel_to(at) { described_class.call(now: at) }
+    travel_to(at) { described_class.sweep_quiet_periods!(now: at) }
   end
 
   def incoming(sent_at:, **attributes)
@@ -95,7 +95,7 @@ RSpec.describe QuietPeriodSweep do
 
     it "restarts on a Stage change made by hand" do
       opportunity = started(:applied)
-      travel_to(start + 20.days) { opportunity.change_stage_by_hand!(:screening) }
+      travel_to(start + 20.days) { StageChanges.by_hand!(opportunity, :screening) }
 
       sweep(at: start + 30.days)
       expect(opportunity.reload.stage).to eq("screening")

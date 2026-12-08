@@ -116,7 +116,7 @@ class HandMerge
     end
     kept.save!
     stage = from_other.find { _1.field == "stage" }
-    kept.change_stage_by_hand!(stage.other_value) if stage
+    StageChanges.by_hand!(kept, stage.other_value) if stage
   end
 
   def finish_other

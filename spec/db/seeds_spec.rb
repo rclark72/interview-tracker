@@ -14,7 +14,7 @@ RSpec.describe "db/seeds.rb" do
     expect(Opportunity.where(company: nil)).to exist
     expect(Opportunity.all).to all(satisfy { |opportunity| opportunity.emails.any? })
     expect(StageChange.email.count).to be > StageChange.where.not(cause: :email).count
-    expect(Opportunity.ghosted.sole.stage_before_ghosted).to eq("screening")
+    expect(StageChanges.before_ghosted(Opportunity.ghosted.sole)).to eq("screening")
   end
 
   it "does nothing a second time" do
