@@ -10,8 +10,8 @@ class Interview < ApplicationRecord
   has_many :interview_contacts, dependent: :destroy
   has_many :contacts, through: :interview_contacts
   has_many :flags, as: :record, dependent: :destroy
-  # Its Prep and Thank-you.
-  has_many :follow_ups, dependent: :destroy
+  # Its Prep and Thank-you. They stay, closed, in the Opportunity's timeline if it goes.
+  has_many :follow_ups, dependent: :nullify
 
   enum :kind, KINDS, validate: true
   enum :status, STATUSES, validate: true
@@ -20,6 +20,8 @@ class Interview < ApplicationRecord
   validates :starts_at, presence: true, if: -> { scheduled? || done? }
   validate :time_zone_is_known
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+
+  after_update :close_follow_ups!, if: -> { saved_change_to_status?(to: "cancelled") }
 
   scope :open_status, -> { where(status: %w[proposed scheduled]) }
   scope :upcoming, -> { scheduled.where(starts_at: Time.current..).order(:starts_at) }
@@ -53,6 +55,11 @@ class Interview < ApplicationRecord
   end
 
   private
+
+  # A cancellation closes its open Prep and Thank-you, even ones the owner reopened before it.
+  def close_follow_ups!
+    follow_ups.open.each { _1.close!(:not_needed, reason: :interview_cancelled) }
+  end
 
   def time_zone_is_known
     return if time_zone.blank? || ActiveSupport::TimeZone[time_zone]

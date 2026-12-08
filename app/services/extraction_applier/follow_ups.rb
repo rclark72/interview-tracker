@@ -15,7 +15,7 @@ class ExtractionApplier
       @email = email
     end
 
-    def apply!(asks, completed)
+    def apply!(asks:, completed:)
       FollowUps.complete_deadlines!(@opportunity, completed, email: @email)
       return if @opportunity.final?
 
@@ -32,7 +32,7 @@ class ExtractionApplier
     # Closes the Opportunity's open Deadlines that an answer's completed_follow_ups name.
     def self.complete_deadlines!(opportunity, completed, email:)
       ids = completed.map { _1["id"] }
-      opportunity.follow_ups.open.deadline.where(id: ids).each do |deadline|
+      opportunity.open_deadlines.where(id: ids).each do |deadline|
         deadline.close!(:done, reason: :deadline_done, email:, at: email.sent_at)
       end
     end
@@ -40,14 +40,13 @@ class ExtractionApplier
     private
 
     def add_reply_owed(what, due_on)
-      thread = Email.where(inbox_id: @email.inbox_id, thread_key: @email.thread_key).select(:id)
-      return if @opportunity.follow_ups.open.reply_owed.exists?(email_id: thread)
+      return if @opportunity.follow_ups.open.reply_owed.exists?(email_id: @email.thread.select(:id))
 
       create!(:reply_owed, what, due_on)
     end
 
     def add_deadline(what, due_on)
-      return if @opportunity.follow_ups.open.deadline.exists?(due_on:)
+      return if @opportunity.open_deadlines.exists?(due_on:)
 
       create!(:deadline, what, due_on)
     end

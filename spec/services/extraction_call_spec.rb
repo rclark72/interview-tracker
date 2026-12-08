@@ -152,11 +152,14 @@ RSpec.describe ExtractionCall do
 
   describe ".sent_mail" do
     let(:opportunity) { Opportunity.start!(stage: :interviewing, company: acme, role_title: "Staff Engineer") }
-    let(:deadlines) { [ Extraction::Prompt::Deadline.new(id: 41, what: "Send the take-home", due_on: Date.new(2026, 12, 10)) ] }
+    let(:deadline) do
+      opportunity.follow_ups.create!(kind: :deadline, what: "Send the take-home", due_on: Date.new(2026, 12, 10), source: :by_hand)
+    end
+    let(:deadlines) { [ deadline ] }
 
     it "tells the LLM it is the owner's own message and gives only that Opportunity's open Deadlines" do
       email = plain_email(direction: :sent, from_address: "owner@home.example", to_addresses: [ "jo@acme.example" ])
-      answer = { "completed_follow_ups" => [ { "id" => "41", "supporting_sentence" => "Attached is my take-home.", "confidence" => "high" } ] }
+      answer = { "completed_follow_ups" => [ { "id" => deadline.id.to_s, "supporting_sentence" => "Attached is my take-home.", "confidence" => "high" } ] }
       stub_anthropic(anthropic_body(answer))
 
       extraction = described_class.sent_mail(email, opportunity:, deadlines:)
@@ -164,7 +167,7 @@ RSpec.describe ExtractionCall do
       expect(extraction).to have_attributes(kind: "sent_mail", opportunity:, candidate_ids: [ opportunity.id ],
                                             answer:, error: nil)
       expect(extraction.input).to include("Email the owner sent:", "Opportunity: Acme (Staff Engineer)",
-                                          "- id 41: Send the take-home, due 2026-12-10")
+                                          "- id #{deadline.id}: Send the take-home, due 2026-12-10")
       body = anthropic_request_body
       expect(body.dig("output_config", "format", "schema", "properties").keys).to eq([ "completed_follow_ups" ])
       expect(body.to_json).to include("You read one email the owner sent")

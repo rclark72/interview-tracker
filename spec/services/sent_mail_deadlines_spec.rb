@@ -70,6 +70,23 @@ RSpec.describe SentMailDeadlines do
     end
   end
 
+  describe ".pending?" do
+    it "says whether one message still waits to be checked against one Opportunity" do
+      llm_setting
+      waiting = sent(to: [ "jo@acme.example" ])
+      unrelated = sent(to: [ "friend@gmail.com" ])
+      early = sent(to: [ "jo@acme.example" ], sent_at: asked_at - 1.hour)
+      checked = sent(to: [ "jo@acme.example" ])
+      Extraction.create!(email: checked, opportunity:, kind: :sent_mail, provider: "anthropic", model: "claude-haiku-5-5",
+                         prompt_version: Extraction::Prompt::VERSION, input: "x", answer: { "completed_follow_ups" => [] })
+      other = Opportunity.start!(stage: :interviewing, company: acme)
+
+      expect(described_class.pending?(waiting, opportunity)).to be(true)
+      expect([ unrelated, early, checked ].map { described_class.pending?(_1, opportunity) }).to all(be(false))
+      expect(described_class.pending?(waiting, other)).to be(false)
+    end
+  end
+
   describe ".check" do
     before { llm_setting }
 

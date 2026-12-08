@@ -135,6 +135,11 @@ class Opportunity < ApplicationRecord
     interviews.select { _1.scheduled? && _1.starts_at >= now }.min_by(&:starts_at)
   end
 
+  # Its open Deadline Follow-ups, soonest first.
+  def open_deadlines
+    follow_ups.open.deadline.order(:due_on, :id)
+  end
+
   # Interviews with a time first, in time order, then proposed ones in the order they came.
   def interviews_in_order
     interviews.sort_by { [ _1.starts_at ? 0 : 1, _1.starts_at || _1.created_at, _1.id ] }

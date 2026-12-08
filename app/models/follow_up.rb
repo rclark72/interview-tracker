@@ -25,8 +25,9 @@ class FollowUp < ApplicationRecord
 
   validates :what, presence: true
   validates :closed_reason, inclusion: { in: CLOSED_REASONS }, allow_nil: true
-  validates :email, presence: true, if: :from_email?
-  validates :interview, presence: true, if: :from_interview?
+  # Only when made: a Follow-up outlives the Email or Interview it came from.
+  validates :email, presence: true, if: :from_email?, on: :create
+  validates :interview, presence: true, if: :from_interview?, on: :create
 
   scope :closed, -> { where.not(state: :open) }
 
@@ -36,10 +37,6 @@ class FollowUp < ApplicationRecord
   end
 
   def closed? = !open?
-
-  def closed_automatically?
-    closed? && closed_reason != "by_hand"
-  end
 
   def done! = close!(:done, reason: :by_hand)
 

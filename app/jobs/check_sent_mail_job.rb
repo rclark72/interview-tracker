@@ -4,7 +4,7 @@ class CheckSentMailJob < ApplicationJob
   queue_as :default
 
   def perform(email, opportunity)
-    return unless SentMailDeadlines.pending.include?([ email, opportunity ])
+    return unless SentMailDeadlines.pending?(email, opportunity)
 
     SentMailDeadlines.check(email, opportunity)
   end

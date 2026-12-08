@@ -27,7 +27,6 @@ RSpec.describe FollowUp do
 
       expect(follow_up.reload).to have_attributes(state: "done", closed_reason: "by_hand", closed_by_email: nil)
       expect(follow_up.closed_at).to be_present
-      expect(follow_up).not_to be_closed_automatically
       expect(opportunity.follow_ups.open).to be_empty
     end
 
@@ -55,7 +54,6 @@ RSpec.describe FollowUp do
 
       expect(follow_up.reload).to have_attributes(state: "done", closed_reason: "reply_sent", closed_by_email: reply,
                                                   closed_at: reply.sent_at)
-      expect(follow_up).to be_closed_automatically
     end
 
     it "can be reopened" do
@@ -104,6 +102,30 @@ RSpec.describe FollowUp do
   it "rejects unknown kinds, sources and states" do
     expect(described_class.new(opportunity:, kind: "chore", source: "by_hand", what: "x")).not_to be_valid
     expect(described_class.new(opportunity:, kind: "own", source: "rumour", what: "x")).not_to be_valid
+  end
+
+  describe "when the record it came from goes" do
+    let(:email) { Email.create!(email_attributes(sent_at: Time.utc(2026, 12, 4))) }
+
+    it "stays, closed, when its Email goes, and can still be reopened" do
+      follow_up = opportunity.follow_ups.create!(kind: :reply_owed, what: "Send times", source: :email, email:)
+      follow_up.close!(:done, reason: :reply_sent, email:)
+
+      email.destroy!
+
+      expect(follow_up.reload).to have_attributes(state: "done", email: nil, closed_by_email: nil)
+      expect { follow_up.reopen! }.not_to raise_error
+    end
+
+    it "stays, closed, when its Interview goes" do
+      interview = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: Time.utc(2026, 12, 10))
+      prep = opportunity.follow_ups.create!(kind: :prep, what: "Prepare", source: :interview, interview:)
+      prep.done!
+
+      interview.destroy!
+
+      expect(prep.reload).to have_attributes(state: "done", interview: nil)
+    end
   end
 
   it "goes with its Opportunity" do

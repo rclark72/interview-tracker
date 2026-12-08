@@ -14,7 +14,8 @@ class Email < ApplicationRecord
   has_many :extractions, dependent: :destroy
   has_many :flags, dependent: :destroy
   has_many :suggested_changes, dependent: :destroy
-  has_many :follow_ups, dependent: :destroy
+  # The Follow-ups read from it and closed by it stay in their Opportunity's timeline if it goes.
+  has_many :follow_ups, dependent: :nullify
   has_many :closed_follow_ups, class_name: "FollowUp", foreign_key: :closed_by_email_id, inverse_of: :closed_by_email,
                                dependent: :nullify
 
@@ -45,6 +46,11 @@ class Email < ApplicationRecord
   # A checked Email that relates to no Opportunity.
   def lookalike?
     checked? && relevant == false
+  end
+
+  # Its To and Cc addresses, normalised as ContactAddress keeps them.
+  def recipient_addresses
+    [ *to_addresses, *cc_addresses ].map { ContactAddress.normalize(_1) }
   end
 
   def from_domain

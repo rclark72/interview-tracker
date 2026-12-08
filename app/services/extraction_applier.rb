@@ -95,7 +95,7 @@ class ExtractionApplier
     ROLE_FIELDS.each { |key, field| fill(opportunity, field, entry.dig("role", key)) }
     move_stage(opportunity, entry["stage_change"]) unless @started.include?(opportunity.id)
     apply_people(opportunity, entry, claim_invites:)
-    FollowUps.new(opportunity, email: @email).apply!(entry["follow_ups"], entry["completed_follow_ups"])
+    FollowUps.new(opportunity, email: @email).apply!(asks: entry["follow_ups"], completed: entry["completed_follow_ups"])
     revealed = company_was_blank && opportunity.company_id && !@started.include?(opportunity.id)
     suggest_merges(opportunity, revealed:)
     opportunity

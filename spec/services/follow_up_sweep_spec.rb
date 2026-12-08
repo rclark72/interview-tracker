@@ -86,6 +86,93 @@ RSpec.describe FollowUpSweep do
 
       expect(opportunity.follow_ups.sole).to have_attributes(state: "not_needed", closed_reason: "interview_cancelled")
     end
+
+    it "closes a reopened one when its Interview is cancelled after the reopen" do
+      later = interview(starts_at: now + 3.days)
+      sweep
+      prep = opportunity.follow_ups.prep.sole
+      prep.not_needed!
+      prep.reopen!
+
+      later.update!(status: :cancelled)
+      sweep
+
+      expect(prep.reload).to have_attributes(state: "not_needed", closed_reason: "interview_cancelled")
+    end
+
+    it "leaves a reopened one open when its Interview was already cancelled or had already started" do
+      cancelled = interview(starts_at: now + 3.days)
+      started = interview(starts_at: now + 1.hour)
+      sweep
+      cancelled.update!(status: :cancelled)
+      sweep(at: now + 2.hours)
+      travel 2.hours
+      opportunity.follow_ups.prep.each(&:reopen!)
+
+      sweep(at: now + 3.hours)
+
+      expect(opportunity.follow_ups.prep).to all(be_open)
+      expect(opportunity.follow_ups.prep.map(&:interview)).to contain_exactly(cancelled, started)
+    end
+
+    it "closes a reopened one when its Interview, moved after the reopen, starts" do
+      moved = interview(starts_at: now + 1.hour)
+      sweep
+      sweep(at: now + 2.hours)
+      travel 2.hours
+      prep = opportunity.follow_ups.prep.sole
+      prep.reopen!
+      moved.update!(starts_at: now + 1.day)
+
+      sweep(at: now + 2.days)
+
+      expect(prep.reload).to have_attributes(state: "done", closed_reason: "interview_started", closed_at: moved.starts_at)
+    end
+
+    it "is made afresh when a cancelled Interview is scheduled again" do
+      revived = interview(starts_at: now + 3.days)
+      sweep
+      revived.update!(status: :cancelled)
+      sweep
+
+      revived.update!(status: :scheduled, starts_at: now + 6.days)
+      sweep
+
+      expect(opportunity.follow_ups.prep.open.sole).to have_attributes(interview: revived, due_on: Date.new(2026, 12, 13))
+      expect(opportunity.follow_ups.prep.not_needed.count).to eq(1)
+    end
+
+    it "is made afresh when an Interview that started is moved into the future" do
+      moved = interview(starts_at: now + 1.hour)
+      sweep
+      sweep(at: now + 2.hours)
+      travel 2.hours
+
+      moved.update!(starts_at: now + 3.days)
+      sweep(at: now + 2.hours)
+
+      expect(opportunity.follow_ups.prep.open.sole.due_on).to eq(Date.new(2026, 12, 10))
+      expect(opportunity.follow_ups.prep.done.count).to eq(1)
+    end
+
+    it "is not made again once the owner closed it by hand" do
+      interview(starts_at: now + 3.days)
+      sweep
+      opportunity.follow_ups.prep.sole.not_needed!
+
+      sweep
+
+      expect(opportunity.follow_ups.prep.sole).to be_not_needed
+    end
+
+    it "stays open when its Interview goes back to having no time" do
+      unsettled = interview(starts_at: now + 3.days)
+      sweep
+      unsettled.update!(status: :proposed, starts_at: nil)
+
+      expect { sweep }.not_to raise_error
+      expect(opportunity.follow_ups.prep.sole).to be_open
+    end
   end
 
   describe "Thank-you" do
@@ -280,6 +367,19 @@ RSpec.describe FollowUpSweep do
 
       expect(opportunity.follow_ups).to be_empty
     end
+  end
+
+  it "leaves open Follow-ups whose Email or Interview is gone" do
+    interview(starts_at: now - 3.hours)
+    sweep
+    reply_owed = opportunity.follow_ups.create!(kind: :reply_owed, what: "Send times", due_on: now.to_date - 30,
+                                                source: :email, email: incoming(sent_at: now - 40.days))
+    opportunity.interviews.sole.destroy!
+    reply_owed.email.destroy!
+
+    sweep
+
+    expect(opportunity.follow_ups.reload).to all(be_open)
   end
 
   it "makes no Prep or Thank-you on an Opportunity at a final Stage" do

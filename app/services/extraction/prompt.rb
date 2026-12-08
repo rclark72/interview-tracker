@@ -4,9 +4,6 @@ class Extraction
   module Prompt
     VERSION = 1
 
-    # An open Deadline Follow-up as the LLM sees it.
-    Deadline = Data.define(:id, :what, :due_on)
-
     MAIN_INSTRUCTIONS = <<~TEXT.freeze
       You read one email from the owner's inbox for a personal job-search tracker. Decide whether it
       is about the owner's own job search, and if so, what it says about each job opening
@@ -60,11 +57,11 @@ class Extraction
 
     module_function
 
-    def main_input(email, candidates:, invites:, deadlines:)
+    def main_input(email, candidates:, invites:)
       [
         "Email:\n#{email.prepared_text}",
         invites_section(invites),
-        candidates_section(candidates, deadlines)
+        candidates_section(candidates)
       ].join("\n\n")
     end
 
@@ -93,13 +90,14 @@ class Extraction
       "Calendar invites (read by code):\n#{lines.flatten.join("\n")}"
     end
 
-    def candidates_section(candidates, deadlines)
+    def candidates_section(candidates)
       return "Candidate Opportunities: none, so match.id can only be \"new\"" if candidates.empty?
 
-      "Candidate Opportunities:\n#{candidates.map { |opportunity| candidate_text(opportunity, deadlines.call(opportunity)) }.join("\n\n")}"
+      "Candidate Opportunities:\n#{candidates.map { |opportunity| candidate_text(opportunity) }.join("\n\n")}"
     end
 
-    def candidate_text(opportunity, deadlines)
+    def candidate_text(opportunity)
+      deadlines = opportunity.open_deadlines
       role = {
         "title" => opportunity.role_title, "level" => opportunity.role_level,
         "location" => opportunity.role_location, "remote" => opportunity.role_remote,
