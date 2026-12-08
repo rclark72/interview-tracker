@@ -1,7 +1,9 @@
 <%# The Company profile: what the web says about the Company. Read-only; the owner can look it up again or say it is the wrong company. %>
 <% profile = company.profile %>
 <section class="profile" id="company-profile" aria-label="Company profile">
-  <% if profile.nil? || (profile.looking_up? && !profile.shows_facts?) %>
+  <% if profile.nil? && !Setting.current.llm_key_saved? %>
+    <p class="sm mute">No profile yet. Save an LLM key in Settings to look it up.</p>
+  <% elsif profile.nil? || (profile.looking_up? && !profile.shows_facts?) %>
     <p class="sm mute">Looking up <%= company.name %>. Reload in a minute or so.</p>
   <% elsif !profile.shows_facts? %>
     <p class="sm mute">No profile yet. <%= profile.failure_reason %></p>

@@ -1,31 +1,23 @@
 require "rails_helper"
 
+# The demo itself is DemoLoader's (spec/services/demo_loader_spec.rb); db:seed only calls it.
 RSpec.describe "db/seeds.rb" do
   def seed
     expect { load Rails.root.join("db/seeds.rb") }.to output.to_stdout
   end
 
-  it "gives a believable pipeline: every Stage, upcoming and proposed Interviews, histories from Emails" do
+  it "loads the demo in the time zone of the Settings" do
+    Setting.create!(time_zone: "Pacific Time (US & Canada)")
+    allow(DemoLoader).to receive(:call)
+
     seed
 
-    expect(Opportunity.distinct.pluck(:stage)).to match_array(Stage::ALL)
-    expect(Interview.upcoming.where(starts_at: ..1.week.from_now)).to exist
-    expect(Interview.proposed).to exist
-    expect(Opportunity.where(company: nil)).to exist
-    expect(Opportunity.all).to all(satisfy { |opportunity| opportunity.emails.any? })
-    expect(StageChange.email.count).to be > StageChange.where.not(cause: :email).count
-    expect(StageChanges.before_ghosted(Opportunity.ghosted.sole)).to eq("screening")
+    expect(DemoLoader).to have_received(:call).with(time_zone: "Pacific Time (US & Canada)")
   end
 
   it "does nothing a second time" do
     seed
 
     expect { seed }.not_to change(Opportunity, :count)
-  end
-
-  it "can be destroyed with its history" do
-    seed
-
-    expect { Opportunity.find_each(&:destroy!) }.to change(StageChange, :count).to(0)
   end
 end

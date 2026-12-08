@@ -160,7 +160,7 @@ class ExtractionApplier
   def start(stage_change, company:, agency:)
     stage = stage_change&.fetch("stage") || Stage::OPEN.first
     opportunity = Opportunity.start!(stage:, cause: :email, email: @email, at: @email.sent_at, company:, agency:)
-    flag_stage(opportunity, stage_change, before: nil, after: stage) if stage_change
+    flag_stage(opportunity.stage_changes.sole, stage_change) if stage_change
     opportunity
   end
 
@@ -213,17 +213,14 @@ class ExtractionApplier
     stage_change.merge("stage" => "screening")
   end
 
-  # StageChanges decides what the Email's Stage does; a move it makes may be Flagged.
+  # StageChanges decides what the Email's Stage does, and which moves it makes are Flagged.
   def move_stage(opportunity, stage_change)
-    before = opportunity.stage
     read = StageChanges.read_from_email(opportunity, stage_change&.fetch("stage"), email: @email)
-    flag_stage(opportunity, stage_change, before:, after: read.change.to_stage) if read.moved?
+    flag_stage(read.change, stage_change) if read.moved?
   end
 
-  def flag_stage(opportunity, stage_change, before:, after:)
-    attributes = { change: :stage, field: "stage", before:, after: }
-    flag(opportunity, :offer_or_final_stage, **attributes) if Flag::FLAGGED_STAGES.include?(after)
-    flag(opportunity, :low_confidence, **attributes) if stage_change["confidence"] == "low"
+  def flag_stage(change, stage_change)
+    StageChanges.flag_read!(change, low_confidence: stage_change["confidence"] == "low")
   end
 
   def flag(record, reason, change:, field: nil, before: nil, after: nil)

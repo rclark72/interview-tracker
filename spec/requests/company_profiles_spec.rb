@@ -6,7 +6,7 @@ RSpec.describe "The Company profile", type: :request do
   let(:company) { Company.create!(name: "Northwind") }
   let(:opportunity) { Opportunity.start!(stage: "applied", company:) }
 
-  before { company.profile.update!(status: :found, summary: "A namesake", website: "https://northwind.io") }
+  before { company.create_profile!(status: :found, summary: "A namesake", website: "https://northwind.io") }
 
   it "is looked up again on request" do
     clear_enqueued_jobs
@@ -60,5 +60,17 @@ RSpec.describe "The Company profile", type: :request do
     patch settings_brandfetch_path, params: { setting: { brandfetch_client_id: " id-123 " } }
 
     expect(Setting.current.brandfetch_client_id).to eq("id-123")
+  end
+end
+
+RSpec.describe "A Company made before an LLM key is saved", type: :request do
+  it "shows no profile yet and offers to look it up, rather than saying it is being looked up" do
+    opportunity = Opportunity.start!(stage: "applied", company: Company.create!(name: "Northwind"))
+
+    get opportunity_path(opportunity)
+
+    expect(response.body).to include("No profile yet. Save an LLM key in Settings to look it up.")
+    expect(response.body).not_to include("Looking up Northwind")
+    expect(response.body).to include("Look up again")
   end
 end

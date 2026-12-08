@@ -342,7 +342,7 @@ RSpec.describe "Opportunity page", type: :system do
     Setting.current.update!(brandfetch_client_id: "spec-client")
     northwind.add_domain("northwind.com")
     northwind.save!
-    northwind.profile.update!(status: :found, looked_up_by: :domain, looked_up_at: Time.current,
+    northwind.create_profile!(status: :found, looked_up_by: :domain, looked_up_at: Time.current,
                               summary: "Freight software for regional carriers.", headcount: "201-500",
                               total_funding: "$120M", last_round: "Series C, $60M", last_round_on: "March 2026",
                               website: "https://www.northwind.com", brand_colour: "#c2185b",
@@ -363,7 +363,7 @@ RSpec.describe "Opportunity page", type: :system do
   end
 
   it "says why a Company has no profile and offers to look it up again" do
-    northwind.profile.update!(status: :failed, failure_reason: "No LLM key is saved yet.")
+    northwind.create_profile!(status: :failed, failure_reason: "No LLM key is saved yet.")
 
     visit opportunity_path(opportunity)
 

@@ -6,8 +6,9 @@ class Company < ApplicationRecord
   has_many :flags, as: :record, dependent: :destroy
   has_one :profile, class_name: "CompanyProfile", dependent: :destroy
 
-  # A new Company gets its Company profile looked up once it is saved.
-  after_create_commit :look_up_profile_later
+  # A new Company gets its Company profile looked up once it is saved, if an LLM key is: lookups
+  # run only once one is (onboarding spec, section 8), which keeps the Demo's Companies local.
+  after_create_commit :look_up_profile_later, if: -> { Setting.current.llm_key_saved? }
 
   validates :name, presence: true
 
