@@ -4,7 +4,7 @@
 if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2")
   abort <<~TEXT
     This tool needs Ruby 3.2 or newer; this is Ruby #{RUBY_VERSION} (#{RbConfig.ruby}).
-    With asdf: asdf plugin add ruby; asdf install ruby 3.3.6   (the repo's .tool-versions pins 3.3.6)
+    With asdf: asdf plugin add ruby; asdf install ruby 3.3.14   (the repo's .tool-versions pins 3.3.6)
   TEXT
 end
 
