@@ -1,7 +1,6 @@
 module Replay
-  # The runs saved in the samples folder, under replay-runs/: one JSON file per run with the model,
-  # prompt version, every raw answer, tokens and time, and its Markdown report beside it. Saved
-  # answers are reused by later runs (see Answers).
+  # The runs saved in the samples folder, under replay-runs/: one JSON file per run (RunRecord)
+  # with its Markdown report beside it. Saved answers are reused by later runs (see Answers).
   class Runs
     FOLDER = "replay-runs".freeze
 
@@ -11,21 +10,20 @@ module Replay
 
     # Oldest first.
     def all
-      @all ||= Dir[File.join(@dir, "*.json")].filter_map { read(_1) }.sort_by { [ _1["started_at"].to_s, _1["id"].to_s ] }
+      @all ||= Dir[File.join(@dir, "*.json")].filter_map { read(_1) }.sort_by { [ _1.started_at.to_s, _1.id.to_s ] }
     end
 
     def latest = all.last
 
+    # By id, or else the latest run whose id starts with name.
     def find(name)
-      all.find { _1["id"] == name } || all.reverse.find { _1["id"].start_with?(name) } ||
+      all.find { _1.id == name } || all.reverse.find { _1.id.start_with?(name) } ||
         raise(Error, "No saved run named #{name} in #{@dir}.")
     end
 
-    # Every answer a saved run got from the LLM, by what it answered (Answers.key).
+    # Every answer a saved run got from the LLM, by what it answered.
     def answers
-      all.flat_map { _1["emails"].to_a }.filter_map { _1["answer"] }
-         .select { _1["raw_answer"] && _1["prepared_text_sha256"] }
-         .index_by { Answers.key(_1["model"], _1["prompt_version"], _1["prepared_text_sha256"]) }
+      all.flat_map(&:answers).select(&:reusable?).index_by(&:key)
     end
 
     # A run id: when it started and with which model, unique in the folder.
@@ -39,16 +37,15 @@ module Replay
 
     def save(run, report)
       FileUtils.mkdir_p(@dir)
-      File.write(File.join(@dir, "#{run[:id]}.json"), JSON.pretty_generate(run))
-      File.write(File.join(@dir, "#{run[:id]}.md"), report)
+      File.write(File.join(@dir, "#{run.id}.json"), JSON.pretty_generate(run.as_json))
+      File.write(File.join(@dir, "#{run.id}.md"), report)
       @all = nil
-      File.join(@dir, "#{run[:id]}.md")
     end
 
     private
 
     def read(path)
-      JSON.parse(File.read(path))
+      RunRecord.from_json(JSON.parse(File.read(path)))
     rescue JSON::ParserError
       nil
     end

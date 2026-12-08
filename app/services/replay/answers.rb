@@ -1,14 +1,25 @@
 module Replay
-  # Stands in for the LlmClient during a replay. An answer saved by an earlier run is reused when
-  # the model, prompt version and prepared text are unchanged, so re-scoring after a scoring or
-  # applying change costs nothing; otherwise, or when fresh, the LLM is called. Only answers that
-  # came back are saved for reuse: a failed call is tried again next run.
+  # Makes the main extraction call for each Email of a replay. An answer saved by an earlier run is
+  # given again when the model, prompt version and prepared text are unchanged (AnswerKey), so
+  # re-scoring after a scoring or applying change costs nothing; otherwise, or when fresh, the LLM
+  # is called.
   class Answers
-    def self.key(model, prompt_version, prepared_text_sha256) = [ model, prompt_version.to_i, prepared_text_sha256 ].join("/")
+    # A saved answer, given as if the LLM had just said it.
+    Recorded = Data.define(:provider, :model, :saved) do
+      def call(**) = saved.to_llm_answer(provider)
+    end
 
-    def self.digest(prepared_text) = Digest::SHA256.hexdigest(prepared_text.to_s)
+    # The LLM itself. With no key saved a call fails, and is counted, rather than stopping the run.
+    Live = Data.define(:llm) do
+      def provider = llm.provider
+      def model = llm.model
 
-    attr_reader :reused
+      def call(**)
+        llm.call(**)
+      rescue LlmClient::NotSetUp => error
+        raise LlmClient::Failed.new("#{error.message}, and there is no saved answer to reuse", duration_ms: 0)
+      end
+    end
 
     def initialize(llm, saved:, fresh: false)
       @llm = llm
@@ -18,36 +29,12 @@ module Replay
     def provider = @llm.provider
     def model = @llm.model
 
-    # Says which Email the next call is about. Its prepared text is part of what an answer answers.
-    def for(email)
-      @digest = self.class.digest(email.prepared_text)
-      @reused = false
-      self
-    end
-
-    def digest = @digest
-
-    def call(instructions:, input:, schema:)
-      saved = @saved[self.class.key(model, Extraction::Prompt::VERSION, @digest)]
-      return reuse(saved) if saved
-
-      @llm.call(instructions:, input:, schema:)
-    rescue LlmClient::NotSetUp => error
-      raise LlmClient::Failed.new("#{error.message}, and there is no saved answer to reuse", duration_ms: 0)
-    end
-
-    private
-
-    def reuse(saved)
-      @reused = true
-      parsed = begin
-        JSON.parse(saved["raw_answer"])
-      rescue JSON::ParserError
-        nil
-      end
-      LlmClient::Answer.new(provider:, model:, content: saved["raw_answer"], parsed:,
-                            input_tokens: saved["input_tokens"], output_tokens: saved["output_tokens"],
-                            duration_ms: saved["duration_ms"])
+    # The Email must be prepared already: its prepared text is part of what an answer answers.
+    def call(email)
+      key = AnswerKey.for(model, email.prepared_text)
+      saved = @saved[key]
+      client = saved ? Recorded.new(provider:, model:, saved:) : Live.new(@llm)
+      AnswerRecord.from_extraction(ExtractionCall.main(email, client:), key:, reused: !saved.nil?)
     end
   end
 end

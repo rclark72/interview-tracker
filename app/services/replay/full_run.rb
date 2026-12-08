@@ -9,16 +9,30 @@ module Replay
   # needs open Deadlines, which don't exist until the Follow-ups slice. Incoming ones go through
   # the Prefilter; those it passes are prepared, sent to the LLM and applied.
   class FullRun
-    # What happened to one sample, read straight after it was applied.
-    # answer is what the LLM said, as saved for reuse, or nil when no call was made.
+    # An Opportunity an Email landed on, read straight after the Email was applied.
+    Landing = Data.define(:id, :company, :role, :stage) do
+      def to_s = "##{id} #{[ company || '-', role || '-', stage ].join(', ')}"
+    end
+
+    # What extraction made of one Opportunity, shown for the owner to eyeball, not scored.
+    Shown = Data.define(:id, :name, :agency, :role, :stage, :participants, :interviews, :files) do
+      def title
+        via = " via #{agency}" if agency && agency != name
+        "##{id} #{name}#{via}"
+      end
+    end
+
+    # What happened to one sample, read straight after it was applied. landed holds Landings;
+    # answer is the AnswerRecord of its LLM call, or nil when no call was made.
     Outcome = Data.define(:sample, :sent, :prefilter_rule, :filtered, :relevant, :reason, :error, :cut,
                           :landed, :answer) do
-      def classified? = !sent && (filtered || !relevant.nil?)
-      def relevant? = relevant == true
+      # Incoming mail the owner labelled interview: what classification must catch and extraction is scored on.
       def incoming_interview? = sample.interview? && !sent
+
       # The LLM call failed or its answer was refused, so the Email was not classified.
       def llm_error? = !sent && !filtered && relevant.nil?
       def llm_classified? = !sent && !filtered && !relevant.nil?
+      def relevant? = relevant == true
       def missed? = incoming_interview? && !relevant? && !llm_error?
       def passed_lookalike? = sample.lookalike? && relevant?
 
@@ -26,22 +40,22 @@ module Replay
       def verdict
         return "sent" if sent
         return "filtered (#{prefilter_rule})" if filtered
-        return "error: #{error.lines.first.strip}" if relevant.nil?
+        return "error: #{error.lines.first.strip}" if llm_error?
         return "lookalike" unless relevant
 
-        "relevant: " + landed.map { |o| "##{o[:id]} #{[ o[:company] || '-', o[:role] || '-', o[:stage] ].join(', ')}" }.join("; ")
+        "relevant: #{landed.join('; ')}"
       end
 
-      def reused? = answer&.fetch(:reused) == true
-      def failed? = !answer.nil? && answer[:raw_answer].nil?
+      def reused? = answer&.reused == true
+      def failed? = answer&.failed? == true
       def new_call? = !answer.nil? && !reused? && !failed?
 
-      def to_h = { file: sample.file, label: sample.label, result: verdict, cut:, answer: }
+      def result = RunRecord::Result.new(file: sample.file, label: sample.label, result: verdict, cut:, answer:)
 
       # Why it wasn't counted as interview mail.
       def why
         return "prefilter: #{prefilter_rule}" if filtered
-        return error.to_s if relevant.nil?
+        return error.to_s if llm_error?
 
         reason.to_s
       end
@@ -52,7 +66,7 @@ module Replay
       @samples = samples
       @runs = Runs.new(samples.dir)
       @previous = since ? @runs.find(since) : @runs.latest
-      @llm = Answers.new(llm, saved: @runs.answers, fresh:)
+      @answers = Answers.new(llm, saved: @runs.answers, fresh:)
       @owner_addresses = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
       @out = out
     end
@@ -64,12 +78,11 @@ module Replay
       clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       @files = {}
       outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
-      run = {
-        id: @runs.new_id(started_at, @llm.model), model: @llm.model, provider: @llm.provider,
+      run = RunRecord.new(
+        id: @runs.new_id(started_at, @answers.model), model: @answers.model, provider: @answers.provider,
         prompt_version: Extraction::Prompt::VERSION, preparer_version: EmailPreparer::VERSION,
-        started_at: started_at.iso8601(3), duration_ms: ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - clock) * 1000).round,
-        emails: outcomes.map(&:to_h)
-      }
+        started_at: started_at.iso8601(3), duration_ms: elapsed_ms(clock), emails: outcomes.map(&:result)
+      )
       report = FullReport.new(outcomes, dir: @samples.dir, run:, previous: @previous, opportunities:).to_s
       @runs.save(run, report)
       @out.puts report
@@ -82,41 +95,34 @@ module Replay
       email = store(sample, index)
       return outcome(sample, email, sent: true) if email.sent?
 
-      decision = Prefilter.decide(email, content: content_for(sample))
+      decision = Prefilter.decide(email, content: sample.known_content)
       Prefilter.record(email, decision)
       return outcome(sample, email) if decision.stop?
 
       EmailPreparer.call(email)
-      extraction = ExtractionCall.main(email, client: @llm.for(email))
-      landed = extraction.answered? ? ExtractionApplier.call(extraction) : []
-      outcome(sample, email.reload, extraction:, landed:)
+      answer = @answers.call(email)
+      landed = answer.answered? ? ExtractionApplier.call(email.extractions.sole) : []
+      outcome(sample, email.reload, answer:, landed:)
     end
 
-    def outcome(sample, email, sent: false, extraction: nil, landed: [])
+    def outcome(sample, email, sent: false, answer: nil, landed: [])
       Outcome.new(sample:, sent:, prefilter_rule: email.prefilter_rule, filtered: email.filtered?,
                   relevant: email.checked? ? email.relevant : nil, reason: email.relevance_reason,
-                  error: extraction&.error, cut: email.prepared_text_cut?, landed: landed.map { snapshot(_1) },
-                  answer: extraction && answer(extraction))
+                  error: answer&.error, cut: email.prepared_text_cut?, landed: landed.map { landing(_1) }, answer:)
     end
 
-    def answer(extraction)
-      {
-        model: extraction.model, prompt_version: extraction.prompt_version, prepared_text_sha256: @llm.digest,
-        raw_answer: extraction.raw_answer, input_tokens: extraction.input_tokens, output_tokens: extraction.output_tokens,
-        duration_ms: extraction.duration_ms, reused: @llm.reused, error: extraction.error
-      }
-    end
+    def elapsed_ms(clock) = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - clock) * 1000).round
 
     # What extraction made, for the owner to eyeball: Participants and Interviews have no labels.
     def opportunities
       Opportunity.includes(:company, :agency, :emails, participants: :contact, interviews: :contacts).order(:id).map do |opportunity|
-        {
+        Shown.new(
           id: opportunity.id, name: opportunity.display_name, agency: opportunity.agency&.name,
           role: opportunity.role_title, stage: opportunity.stage,
           participants: opportunity.participants.map { "#{_1.contact.display_name} (#{_1.part})" },
           interviews: opportunity.interviews_in_order.map { interview_text(_1) },
           files: opportunity.emails.sort_by(&:sent_at).map { @files[_1.id] }
-        }
+        )
       end
     end
 
@@ -125,9 +131,9 @@ module Replay
         interview.contacts.map(&:display_name).join(" and ").presence ].compact.join(", ")
     end
 
-    def snapshot(opportunity)
+    def landing(opportunity)
       opportunity.reload
-      { id: opportunity.id, company: opportunity.company_name, role: opportunity.role_title, stage: opportunity.stage }
+      Landing.new(id: opportunity.id, company: opportunity.company_name, role: opportunity.role_title, stage: opportunity.stage)
     end
 
     def store(sample, index)
@@ -162,11 +168,6 @@ module Replay
         unused = @owner_addresses - Inbox.pluck(:address)
         Inbox.create!(provider:, address: unused.first || "owner-#{provider}@replay.invalid")
       end
-    end
-
-    def content_for(sample)
-      Prefilter::KnownContent.new(calendar_invite: Prefilter.calendar_part?(Mail.new(sample.source)),
-                                  text: Prefilter.text_of(sample.source))
     end
   end
 end

@@ -17,6 +17,12 @@ module Replay
       def sent_at = headers.date
       def from_address = ContactAddress.normalize(headers.from[:address])
       def subject = headers.subject
+
+      # What the Prefilter reads from the message beyond the Email's own fields.
+      def known_content
+        Prefilter::KnownContent.new(calendar_invite: Prefilter.calendar_part?(Mail.new(source)),
+                                    text: Prefilter.text_of(source))
+      end
     end
 
     # SAMPLES_DIR, refused when it sits inside a git repository, the sample fetcher's check.

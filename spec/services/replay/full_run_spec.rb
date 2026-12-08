@@ -168,6 +168,7 @@ RSpec.describe Replay::FullRun do
     shown = report[/## Opportunities, not scored.*?\n## /m]
     expect(shown).to include("#1 Startup", "Engineer", "screening", "Jo Recruiter (recruiter)",
                              "technical, proposed, Sam CTO", "gmail/g-1.eml, gmail/g-2.eml, gmail/g-3.eml")
+    expect(shown).to include("Follow-ups are not shown yet")
   end
 
   it "shows unlabelled samples without counting them, and marks Emails cut to length" do
@@ -216,6 +217,7 @@ RSpec.describe Replay::FullRun do
       _, report = run(llm)
 
       expect(llm.calls).to be_empty
+      expect(report).to include("Reused answers name Opportunities by the ids of the run that saved them")
       expect(report).to include("LLM calls: 0 new, 4 reused, 0 failed", "Interview Emails: 3 caught, 0 missed")
       expect(row(report, "gmail/g-2.eml")).to include("relevant: #1 Startup, Engineer, screening")
       expect(saved_runs.last["emails"].find { _1["file"] == "gmail/g-1.eml" }["answer"]).to include("reused" => true, "input_tokens" => 1_000)

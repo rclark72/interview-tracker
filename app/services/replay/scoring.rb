@@ -1,13 +1,22 @@
 module Replay
-  # Scores what extraction made against the owner's labels (spec section 13). After each interview
-  # Email, the Opportunity it landed on is checked against the labelled company (case, punctuation
-  # and "Inc"/"Ltd" ignored), Role (a close title match, as RoleTitle judges for Merge suggestions)
-  # and Stage (exact). An Email that landed on nothing is wrong on every labelled field. Every
-  # incoming interview Email of a labelled thread must land on the same Opportunity; the owner's
-  # own messages get no extraction call, so they are left out.
+  # Scores what extraction made against the owner's labels (spec section 13). After each incoming
+  # interview Email, the Opportunity it landed on is checked against the labelled company (case,
+  # punctuation and "Inc"/"Ltd" ignored), Role (a close title match, as RoleTitle judges for Merge
+  # suggestions) and Stage (exact). An Email that landed on nothing is wrong on every labelled field.
+  #
+  # Every message of a labelled thread that the LLM classified must land on the same Opportunity.
+  # The owner's own messages get no extraction call and the Prefilter's stops get none either, so
+  # they are left out; so are threads with no interview Email, which have no Opportunity to land on.
   module Scoring
-    FIELDS = %w[company role stage].freeze
     COMPANY_SUFFIXES = %w[inc ltd].freeze
+
+    # Whether a labelled field matches what extraction made, by field.
+    SAME = {
+      "company" => ->(expected, got) { Scoring.company_words(expected) == Scoring.company_words(got) },
+      "role" => ->(expected, got) { RoleTitle.similar?(expected, got) },
+      "stage" => ->(expected, got) { expected == got }
+    }.freeze
+    FIELDS = SAME.keys.freeze
 
     Check = Data.define(:outcome, :field, :expected, :got, :right) do
       def got_text = got || (outcome.landed.empty? ? "no Opportunity" : "blank")
@@ -21,15 +30,15 @@ module Replay
 
     def checks(outcome)
       sample = outcome.sample
-      return [] unless sample.interview? && !outcome.sent
+      return [] unless outcome.incoming_interview?
 
       landed = pick(outcome.landed, sample.company)
       FIELDS.filter_map do |field|
         expected = sample.public_send(field)
         next unless expected
 
-        got = landed&.fetch(field.to_sym)
-        Check.new(outcome:, field:, expected:, got:, right: !landed.nil? && same?(field, expected, got))
+        got = landed&.public_send(field)
+        Check.new(outcome:, field:, expected:, got:, right: !landed.nil? && SAME.fetch(field).call(expected, got))
       end
     end
 
@@ -37,20 +46,14 @@ module Replay
       outcomes.select { _1.llm_classified? && _1.sample.labelled_thread }
               .group_by { _1.sample.labelled_thread }
               .select { |_, members| members.any? { _1.sample.interview? } }
-              .map { |name, members| LabelledThread.new(name:, landings: members.map { [ _1, pick(_1.landed, _1.sample.company)&.fetch(:id) ] }) }
+              .map do |name, members|
+                LabelledThread.new(name:, landings: members.map { [ _1, pick(_1.landed, _1.sample.company)&.id ] })
+              end
     end
 
     # An Email can land on several Opportunities; the one the labels describe is scored.
     def pick(landed, company)
-      landed.find { company && same?("company", company, _1[:company]) } || landed.first
-    end
-
-    def same?(field, expected, got)
-      case field
-      when "company" then company_words(expected) == company_words(got)
-      when "role" then RoleTitle.similar?(expected, got)
-      else expected == got
-      end
+      landed.find { company && SAME["company"].call(company, _1.company) } || landed.first
     end
 
     def company_words(name)

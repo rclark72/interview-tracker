@@ -1,7 +1,15 @@
 module Replay
-  # The Markdown report of a full replay: classification misses (missed interview mail first, then
-  # passed Lookalikes), then every sample with its result.
+  # The Markdown report of a full replay: changes since an earlier run, the counts, classification
+  # misses (missed interview mail first, then passed Lookalikes, then LLM errors), extraction
+  # misses, the Opportunities made, and every sample with its result.
   class FullReport
+    include Markdown
+
+    FOLLOW_UPS_NOT_SHOWN = "Follow-ups are not shown yet: they need Deadlines, which come with the Follow-ups slice.".freeze
+    REUSED_IDS = "- Reused answers name Opportunities by the ids of the run that saved them. If earlier Emails " \
+                 "now make different Opportunities, a reused answer can match the wrong one; --fresh calls again.".freeze
+
+    # run: this run's RunRecord; previous: the RunRecord to compare with, or nil.
     def initialize(outcomes, dir:, run:, previous:, opportunities:)
       @outcomes = outcomes
       @previous = previous
@@ -12,30 +20,28 @@ module Replay
 
     def to_s
       [ heading, changes, summary,
-        section("Missed interview Emails", @outcomes.select(&:missed?)),
-        section("Passed Lookalikes", @outcomes.select(&:passed_lookalike?)),
-        section("LLM errors", @outcomes.select(&:llm_error?)),
+        outcome_section("Missed interview Emails", @outcomes.select(&:missed?)),
+        outcome_section("Passed Lookalikes", @outcomes.select(&:passed_lookalike?)),
+        outcome_section("LLM errors", @outcomes.select(&:llm_error?)),
         extraction_misses, threads_split, opportunities, every_email ].join("\n\n") + "\n"
     end
 
     private
 
     def heading
-      "# Replay with #{@run[:model]}, prompt version #{@run[:prompt_version]}\n\n" \
-        "Run #{@run[:id]}: #{@outcomes.size} samples from #{@dir}, in date order."
+      "# Replay with #{@run.model}, prompt version #{@run.prompt_version}\n\n" \
+        "Run #{@run.id}: #{@outcomes.size} samples from #{@dir}, in date order."
     end
 
     # Emails whose result differs from the earlier run's, or that only one of the two has.
     def changes
-      return "## Changes since the last run\n\nNo earlier run to compare with." unless @previous
+      return section("Changes since the last run", "No earlier run to compare with.") unless @previous
 
-      before = @previous["emails"].to_h { [ _1["file"], _1["result"] ] }
+      before = @previous.emails.to_h { [ _1.file, _1.result ] }
       after = @outcomes.to_h { [ _1.sample.file, _1.verdict ] }
       changed = (after.keys | before.keys).reject { before[_1] == after[_1] }.sort
-      title = "## Changes since run #{@previous['id']}"
-      return "#{title}\n\nNone." if changed.empty?
-
-      "#{title}\n\n" + table(%w[File Before Now], changed.map { [ _1, before[_1] || "not in that run", after[_1] || "not in this run" ] })
+      rows = changed.map { [ _1, before[_1] || "not in that run", after[_1] || "not in this run" ] }
+      section("Changes since run #{@previous.id}", table(%w[File Before Now], rows))
     end
 
     def summary
@@ -43,6 +49,7 @@ module Replay
       lookalike = classified.select { _1.sample.lookalike? }
       [
         "- LLM calls: #{@outcomes.count(&:new_call?)} new, #{@outcomes.count(&:reused?)} reused, #{@outcomes.count(&:failed?)} failed",
+        (REUSED_IDS if @outcomes.any?(&:reused?)),
         tokens_line,
         cost_line,
         "- Interview Emails: #{interview.count(&:relevant?)} caught, #{interview.count(&:missed?)} missed",
@@ -52,26 +59,31 @@ module Replay
         "- Unlabelled, not scored: #{classified.count { !_1.sample.interview? && !_1.sample.lookalike? }}",
         *Scoring::FIELDS.map { |field| score_line(field) },
         "- Threads on one Opportunity: #{threads.count(&:consistent?)} of #{threads.size}"
-      ].join("\n")
+      ].compact.join("\n")
     end
 
-    def answered = @outcomes.map(&:answer).compact.reject { _1[:raw_answer].nil? }
+    # Answers that came back from the LLM, now or in the run that saved them.
+    def answered = @outcomes.filter_map(&:answer).reject(&:failed?)
 
     def tokens_line
-      seconds = answered.sum { _1[:duration_ms].to_i } / 1000.0
-      "- Tokens: #{answered.sum { _1[:input_tokens].to_i }} in, #{answered.sum { _1[:output_tokens].to_i }} out, " \
-        "#{seconds.round(1)} s answering; the run took #{(@run[:duration_ms] / 1000.0).round(1)} s"
+      seconds = answered.sum { _1.duration_ms.to_i } / 1000.0
+      in_tokens = answered.sum { _1.input_tokens.to_i }
+      out_tokens = answered.sum { _1.output_tokens.to_i }
+      "- Tokens: #{in_tokens} in, #{out_tokens} out, #{seconds.round(1)} s answering; " \
+        "the run took #{(@run.duration_ms / 1000.0).round(1)} s"
     end
 
     # What every answer would cost from the model's price, and what this run spent on new calls.
     def cost_line
-      price = Setting::LLM_MODELS.dig(@run[:model], :price)
-      return "- Cost: unknown, #{@run[:model]} is not in the price table" unless price
+      price = Setting::LLM_MODELS.dig(@run.model, :price)
+      return "- Cost: unknown, #{@run.model} is not in the price table" unless price
 
-      cost = ->(answers) { answers.sum { (_1[:input_tokens].to_i * price[:input] + _1[:output_tokens].to_i * price[:output]) / 1_000_000.0 } }
-      "- Cost: $#{format('%.4f', cost.(answered))} for #{answered.size} answers, " \
-        "$#{format('%.4f', cost.(answered.reject { _1[:reused] }))} of it new"
+      total = answered.sum { _1.cost(price) }
+      new_spend = answered.reject(&:reused).sum { _1.cost(price) }
+      "- Cost: $#{dollars(total)} for #{answered.size} answers, $#{dollars(new_spend)} of it new"
     end
+
+    def dollars(amount) = format("%.4f", amount)
 
     def checks = @checks ||= @outcomes.flat_map { Scoring.checks(_1) }
     def threads = @threads ||= Scoring.threads(@outcomes)
@@ -82,56 +94,43 @@ module Replay
     end
 
     def extraction_misses
-      misses = checks.reject(&:right)
-      return "## Extraction misses\n\nNone." if misses.empty?
-
-      "## Extraction misses\n\n" + table(%w[Date File Field Expected Got],
-                                          misses.map { [ date(_1.outcome), _1.outcome.sample.file, _1.field, _1.expected, _1.got_text ] })
+      rows = checks.reject(&:right).map do |check|
+        [ date(check.outcome.sample), check.outcome.sample.file, check.field, check.expected, check.got_text ]
+      end
+      section("Extraction misses", table(%w[Date File Field Expected Got], rows))
     end
 
     def threads_split
-      split = threads.reject(&:consistent?)
-      return "## Threads split\n\nNone." if split.empty?
-
-      "## Threads split\n\n" + table(%w[Thread Landed], split.map do |thread|
-        [ thread.name, thread.landings.map { |outcome, id| "#{outcome.sample.file} #{id ? "##{id}" : 'nowhere'}" }.join(", ") ]
-      end)
+      rows = threads.reject(&:consistent?).map do |thread|
+        landed = thread.landings.map { |outcome, id| "#{outcome.sample.file} #{id ? "##{id}" : 'nowhere'}" }
+        [ thread.name, landed.join(", ") ]
+      end
+      section("Threads split", table(%w[Thread Landed], rows))
     end
 
+    # Classified by the Prefilter or the LLM: not the owner's own, and not lost to an LLM error.
     def classified = @outcomes.reject { _1.sent || _1.llm_error? }
 
-    def section(title, outcomes)
-      return "## #{title}\n\nNone." if outcomes.empty?
-
-      "## #{title}\n\n" + table(%w[Date File Why From Subject],
-                                outcomes.map { [ date(_1), _1.sample.file, _1.why, _1.sample.from_address, _1.sample.subject ] })
+    def outcome_section(title, outcomes)
+      rows = outcomes.map { [ date(_1.sample), _1.sample.file, _1.why, _1.sample.from_address, _1.sample.subject ] }
+      section(title, table(%w[Date File Why From Subject], rows))
     end
 
     def opportunities
-      return "## Opportunities, not scored\n\nNone." if @opportunities.empty?
-
-      "## Opportunities, not scored\n\n" + table(%w[Opportunity Role Stage Participants Interviews Emails], @opportunities.map do |o|
-        [ "##{o[:id]} #{o[:name]}#{" via #{o[:agency]}" if o[:agency] && o[:agency] != o[:name]}", o[:role], o[:stage],
-          o[:participants].join("; "), o[:interviews].join("; "), o[:files].join(", ") ]
-      end)
+      rows = @opportunities.map do |shown|
+        [ shown.title, shown.role, shown.stage, shown.participants.join("; "), shown.interviews.join("; "), shown.files.join(", ") ]
+      end
+      section("Opportunities, not scored", table(%w[Opportunity Role Stage Participants Interviews Emails], rows)) +
+        "\n\n#{FOLLOW_UPS_NOT_SHOWN}"
     end
 
     # Cut marks an Email whose body was cut to length before the LLM saw it.
     def every_email
-      "## Every Email\n\n" + table(%w[Date File Label Result Cut From Subject],
-                                   @outcomes.map { [ date(_1), _1.sample.file, _1.sample.label, _1.verdict, ("cut" if _1.cut), _1.sample.from_address, _1.sample.subject ] })
-    end
-
-    def date(outcome)
-      outcome.sample.sent_at&.strftime("%Y-%m-%d %H:%M") || "no date"
-    end
-
-    def table(header, rows)
-      ([ header, header.map { "---" } ] + rows).map { |cells| "| #{cells.map { cell(_1) }.join(' | ')} |" }.join("\n")
-    end
-
-    def cell(value)
-      value.to_s.gsub("|", "\\|").gsub(/\s+/, " ")
+      rows = @outcomes.map do |outcome|
+        sample = outcome.sample
+        [ date(sample), sample.file, sample.label, outcome.verdict, ("cut" if outcome.cut), sample.from_address, sample.subject ]
+      end
+      section("Every Email", table(%w[Date File Label Result Cut From Subject], rows))
     end
   end
 end
