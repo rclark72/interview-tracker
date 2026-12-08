@@ -9,9 +9,8 @@
   <% if notice || alert %>
     <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
   <% end %>
-  <%# #123 makes Finish later leave first run for the tracker, with the Finish setting up banner.
-      Until then it opens Settings, the one page an empty tracker doesn't send back to the welcome. %>
-  <%= link_to "Finish later", settings_path %>
+  <%# Leaves first run for the tracker, with the Finish setting up banner (section 6). %>
+  <%= button_to "Finish later", later_setup_finish_path, class: "link", form_class: "inline" %>
 </header>
 <main class="setup">
   <ol class="plain setup-list">

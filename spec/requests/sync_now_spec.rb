@@ -19,6 +19,7 @@ RSpec.describe "Sync now", type: :request do
 
   it "points to Settings when no Inbox can be read" do
     Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "old").failing!("Invalid credentials")
+    Setting.current.update!(setup_finished_at: Time.current)
 
     post sync_path
 

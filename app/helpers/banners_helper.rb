@@ -1,6 +1,7 @@
-# The banners at the top of every page: what's left to set up, Inboxes whose login was refused,
-# and the LLM key in use when it is failing. They read only statuses and whether secrets are saved, never the secrets, so they
-# render even when the encryption keys are lost.
+# The banners at the top of every page: what's left to set up, the first Backfill, a missing or
+# failing LLM key, a missing Inbox password, and Inboxes whose login was refused. They read only
+# statuses and whether secrets are saved, never the secrets, so they render even when the
+# encryption keys are lost.
 module BannersHelper
   def failing_inboxes
     Inbox.reported_failing.order(:address)
@@ -13,14 +14,21 @@ module BannersHelper
     setting if setting.llm_key_failing?
   end
 
-  # What still stops the tracker from working, as short phrases. Empty when set up.
-  def setup_gaps
+  # Until setup finishes, unless the Demo is loaded, and not on the welcome and the checklist
+  # (and its Setup:: steps), which are setup itself.
+  def finish_setting_up_banner?
+    Setting.current.setup_unfinished? && %w[welcomes setups setup].exclude?(controller_path.split("/").first)
+  end
+
+  # Once set up with no key for the model in use, Emails wait. A saved key that is failing has its
+  # own banner (setting_with_failing_llm_key).
+  def llm_key_missing?
     setting = Setting.current
-    gaps = []
-    gaps << "add an Inbox app password" unless Inbox.with_password.exists?
-    unless setting.llm_ready?
-      gaps << "add the #{Setting::LLM_PROVIDERS.fetch(setting.llm_provider)} API key for #{Setting::LLM_MODELS.dig(setting.llm_model, :name)}"
-    end
-    gaps
+    setting.setup_finished? && !setting.llm_key_saved?
+  end
+
+  # Once set up with no Inbox password left, as when every Inbox was removed: no mail is read.
+  def inbox_password_missing?
+    Setting.current.setup_finished? && !Inbox.with_password.exists?
   end
 end

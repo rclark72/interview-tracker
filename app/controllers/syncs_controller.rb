@@ -1,8 +1,11 @@
 # "Sync now": queues a poll of every Inbox that can be read. It works in branch worktrees too,
-# where the scheduled poll is off, and writes only to that checkout's database.
+# where the scheduled poll is off, and writes only to that checkout's database. No mail is read
+# until setup finishes (Inbox.to_poll).
 class SyncsController < ApplicationController
   def create
-    if Inbox.pollable.exists?
+    if !Setting.current.setup_finished?
+      redirect_back_or_to root_path, status: :see_other, alert: "No mail is read until you finish setting up."
+    elsif Inbox.to_poll.exists?
       SyncInboxesJob.perform_later
       redirect_back_or_to root_path, status: :see_other, notice: "Sync started. New mail shows up as it's read."
     else

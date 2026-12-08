@@ -1,10 +1,15 @@
 require "rails_helper"
 
-# The first half of the real-setup journey (onboarding spec, section 9), up to Finish: welcome,
-# time zone, the LLM key passes, a Gmail Inbox connects, Company logos skipped. Leaving on the way
-# comes back to the same step. Only the "works" responses: failures are covered by request specs.
+# The real-setup journey (onboarding spec, section 9): welcome, time zone, the LLM key passes, a
+# Gmail Inbox connects, Company logos skipped, Start reading my mail, then the Backfill banner.
+# Leaving on the way comes back to the same step. Only the "works" responses: failures are covered
+# by request specs.
 RSpec.describe "First run", type: :system do
-  before { allow(Imap::Session).to receive(:connect).and_return(FakeImap.new) }
+  include ActiveJob::TestHelper
+
+  let(:imap) { FakeImap.new }
+
+  before { allow(Imap::Session).to receive(:connect).and_return(imap) }
 
   def step(title) = find(".setup-step", text: title, match: :first)
   def open_step = find(".setup-step.setup-now")
@@ -65,5 +70,29 @@ RSpec.describe "First run", type: :system do
 
     expect(open_step).to have_css("h2", text: "Finish")
     expect(page).to have_text("4 of 5 done")
+
+    within(open_step) do
+      expect(page).to have_text("Finishing starts reading the last two months of jordan.lee@gmail.com. " \
+                                "It takes a few minutes, and you can use the tracker while it runs.")
+      expect(page).to have_no_text("Without an LLM key")
+      click_button "Start reading my mail"
+    end
+
+    expect(page).to have_current_path(root_path)
+    expect(page).to have_css(".banner", text: "Reading the last two months of jordan.lee@gmail.com…")
+    expect(page).to have_text("Opportunities appear on the board as they're found.")
+    expect(page).to have_no_text("Finish setting up")
+    expect(SyncInboxesJob).to have_been_enqueued
+
+    # The Backfill reads the mail; the LLM reads what passed the filter after it.
+    imap.deliver("[Gmail]/All Mail", header: mail_header(message_id: "<call@acme>", subject: "Interview next week?"))
+    imap.deliver("[Gmail]/All Mail", header: mail_header(message_id: "<offer@globex>", from: "sam@globex.example",
+                                                         subject: "Your application"))
+    imap.deliver("[Gmail]/All Mail", header: mail_header(message_id: "<sale@shop>", from: "news@shop.example",
+                                                         subject: "Winter sale", list_unsubscribe: "<mailto:u@shop.example>"))
+    perform_enqueued_jobs(only: SyncInboxesJob)
+
+    visit root_path
+    expect(page).to have_css(".banner", text: "Reading the last two months of jordan.lee@gmail.com… 1 of about 3 emails.")
   end
 end

@@ -117,7 +117,20 @@ class Inbox < ApplicationRecord
   # The one the setup checklist's First Inbox step shows.
   def self.last_added = order(:id).last
 
+  # The one setup's Finish starts reading and names. Without one, Finish is blocked.
+  def self.last_connected = connected.order(:id).last
+
+  # The Inboxes a poll reads now, in order: none until setup finishes, as no mail is read before
+  # Start reading my mail (onboarding spec, section 6), then the pollable ones.
+  def self.to_poll = Setting.current.setup_finished? ? pollable.order(:id) : none
+
   def provider_name = PROVIDER_NAMES.fetch(provider)
+
+  # The incoming mail its first Backfill brought in: everything until that Backfill ends, then what
+  # had come by then.
+  def first_backfill_emails
+    first_backfilled_at? ? emails.incoming.where(created_at: ..first_backfilled_at) : emails.incoming
+  end
 
   # A Gmail Inbox at the owner's work or school: its Google admin decides whether app passwords work.
   def google_workspace? = gmail? && !address.to_s.downcase.end_with?("@gmail.com", "@googlemail.com")

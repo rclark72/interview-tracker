@@ -27,9 +27,10 @@ Every checkout reads that file. Back it up: if it is lost, saved passwords and A
 entered again.
 
 `SYNC_SCHEDULE=0` turns the scheduled sync off. It is on by default in the main checkout and off
-by default in branch worktrees. The schedule runs inside Sidekiq: it polls every Inbox at startup
-(the first poll of an Inbox is its 2-month backfill), then every 15 minutes. "Sync now" on Home
-polls at once, wherever the app runs.
+by default in branch worktrees. The schedule runs inside Sidekiq: once setup has finished it polls
+every Inbox at startup (the first poll of an Inbox is its 2-month Backfill), then every 15 minutes.
+No mail is read before Start reading my mail, which starts the first Backfill. "Sync now" on Home
+polls at once, wherever the app runs, and says so if setup hasn't finished.
 
 ## Settings
 
@@ -37,8 +38,12 @@ Open `/settings` to save each Inbox's address and app password, test the connect
 key per LLM provider with the model in use (each key is tested when saved: one tiny call and one web
 search, with the fix named if it fails; Test again retries it), and set each Stage's Quiet period in days (Applied 30,
 Screening 14, Interviewing 14, Offer 10 by default). Pick the time zone every date and time is shown
-in there too (Eastern by default). Saved secrets are never shown again, only replaced. A banner on every page lists what is left to set up, and another names any Inbox whose
-login was refused: it is not read again until a new password is saved or Test connection succeeds.
+in there too (Eastern by default). Saved secrets are never shown again, only replaced. Until setup
+finishes, a banner on every page counts the checklist's steps left and resumes it; no mail is read
+until Start reading my mail. Then a banner shows the first Backfill's progress, another asks for an
+LLM key while none is saved, another says when no Inbox has an app password, and another names any
+Inbox whose login was refused: it is not read again until a new password is saved or Test
+connection succeeds.
 
 Each Company gets a Company profile looked up from the web when it is first seen: what it does,
 size, funding, links and its homepage's brand colour, from the LLM in use with web search (at most

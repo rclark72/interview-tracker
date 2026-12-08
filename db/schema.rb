@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000058) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000070) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -347,6 +347,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000058) do
     t.string "openai_key_can_search"
     t.string "gemini_key_failure"
     t.string "gemini_key_can_search"
+    t.datetime "setup_finish_later_at"
   end
 
   create_table "stage_changes", force: :cascade do |t|

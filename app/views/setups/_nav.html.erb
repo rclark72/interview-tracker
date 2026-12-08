@@ -1,6 +1,7 @@
 <%# Back, Skip for now (LLM key and Company logos only) and Continue at the bottom of the open
     step. Back from the first step returns to the welcome. The time zone's Continue submits its
-    form; the mail step's is Got it. Locals: step. %>
+    form; the mail step's is Got it. Finish has Start reading my mail once an Inbox is connected.
+    Locals: step. %>
 <div class="row setup-nav">
   <% if (previous = previous_setup_step(step)) %>
     <%= button_to "Back", setup_path, method: :patch, params: { step: previous }, form_class: "inline" %>
@@ -17,5 +18,7 @@
     <% else %>
       <%= button_to step == "mail" ? "Got it" : "Continue", continue_setup_step_path(step), class: "pri", form_class: "inline" %>
     <% end %>
+  <% elsif step == "finish" && Inbox.connected.exists? %>
+    <%= button_to "Start reading my mail", setup_finish_path, class: "pri", form_class: "inline" %>
   <% end %>
 </div>

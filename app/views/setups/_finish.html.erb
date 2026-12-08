@@ -1,2 +1,18 @@
-<%# Finish: no summary of its own, since the checklist above shows each step. Start reading my
-    mail and the blocked state without a connected Inbox come with #123. Locals: setting. %>
+<%# Finish: no summary of its own, since the checklist above shows each step (onboarding spec,
+    section 6). With a connected Inbox, what Start reading my mail (in the nav) does; without one,
+    the blocked state. Locals: setting. %>
+<% if (inbox = Inbox.last_connected) %>
+  <p>Finishing starts reading the last two months of <%= inbox.address %>. It takes a few minutes, and you can use
+    the tracker while it runs.</p>
+  <% unless setting.llm_key_saved? %>
+    <p>Without an LLM key your mail is read, but Emails wait until you add one.</p>
+  <% end %>
+<% else %>
+  <p><strong>Finishing needs one connected Inbox.</strong> Without one there's nothing to read.</p>
+  <div class="row">
+    <%= button_to "Add a different Inbox", setup_path, method: :patch, params: { step: "inbox" }, form_class: "inline" %>
+    <%= button_to "Finish later", later_setup_finish_path, form_class: "inline" %>
+    <%= render "layouts/demo_button", label: "Try it with demo data meanwhile", css: "btn" %>
+  </div>
+  <p class="mute sm">Saved keys and passwords are kept either way.</p>
+<% end %>
