@@ -55,6 +55,10 @@ The **Stage** an **Opportunity** moves to when its **Quiet period** runs out. A 
 How long an **Opportunity** at a given **Stage** can go without hearing from the other side before it becomes Ghosted. Each open **Stage** has its own. It starts again on any incoming **Email** related to the **Opportunity**, on a **Stage change** made by the owner, and when a scheduled **Interview** takes place. The owner's own sent mail does not restart it.
 _Avoid_: timeout, silence window.
 
+**Follow-up**:
+A step the owner owes on an **Opportunity**, with a kind, a due date, and where it came from: an **Email**, an **Interview**, or the owner by hand. The kinds are Reply owed, Deadline, Prep, Thank-you and Own. When an open **Opportunity** past Prospect has no open **Follow-up** and no scheduled **Interview**, it is waiting on the other side, and its **Quiet period** is what counts down.
+_Avoid_: task, to-do, next step (the card's next step can be an **Interview** too), "waiting on them" as a thing in its own right.
+
 **Locked field**:
 A field the owner has edited by hand. Only the owner changes it until they unlock it; anything read from an **Email** about it becomes a **Suggested change**.
 
