@@ -2,8 +2,9 @@
 # waited while it was failing are extracted, and the Company profile lookups it was refused are
 # tried again. A lookup that found nothing reliable is left alone. Once the key is known to
 # search, every Company without a profile is looked up too, the skipped ones included.
-# It is queued as the key passes, so the key is checked again when it runs: one that failed
-# again since, as when a new key's test finds no credits, catches up on nothing.
+# It is queued once for each test the key in use passes (Setting#llm_key_tested!), not as soon as
+# a key is saved, so a new key that turns out to have no credits catches up on nothing. The key is
+# checked again when it runs: one that failed again since catches up on nothing either.
 class LlmKeyCatchUpJob < ApplicationJob
   queue_as :default
 

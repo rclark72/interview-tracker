@@ -7,7 +7,7 @@
 # outcomes of the same names), and working again once a new key is saved or a test passes. Rate
 # limits and network errors don't count. Whether the key can search the web is known only from
 # its last test: yes, no (billing, a free Gemini key) or unknown.
-# When the key in use passes again, what waited for it catches up (LlmKeyCatchUpJob).
+# When the key in use passes a test, what waited for it catches up (LlmKeyCatchUpJob).
 class Setting < ApplicationRecord
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
@@ -36,8 +36,6 @@ class Setting < ApplicationRecord
 
   # A new key clears what was known about the old one.
   before_save :reset_key_statuses
-  # The key in use passing again (onboarding spec, section 7) catches up on what waited for it.
-  after_update_commit -> { LlmKeyCatchUpJob.perform_later }, if: :llm_key_passed_again?
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
   validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
@@ -116,25 +114,21 @@ class Setting < ApplicationRecord
   # Records an LlmKeyTest::Result. A key that reads mail is working, and its search outcome says
   # whether it can search (a search that failed for another reason leaves that unknown). A wrong
   # key or no credits is failing. Any other outcome says nothing about the key, so changes nothing.
+  # The key in use passing its test catches up on what waited for it (onboarding spec, section 7),
+  # once for each test. Saving a key alone doesn't: its test follows, and may find it failing.
   def llm_key_tested!(result)
     provider = result.provider
     case result.outcome
     when :works then update!(KEY_FAILURE_COLUMNS.fetch(provider) => nil, KEY_CAN_SEARCH_COLUMNS.fetch(provider) => "yes")
     when :cant_search then update!(KEY_FAILURE_COLUMNS.fetch(provider) => nil, KEY_CAN_SEARCH_COLUMNS.fetch(provider) => "no")
     when :search_failed then update!(KEY_FAILURE_COLUMNS.fetch(provider) => nil)
-    when *KEY_FAILURES then llm_key_failing!(provider, result.outcome)
+    when *KEY_FAILURES then return llm_key_failing!(provider, result.outcome)
+    else return
     end
+    LlmKeyCatchUpJob.perform_later if provider == llm_provider
   end
 
   private
-
-  # The key in use stopped failing (a new key, or a test that reads mail), or a test found it can
-  # search. Rechecked when the catch-up runs, so a key that fails again straight away does no harm.
-  def llm_key_passed_again?
-    failure_was, failure = saved_changes[KEY_FAILURE_COLUMNS.fetch(llm_provider).to_s]
-    _, can_search = saved_changes[KEY_CAN_SEARCH_COLUMNS.fetch(llm_provider).to_s]
-    (failure_was.present? && failure.nil?) || can_search == "yes"
-  end
 
   def reset_key_statuses
     KEY_COLUMNS.each do |provider, column|

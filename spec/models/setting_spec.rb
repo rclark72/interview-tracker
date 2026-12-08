@@ -141,36 +141,22 @@ RSpec.describe Setting do
 
       def caught_up = enqueued_jobs.count { _1["job_class"] == "LlmKeyCatchUpJob" }
 
-      it "catches up once the failing key in use is replaced or passes a test" do
+      it "catches up once for each test the key in use passes, but not as soon as a key is saved" do
         setting = llm_setting
         setting.llm_key_failing!("anthropic", :no_credits)
-        expect(caught_up).to eq(0)
 
         setting.update!(anthropic_api_key: "sk-ant-topped-up")
-        expect(caught_up).to eq(1)
-
-        Setting.current.llm_key_failing!("anthropic", :wrong_key)
-        Setting.current.llm_key_tested!(test_result(:search_failed))
-        expect(caught_up).to eq(2)
-      end
-
-      it "catches up once a test finds the key in use can search" do
-        setting = llm_setting
-        setting.llm_key_tested!(test_result(:cant_search))
         expect(caught_up).to eq(0)
 
-        setting.llm_key_tested!(test_result(:works))
-        expect(caught_up).to eq(1)
+        %i[works cant_search search_failed].each { Setting.current.llm_key_tested!(test_result(_1)) }
+        expect(caught_up).to eq(3)
       end
 
-      it "doesn't catch up when nothing passed again, or another provider's key did" do
+      it "doesn't catch up on a test that didn't pass, another provider's key's test, or other changes" do
         setting = llm_setting
-        setting.llm_key_tested!(test_result(:works))
-        clear_enqueued_jobs
 
-        setting.llm_key_tested!(test_result(:works))
+        %i[wrong_key no_credits rate_limited no_network failed key_unreadable].each { setting.llm_key_tested!(test_result(_1)) }
         setting.update!(screening_quiet_days: 21)
-        setting.llm_key_failing!("openai", :wrong_key)
         setting.llm_key_tested!(test_result(:works, provider: "openai"))
 
         expect(caught_up).to eq(0)

@@ -42,4 +42,28 @@ RSpec.describe "Catching up once the LLM key passes again", type: :request do
     get root_path
     expect(response.body).not_to include("Reading mail is paused")
   end
+
+  describe "when a key is saved" do
+    def catch_ups = enqueued_jobs.count { _1["job_class"] == "LlmKeyCatchUpJob" }
+
+    before { llm_setting.llm_key_failing!("anthropic", :no_credits) }
+
+    it "waits for the new key's test, and catches up on nothing when it finds no credits" do
+      stub_calls([ anthropic_no_credits ], [ anthropic_no_credits ])
+
+      patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-still-empty" } }
+
+      expect(Setting.current).to be_llm_key_failing
+      expect(catch_ups).to eq(0)
+    end
+
+    it "catches up once when the new key's test passes, searching included" do
+      stub_calls([ answer({ ok: true }) ], [ answer({ ok: true }) ])
+
+      patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-topped-up" } }
+
+      expect(Setting.current).to have_attributes(llm_key_failing?: false, llm_key_can_search: :yes)
+      expect(catch_ups).to eq(1)
+    end
+  end
 end
