@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000008) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000009) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -101,6 +101,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000008) do
     t.index ["email_id", "kind", "model", "prompt_version"], name: "idx_on_email_id_kind_model_prompt_version_8b74e3b26b"
     t.index ["email_id"], name: "index_extractions_on_email_id"
     t.index ["opportunity_id"], name: "index_extractions_on_opportunity_id"
+  end
+
+  create_table "flags", force: :cascade do |t|
+    t.string "record_type", null: false
+    t.integer "record_id", null: false
+    t.string "change_kind", null: false
+    t.string "field_name"
+    t.text "before_value"
+    t.text "after_value"
+    t.string "reason", null: false
+    t.integer "email_id", null: false
+    t.string "state", default: "open", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_id"], name: "index_flags_on_email_id"
+    t.index ["record_type", "record_id"], name: "index_flags_on_record"
+    t.index ["state"], name: "index_flags_on_state"
   end
 
   create_table "inboxes", force: :cascade do |t|
@@ -254,6 +271,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000008) do
   add_foreign_key "emails", "inboxes"
   add_foreign_key "extractions", "emails"
   add_foreign_key "extractions", "opportunities"
+  add_foreign_key "flags", "emails"
   add_foreign_key "interview_contacts", "contacts"
   add_foreign_key "interview_contacts", "interviews"
   add_foreign_key "interviews", "opportunities"
