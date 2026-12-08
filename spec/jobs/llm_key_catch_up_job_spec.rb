@@ -43,4 +43,16 @@ RSpec.describe LlmKeyCatchUpJob do
     expect(looked_up).to contain_exactly(refused, skipped, missing)
     expect(missing.reload.profile).to be_looking_up
   end
+
+  it "does nothing when the key in use is failing again by the time it runs, as when a new key's test finds no credits" do
+    company_with_profile("Refused", :failed, key_failure: "no_credits")
+    Company.create!(name: "No profile")
+    llm_setting.llm_key_tested!(test_result(:works))
+    Setting.current.llm_key_failing!("anthropic", :no_credits)
+    clear_enqueued_jobs
+
+    described_class.perform_now
+
+    expect(enqueued_jobs).to be_empty
+  end
 end
