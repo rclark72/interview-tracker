@@ -12,6 +12,8 @@ class Email < ApplicationRecord
   has_many :opportunities, through: :opportunity_emails
   has_many :stage_changes, dependent: :nullify
   has_many :extractions, dependent: :destroy
+  has_many :flags, dependent: :destroy
+  has_many :suggested_changes, dependent: :destroy
 
   enum :direction, DIRECTIONS, validate: true
   enum :processing_state, PROCESSING_STATES, validate: true

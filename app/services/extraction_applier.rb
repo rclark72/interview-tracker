@@ -1,10 +1,176 @@
-# Turns an answered Extraction into changes to Opportunities, Contacts, Interviews and
-# Follow-ups (release one spec, section 9). A stub until the applying slices land: it changes
-# nothing, so the Email stays unprocessed and its stored answer waits to be applied.
+# Turns an answered main Extraction into changes to Opportunities, Companies and Agencies
+# (release one spec, section 9). Changes take effect at once; the uncertain or consequential ones
+# raise a Flag for the owner to confirm or undo.
+#
+# - relevant: false marks the Email a Lookalike, checked, with the reason. So does an Email naming
+#   several new openings that wasn't written to the owner personally: a mass alert or mailshot.
+# - Each entry of the answer matches a candidate Opportunity or starts a new one, at Prospect
+#   unless the Email names another Stage. One entry per opening, so several openings start several.
+# - Companies and Agencies are found by their own domain, then by name, else made.
+# - An empty field is filled, on any Opportunity including a final one. A field with a value, or a
+#   Locked field, gets a Suggested change instead.
+# - Stages only move forward, or to Rejected or Withdrawn; nothing leaves a final Stage. A related
+#   Email on a Ghosted Opportunity returns it to the Stage it had before.
+#
+# Participants, Interviews, Follow-ups and Merge suggestions are applied by their own slices.
 class ExtractionApplier
+  ROLE_FIELDS = {
+    "title" => "role_title", "level" => "role_level", "location" => "role_location",
+    "remote" => "role_remote", "employment_type" => "role_employment_type",
+    "compensation" => "role_compensation", "posting_link" => "role_posting_url",
+    "other_details" => "role_other_details"
+  }.freeze
+
+  NOT_PERSONAL = "Names several openings but was not written to the owner personally: a mass alert or mailshot.".freeze
+
   def self.call(extraction)
     raise ArgumentError, "Extraction #{extraction.id} has no answer to apply" unless extraction.answered?
 
-    nil
+    new(extraction).call
+  end
+
+  def initialize(extraction)
+    @extraction = extraction
+    @email = extraction.email
+    @answer = extraction.answer
+    @started = []
+  end
+
+  # Returns the Opportunities the Email was applied to; empty for a Lookalike.
+  def call
+    return [] unless @extraction.main? && @email.unprocessed?
+
+    ApplicationRecord.transaction do
+      if !@answer["relevant"]
+        lookalike!(@answer["reason"])
+      elsif mailshot?
+        lookalike!(NOT_PERSONAL)
+      else
+        @email.update!(processing_state: :checked, relevant: true, relevance_reason: @answer["reason"])
+        @answer["opportunities"].map { |entry| apply_entry(entry) }
+      end
+    end
+  end
+
+  private
+
+  def lookalike!(reason)
+    @email.update!(processing_state: :checked, relevant: false, relevance_reason: reason)
+    []
+  end
+
+  # Several new openings are only real when the Email was written to the owner personally.
+  def mailshot?
+    new_openings = @answer["opportunities"].count { |entry| entry.dig("match", "id") == "new" }
+    new_openings > 1 && (@email.bulk? || !to_owner?)
+  end
+
+  def to_owner?
+    owner = Inbox.pluck(:address).map { ContactAddress.normalize(_1) }
+    recipients = [ *@email.to_addresses, *@email.cc_addresses ].map { ContactAddress.normalize(_1) }
+    recipients.intersect?(owner)
+  end
+
+  def apply_entry(entry)
+    company = organization(Company, entry["company"], reason: :new_company)
+    agency = organization(Agency, entry["agency"], reason: :new_agency)
+    opportunity = match_or_start(entry, company:, agency:)
+    OpportunityEmail.find_or_create_by!(opportunity:, email: @email)
+
+    fill(opportunity, "company_id", company&.id)
+    fill(opportunity, "agency_id", agency&.id)
+    ROLE_FIELDS.each { |key, field| fill(opportunity, field, entry.dig("role", key)) }
+    move_stage(opportunity, entry["stage_change"]) unless @started.include?(opportunity.id)
+    opportunity
+  end
+
+  def match_or_start(entry, company:, agency:)
+    match = entry["match"]
+    opportunity = if match["id"] == "new"
+      start(entry["stage_change"], company:, agency:).tap { @started << _1.id }
+    else
+      Opportunity.find(match["id"])
+    end
+
+    change = match["id"] == "new" ? :created : :matched
+    flag(opportunity, :low_confidence, change:) if match["confidence"] == "low"
+    flag(opportunity, :several_candidates, change:) if @extraction.candidate_ids.size > 1
+    opportunity
+  end
+
+  # A new Opportunity starts at the Stage the Email names, else Prospect.
+  def start(stage_change, company:, agency:)
+    stage = stage_change&.fetch("stage") || Stage::OPEN.first
+    opportunity = Opportunity.start!(stage:, cause: :email, email: @email, at: @email.sent_at, company:, agency:)
+    flag_stage(opportunity, stage_change, before: nil, after: stage) if stage_change
+    opportunity
+  end
+
+  # A Company or Agency by its own domain, then by name, else a new one with a Flag.
+  def organization(klass, found, reason:)
+    name = found&.dig("name").presence
+    domain = found&.dig("domain").presence
+    return if name.nil? && domain.nil?
+
+    record = (klass.for_domain(domain) if domain)
+    record ||= klass.where("lower(name) = ?", name.downcase).first if name
+    return add_domain(record, domain) if record
+    return if name.nil?
+
+    klass.new(name:).tap do |created|
+      add_domain(created, domain)
+      created.save!
+      flag(created, reason, change: :created, after: name)
+    end
+  end
+
+  # Fills a Company's or Agency's empty domain list with a domain that can identify it.
+  def add_domain(record, domain)
+    return record if domain.nil? || record.domains.any?
+
+    candidate = OrganizationDomain.new(organization: record, domain:)
+    record.domains << candidate if candidate.valid?
+    record
+  end
+
+  # Fills an empty, unlocked field; anything else that differs becomes a Suggested change.
+  def fill(opportunity, field, value)
+    return if value.nil? || value.to_s == opportunity[field].to_s
+
+    if opportunity[field].blank? && !opportunity.locked_field?(field)
+      opportunity.update!(field => value)
+    elsif !opportunity.suggested_changes.open.for_field(field).exists?(proposed_value: value.to_s)
+      opportunity.suggested_changes.create!(field_name: field, proposed_value: value.to_s, email: @email)
+    end
+  end
+
+  # Only forward, or to Rejected or Withdrawn. A Ghosted Opportunity returns to the Stage it had
+  # before, then moves on if the Email says so. Moves the rules refuse are left out.
+  def move_stage(opportunity, stage_change)
+    before = opportunity.stage
+    to = stage_change&.fetch("stage")
+    if to && allowed?(opportunity, to)
+      return if opportunity.move_by_email!(to, email: @email).nil?
+
+      flag_stage(opportunity, stage_change, before:, after: to)
+    elsif opportunity.ghosted?
+      opportunity.reopen_from_ghosted!(email: @email)
+    end
+  end
+
+  def allowed?(opportunity, to)
+    base = opportunity.ghosted? ? opportunity.stage_before_ghosted : opportunity.stage
+    to != opportunity.stage && (to == base || Stage.forward?(base, to))
+  end
+
+  def flag_stage(opportunity, stage_change, before:, after:)
+    attributes = { change: :stage, field: "stage", before:, after: }
+    flag(opportunity, :offer_or_final_stage, **attributes) if Flag::FLAGGED_STAGES.include?(after)
+    flag(opportunity, :low_confidence, **attributes) if stage_change["confidence"] == "low"
+  end
+
+  def flag(record, reason, change:, field: nil, before: nil, after: nil)
+    Flag.create!(record:, reason:, change_kind: change, field_name: field, before_value: before,
+                 after_value: after, email: @email)
   end
 end
