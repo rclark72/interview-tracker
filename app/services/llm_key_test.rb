@@ -2,35 +2,48 @@
 # model through the extraction path (LlmClient), then one call allowed a single web search, the
 # way Company profile lookups search. Each is reported separately, so a key that reads mail but
 # can't search still counts as working. Neither call is retried: the owner is waiting.
-#
-# Outcomes:
-#   works          both calls answered
-#   cant_search    reads mail; the search was refused for billing (a free Gemini key)
-#   search_failed  reads mail; the search failed for another reason, kept as the reason
-#   wrong_key      the provider doesn't recognise the key
-#   no_credits     the account has no prepaid credit: Anthropic 402 billing_error, OpenAI 429
-#                  credit_balance_exhausted, Gemini 402. Never reported as a rate limit.
-#   rate_limited   any other 429
-#   no_network     the provider couldn't be reached
-#   failed         the structured call failed for any other reason, kept as the reason
 class LlmKeyTest
-  Result = Data.define(:provider, :outcome, :reason) do
-    def provider_name = Setting::LLM_PROVIDERS.fetch(provider)
-    def works? = outcome == :works
-  end
+  # Every outcome, with its tone: ok works; warn reads mail but can't search, or may pass in a
+  # minute; bad needs a fix. Settings shows each in its tone's colour.
+  OUTCOMES = {
+    works: :ok,
+    cant_search: :warn,    # reads mail; the search was refused for billing (a free Gemini key)
+    search_failed: :warn,  # reads mail; the search failed for another reason, kept as the reason
+    rate_limited: :warn,   # any 429 that isn't no credits
+    no_network: :warn,     # the provider couldn't be reached
+    wrong_key: :bad,       # the provider doesn't recognise the key
+    no_credits: :bad,      # no prepaid credit, on either call. Never reported as a rate limit.
+    failed: :bad,          # the structured call failed for any other reason, kept as the reason
+    key_unreadable: :bad   # the saved key can't be decrypted, so nothing was sent
+  }.freeze
 
-  OUTCOMES = %i[works cant_search search_failed wrong_key no_credits rate_limited no_network failed].freeze
+  Result = Data.define(:provider, :outcome, :reason) do
+    def initialize(provider:, outcome:, reason: nil)
+      outcome = outcome.to_sym
+      raise ArgumentError, "unknown LLM key test outcome #{outcome}" unless OUTCOMES.key?(outcome)
+
+      super(provider: provider.to_s, outcome:, reason:)
+    end
+
+    def provider_name = Setting::LLM_PROVIDERS.fetch(provider)
+    def tone = OUTCOMES.fetch(outcome)
+  end
 
   SCHEMA = Extraction::Schema.object(ok: { type: "boolean" }).freeze
   INSTRUCTIONS = "This is a test of the API key. Answer with ok: true.".freeze
   SEARCH_INSTRUCTIONS = "This is a test of web search. Search the web once for the Wikipedia home page, " \
                         "then answer with ok: true.".freeze
 
-  # OpenAI tells an empty prepaid balance as a 429, like a rate limit.
-  NO_CREDIT_CODES = %w[billing_error credit_balance_exhausted payment_required].freeze
-  # Gemini's free tier has no search grounding. It refuses as a 429 against a free-tier quota of
-  # 0, or as a project that needs billing. https://ai.google.dev/gemini-api/docs/pricing
-  SEARCH_NEEDS_BILLING = /free[_ ]tier|limit: 0\b|billing/i
+  # Error codes that mean no prepaid credit, besides any 402 (Anthropic billing_error, Gemini
+  # payment_required). OpenAI says so as a 429: read error.code, though error.type can still be
+  # insufficient_quota. https://developers.openai.com/api/docs/guides/error-codes
+  NO_CREDIT_CODES = { "openai" => %w[credit_balance_exhausted insufficient_quota] }.freeze
+  # A free Gemini key has no search grounding (https://aistudio.google.com/docs/pricing). Google
+  # refuses a project without billing as 400 failed_precondition or 403 PERMISSION_DENIED
+  # (https://ai.google.dev/gemini-api/docs/api-errors, .../troubleshooting). How a free key's
+  # search is refused isn't documented; a 429 against a free-tier quota of 0 is assumed.
+  GEMINI_BILLING_CODES = %w[failed_precondition permission_denied].freeze
+  GEMINI_FREE_TIER_QUOTA = /free[_ ]tier|limit: 0\b/i
   REASON_LENGTH = 160
 
   def self.call(provider, **options)
@@ -42,71 +55,62 @@ class LlmKeyTest
   end
 
   def call(provider)
-    client = LlmClient.new(setting: setting_for(provider), max_retries: 0)
+    client = LlmClient.new(setting: @setting.with_model(model_for(provider)), max_retries: 0)
     failure = attempt { client.call(instructions: INSTRUCTIONS, input: "Key test", schema: SCHEMA) }
-    return result(provider, *structured_outcome(failure)) if failure
-
-    failure = attempt { client.call(instructions: SEARCH_INSTRUCTIONS, input: "Key test", schema: SCHEMA, web_searches: 1) }
-    failure ? result(provider, *search_outcome(provider, failure)) : result(provider, :works)
+    failure ||= attempt(search: true) do
+      client.call(instructions: SEARCH_INSTRUCTIONS, input: "Key test", schema: SCHEMA, web_searches: 1)
+    end
+    failure ? outcome(provider, **failure) : Result.new(provider:, outcome: :works)
+  rescue LlmClient::NotSetUp
+    # The controller only tests saved keys, so a key that isn't there is one that can't be decrypted.
+    Result.new(provider:, outcome: :key_unreadable)
   end
 
   private
 
-  # An unsaved copy with this provider's key and model: the model in use if it is this
-  # provider's, else the provider's first.
-  def setting_for(provider)
-    model = @setting.llm_provider == provider ? @setting.llm_model : Setting::LLM_MODELS.find { _2[:provider] == provider }.first
-    column = Setting::KEY_COLUMNS.fetch(provider)
-    Setting.new(llm_model: model, column => @setting.public_send(column))
+  # The model in use if it is this provider's, else the provider's first.
+  def model_for(provider)
+    return @setting.llm_model if @setting.llm_provider == provider
+
+    Setting::LLM_MODELS.find { |_, model| model[:provider] == provider }.first
   end
 
-  def attempt
+  def attempt(search: false)
     yield
     nil
   rescue LlmClient::Failed => failure
-    failure.cause || failure
+    { error: failure.cause || failure, search: }
   end
 
-  def structured_outcome(error)
-    case error
-    when RubyLLM::ConnectionError, Faraday::ConnectionFailed, Faraday::TimeoutError then [ :no_network ]
-    when RubyLLM::UnauthorizedError then [ :wrong_key ]
-    else
-      if no_credits?(error) then [ :no_credits ]
-      elsif error.is_a?(RubyLLM::RateLimitError) then [ :rate_limited ]
-      else [ :failed, reason(error) ]
+  def outcome(provider, error:, search:)
+    outcome, reason =
+      case error
+      when RubyLLM::ConnectionError, Faraday::ConnectionFailed, Faraday::TimeoutError then :no_network
+      when RubyLLM::UnauthorizedError then :wrong_key
+      else
+        if no_credits?(provider, error) then :no_credits
+        elsif search && provider == "gemini" && gemini_search_needs_billing?(error) then :cant_search
+        elsif error.is_a?(RubyLLM::RateLimitError) then :rate_limited
+        else [ search ? :search_failed : :failed, reason(error) ]
+        end
       end
-    end
+    Result.new(provider:, outcome:, reason:)
   end
 
-  def search_outcome(provider, error)
-    outcome, = structured_outcome(error)
-    case outcome
-    when :no_credits then [ :cant_search ]
-    when :rate_limited then search_needs_billing?(provider, error) ? [ :cant_search ] : [ :rate_limited ]
-    when :failed then search_needs_billing?(provider, error) ? [ :cant_search ] : [ :search_failed, reason(error) ]
-    else [ outcome ]
-    end
+  def no_credits?(provider, error)
+    error.is_a?(RubyLLM::PaymentRequiredError) || NO_CREDIT_CODES.fetch(provider, []).include?(error_code(error))
   end
 
-  def no_credits?(error)
-    error.is_a?(RubyLLM::PaymentRequiredError) ||
-      (error.respond_to?(:error_code) && NO_CREDIT_CODES.include?(error.error_code.to_s.downcase))
+  def gemini_search_needs_billing?(error)
+    GEMINI_BILLING_CODES.include?(error_code(error)) ||
+      (error.is_a?(RubyLLM::RateLimitError) && reason(error).match?(GEMINI_FREE_TIER_QUOTA))
   end
 
-  # Gemini also refuses a project that needs billing as 403 PERMISSION_DENIED or 400
-  # FAILED_PRECONDITION. https://ai.google.dev/gemini-api/docs/troubleshooting
-  def search_needs_billing?(provider, error)
-    return true if reason(error).match?(SEARCH_NEEDS_BILLING)
-
-    provider == "gemini" && (error.is_a?(RubyLLM::ForbiddenError) ||
-      (error.respond_to?(:error_code) && error.error_code.to_s.casecmp?("FAILED_PRECONDITION")))
-  end
+  # RubyLLM's errors carry the provider's code; a Faraday error has none.
+  def error_code(error) = error.try(:error_code).to_s.downcase
 
   def reason(error)
-    text = error.respond_to?(:provider_message) && error.provider_message.presence
+    text = error.try(:provider_message).presence
     (text.is_a?(String) ? text : error.message).to_s.squish.truncate(REASON_LENGTH)
   end
-
-  def result(provider, outcome, reason = nil) = Result.new(provider:, outcome:, reason:)
 end
