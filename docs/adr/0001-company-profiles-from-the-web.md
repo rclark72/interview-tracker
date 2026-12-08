@@ -20,5 +20,8 @@ never becomes an email domain, so a wrong lookup can't change which mail is reco
 - Brandfetch's terms say Logo API images must be hotlinked, never downloaded or re-hosted, so the
   logo is not stored and Brandfetch sees which Companies the owner opens. Initials stay as the
   fallback when there is no client ID or the image fails.
+- The brand colour is not Brandfetch's, whose Brand API needs a server key and has a small free
+  quota, and a hotlinked logo can't be sampled. It is the colour the Company's homepage declares
+  (its theme-color tag, then its web manifest), else the colour derived from the name.
 - Profiles are not refreshed on a schedule. Funding goes stale, so each profile shows when it was
   looked up, and the owner can look it up again.
