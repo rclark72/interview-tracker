@@ -14,6 +14,13 @@ RSpec.describe RoleTitle do
     expect(described_class).not_to be_similar("Senior Engineer, Payments", "Senior Engineer, Search")
   end
 
+  it "finds titles the same only when their words are, abbreviations spelled out" do
+    expect(described_class).to be_same("Sr. SWE", "Senior Software Engineer")
+    expect(described_class).to be_same("Staff Engineer - Platform", "staff engineer, platform")
+    expect(described_class).not_to be_same("Software Engineer", "Senior Software Engineer")
+    expect(described_class).not_to be_same(nil, "")
+  end
+
   it "never finds a blank title similar" do
     expect(described_class).not_to be_similar(nil, "Software Engineer")
     expect(described_class).not_to be_similar("", "")

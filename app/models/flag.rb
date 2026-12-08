@@ -1,6 +1,6 @@
 # A change already made from an Email that the owner should check, because it was uncertain or
 # consequential (release one spec, section 9), or a move to Ghosted when the Quiet period ran out
-# (section 11), which has no Email. It keeps what changed, before and after, so the owner can
+# (section 11), which has no Email, or an Automatic merge. It keeps what changed, before and after, so the owner can
 # confirm it or undo it from the Review list.
 class Flag < ApplicationRecord
   class CannotUndo < StandardError; end
@@ -9,8 +9,10 @@ class Flag < ApplicationRecord
 
   # created: the Email started the record. matched: the Email was linked to an Opportunity.
   # field: a field was filled. stage: the Stage moved. profile: a Company profile was looked up
-  # that may be the wrong company.
-  CHANGE_KINDS = { created: "created", matched: "matched", field: "field", stage: "stage", profile: "profile" }.freeze
+  # that may be the wrong company. merged: two Opportunities were merged automatically.
+  CHANGE_KINDS = {
+    created: "created", matched: "matched", field: "field", stage: "stage", profile: "profile", merged: "merged"
+  }.freeze
 
   REASONS = {
     low_confidence: "low_confidence",
@@ -20,7 +22,8 @@ class Flag < ApplicationRecord
     offer_or_final_stage: "offer_or_final_stage",
     quiet_period: "quiet_period",
     profile_by_name: "profile_by_name",
-    profile_website_mismatch: "profile_website_mismatch"
+    profile_website_mismatch: "profile_website_mismatch",
+    automatic_merge: "automatic_merge"
   }.freeze
 
   # The Stages whose arrival is always flagged.
@@ -34,12 +37,13 @@ class Flag < ApplicationRecord
   enum :reason, REASONS, validate: true
 
   validates :field_name, presence: true, if: -> { field? || stage? }
-  validates :email, presence: true, unless: -> { quiet_period? || profile? }
+  validates :email, presence: true, unless: -> { quiet_period? || profile? || merged? }
 
   # The Opportunity the owner opens to see this change: the record itself, an Interview's own
   # Opportunity, else the Opportunity the Email gave this Company or Agency to.
   def opportunity
     return record if record.is_a?(Opportunity)
+    return record.kept_opportunity.kept_opportunity if record.is_a?(AutomaticMerge)
     return record.opportunity if record.is_a?(Interview)
     return record.opportunities.first unless email
 
@@ -60,6 +64,7 @@ class Flag < ApplicationRecord
       when "matched" then record.is_a?(Interview) ? undo_interview_update! : unlink_email!
       when "created" then undo_new_record!
       when "profile" then record.profile&.wrong_company!
+      when "merged" then record.split!
       end
       # Undoing a new record removes the record, and its Flags with it.
       update!(state: :undone) if Flag.exists?(id)

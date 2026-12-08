@@ -1,6 +1,7 @@
-# Two open Opportunities that look like the same one (release one spec, section 9). Never merged
-# by itself: the owner merges them by hand, or says they are not the same. Each pair is suggested
-# once, kept lower id first, so a pair the owner called not the same is never suggested again.
+# Two open Opportunities that look like the same one (release one spec, section 9), but not surely
+# enough for an AutomaticMerge. The owner merges them by hand, or says they are not the same. Each
+# pair is suggested once, kept lower id first, so a pair the owner called not the same is never
+# suggested again, nor merged automatically.
 class MergeSuggestion < ApplicationRecord
   STATES = { open: "open", merged: "merged", not_same: "not_same" }.freeze
 

@@ -8,7 +8,8 @@ module ReviewHelper
     "offer_or_final_stage" => "an Offer or a final Stage",
     "quiet_period" => "the Quiet period ran out",
     "profile_by_name" => "looked up by name only",
-    "profile_website_mismatch" => "website isn't one of its email domains"
+    "profile_website_mismatch" => "website isn't one of its email domains",
+    "automatic_merge" => "merged automatically"
   }.freeze
 
   # What the Email changed, in a line.
@@ -29,6 +30,7 @@ module ReviewHelper
       when Interview then "New #{flag.record.kind.humanize} interview added"
       else "New #{flag.record_type} added: #{flag.record.name}"
       end
+    when "merged" then "Merged with #{opportunity_label(flag.record.other_opportunity)}, which was the same Opportunity"
     when "profile" then "Company profile for #{flag.record.name} found at #{flag.after_value}"
     end
   end

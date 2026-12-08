@@ -2,7 +2,7 @@
 # as sets of words, lowercased, with punctuation and filler dropped and common abbreviations
 # spelled out. They are similar when the words are the same, when one title's words are all in
 # the other ("Software Engineer" and "Senior Software Engineer"), or when at least three quarters
-# of their words are shared. Two openings an Email names separately ("Senior Engineer, Payments"
+# of their words are shared. An Automatic merge needs the same title (see same?). Two openings an Email names separately ("Senior Engineer, Payments"
 # and "Senior Engineer, Search") share too few to count.
 module RoleTitle
   FILLER = %w[a an the of and for in at to].freeze
@@ -23,6 +23,13 @@ module RoleTitle
     return false if a.empty? || b.empty?
 
     a.subset?(b) || b.subset?(a) || (a & b).size.fdiv((a | b).size) >= SIMILARITY
+  end
+
+  # The same title once case, punctuation, filler and abbreviations are set aside: "Sr. SWE" and
+  # "Senior Software Engineer". What an Automatic merge needs; similar? only suggests.
+  def same?(first, second)
+    a = words(first)
+    a.any? && a == words(second)
   end
 
   def words(title)
