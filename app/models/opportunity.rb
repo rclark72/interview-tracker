@@ -31,6 +31,11 @@ class Opportunity < ApplicationRecord
   has_many :merge_suggestions, dependent: :destroy
   has_many :merge_suggestions_as_other, class_name: "MergeSuggestion", foreign_key: :other_opportunity_id,
                                         inverse_of: :other_opportunity, dependent: :destroy
+  # Automatic merges it kept, or was merged away by; they stay with it through a hand merge.
+  has_many :automatic_merges_kept, class_name: "AutomaticMerge", foreign_key: :kept_opportunity_id,
+                                   inverse_of: :kept_opportunity, dependent: :destroy
+  has_many :automatic_merges_away, class_name: "AutomaticMerge", foreign_key: :other_opportunity_id,
+                                   inverse_of: :other_opportunity, dependent: :destroy
   # The sent-mail calls made about it.
   has_many :extractions, dependent: :nullify
 

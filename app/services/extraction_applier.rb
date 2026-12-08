@@ -16,8 +16,9 @@
 # - The people the Email names become Contacts and Participants (see People), and its Interviews
 #   are made, matched, moved or cancelled, with the calendar invites' reading winning (see
 #   Interviews).
-# - A Merge suggestion, never a merge, when two open Opportunities share a Company and have similar
-#   Role titles, or the Email reveals a Company that already has an open Opportunity.
+# - An Automatic merge when the tracker is sure two Opportunities are the same (see AutomaticMerge),
+#   else a Merge suggestion when two open Opportunities share a Company and have similar Role
+#   titles, or the Email reveals a Company that already has an open Opportunity.
 #
 # - The Email's Follow-ups are added, and the Deadlines it says are done are closed (see
 #   FollowUps). Follow-ups never raise a Flag.
@@ -99,8 +100,7 @@ class ExtractionApplier
     apply_people(opportunity, entry, claim_invites:)
     FollowUps.new(opportunity, email: @email).apply!(asks: entry["follow_ups"], completed: entry["completed_follow_ups"])
     revealed = company_was_blank && opportunity.company_id && !@started.include?(opportunity.id)
-    suggest_merges(opportunity, revealed:)
-    opportunity
+    merge_or_suggest(opportunity, revealed:)
   end
 
   def apply_people(opportunity, entry, claim_invites:)
@@ -118,22 +118,28 @@ class ExtractionApplier
     Extraction::Candidates::SHORTLIST_STAGES.include?(opportunity.stage) && opportunity.merged_into_id.nil?
   end
 
-  # Merge suggestions against the other live Opportunities at its Company: all of them when this
-  # Email revealed the Company, else those with a similar Role title. Two openings this Email
-  # started side by side were named apart, so they are never suggested.
-  def suggest_merges(opportunity, revealed:)
-    return unless opportunity.company_id && live?(opportunity)
+  # Against the other live Opportunities at its Company: an Automatic merge with each one the
+  # tracker is sure of, else a Merge suggestion with all of them when this Email revealed the
+  # Company, or with those of a similar Role title. Two openings this Email started side by side
+  # were named apart, so they are never merged or suggested. Returns the Opportunity that carries
+  # on, which is another one when this one was merged away.
+  def merge_or_suggest(opportunity, revealed:)
+    return opportunity unless opportunity.company_id && live?(opportunity)
 
     others = Opportunity.unmerged.where(company_id: opportunity.company_id, stage: Extraction::Candidates::SHORTLIST_STAGES)
-                        .where.not(id: opportunity.id).order(:id)
+                        .where.not(id: opportunity.id).order(:id).to_a
     others.each do |other|
-      if revealed
+      next if @started.include?(opportunity.id) && @started.include?(other.id)
+
+      if (merge = AutomaticMerge.merge_if_sure!(opportunity, other, revealed:, email: @email))
+        opportunity = merge.kept_opportunity
+      elsif revealed
         MergeSuggestion.suggest!(opportunity, other, reason: :revealed_company, email: @email)
-      elsif RoleTitle.similar?(opportunity.role_title, other.role_title) &&
-            !(@started.include?(opportunity.id) && @started.include?(other.id))
+      elsif RoleTitle.similar?(opportunity.role_title, other.role_title)
         MergeSuggestion.suggest!(opportunity, other, reason: :similar_role, email: @email)
       end
     end
+    opportunity
   end
 
   def match_or_start(entry, company:, agency:)
@@ -141,7 +147,7 @@ class ExtractionApplier
     opportunity = if match["id"] == "new"
       start(entry["stage_change"], company:, agency:).tap { @started << _1.id }
     else
-      Opportunity.find(match["id"])
+      Opportunity.find(match["id"]).kept_opportunity
     end
 
     change = match["id"] == "new" ? :created : :matched

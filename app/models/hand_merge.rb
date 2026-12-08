@@ -44,7 +44,8 @@ class HandMerge
     Opportunity => Kind.new(
       fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "prep_notes" ],
       unique_by: { participants: %i[contact_id part], opportunity_emails: %i[email_id] },
-      moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other],
+      moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other automatic_merges_kept
+                           automatic_merges_away],
       leaves_pointer: true,
       keeps: "every Email, Interview, Participant, Stage change and Follow-up"
     ),
@@ -117,12 +118,17 @@ class HandMerge
     kept.reload
   end
 
+  # The associations whose rows move from the other record to the kept one with the rest.
+  def moving_associations
+    kept.class.reflect_on_all_associations(:has_many).reject do |reflection|
+      reflection.through_reflection? || moved_separately?(reflection.name)
+    end
+  end
+
   private
 
   def move_associations
-    kept.class.reflect_on_all_associations(:has_many).each do |reflection|
-      next if reflection.through_reflection? || moved_separately?(reflection.name)
-
+    moving_associations.each do |reflection|
       moving = other.association(reflection.name).scope.unscope(:order)
       if (columns = kind.unique_by[reflection.name])
         existing = kept.association(reflection.name).scope.pluck(*columns).map { Array(_1) }.to_set

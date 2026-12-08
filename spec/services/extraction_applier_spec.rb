@@ -554,11 +554,23 @@ RSpec.describe ExtractionApplier do
     end
   end
 
-  describe "Merge suggestions" do
+  describe "Automatic merges and Merge suggestions" do
     let!(:existing) { Opportunity.start!(stage: :applied, company: acme, role_title: "Senior Software Engineer") }
 
+    it "merges automatically two open Opportunities at one Company with the same Role title" do
+      kept = apply(entry(role: { "title" => "Sr. Software Engineer" }, interviews: [ interview ])).sole
+
+      expect(kept).to eq(existing)
+      started = Opportunity.where.not(id: existing.id).sole
+      expect(started.merged_into).to eq(existing)
+      expect(existing.reload.emails).to include(source)
+      expect(existing.interviews.size).to eq(1)
+      expect(Flag.find_by(reason: "automatic_merge")).to have_attributes(email: source, opportunity: existing)
+      expect(MergeSuggestion.count).to eq(0)
+    end
+
     it "suggests a merge when two open Opportunities share a Company and have similar Role titles" do
-      started = apply(entry(role: { "title" => "Sr. Software Engineer" })).sole
+      started = apply(entry(role: { "title" => "Software Engineer" })).sole
 
       expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, started ], reason: MergeSuggestion::REASONS[:similar_role],
                                                       state: "open", email: source)
@@ -585,6 +597,19 @@ RSpec.describe ExtractionApplier do
       apply(entry(role: { "title" => "Senior Software Engineer" }))
 
       expect(MergeSuggestion.count).to eq(0)
+      expect(Opportunity.unmerged.count).to eq(2)
+    end
+
+    it "merges automatically when an Email reveals a Company whose only live Opportunity has a similar title" do
+      hunters = Agency.new(name: "Hunters").tap { _1.add_domain("hunters.example") }.tap(&:save!)
+      undisclosed = Opportunity.start!(stage: :screening, agency: hunters, role_title: "Software Engineer")
+
+      kept = apply(entry(match: undisclosed.id, agency: { "name" => "Hunters", "domain" => "hunters.example" })).sole
+
+      expect(kept).to eq(undisclosed)
+      expect(existing.reload.merged_into).to eq(undisclosed)
+      expect(undisclosed.reload).to have_attributes(company: acme, agency: hunters)
+      expect(MergeSuggestion.count).to eq(0)
     end
 
     it "suggests a merge when an Email reveals a Company that already has an open Opportunity" do
@@ -598,10 +623,10 @@ RSpec.describe ExtractionApplier do
     end
 
     it "never suggests the same pair twice, nor one the owner called not the same" do
-      first = apply(entry(role: { "title" => "Senior Software Engineer" })).sole
+      first = apply(entry(role: { "title" => "Software Engineer" })).sole
       MergeSuggestion.sole.not_the_same!
 
-      apply(entry(match: first.id, role: { "title" => "Senior Software Engineer" }), to: email)
+      apply(entry(match: first.id, role: { "title" => "Software Engineer" }), to: email)
 
       expect(MergeSuggestion.sole).to be_not_same
     end
