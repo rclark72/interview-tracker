@@ -91,6 +91,7 @@ class HandMerge
         moving.find_each { |row| row.destroy! if existing.include?(columns.map { row[_1] }) }
       end
       moving.update_all(reflection.foreign_key => kept.id)
+      kept.association(reflection.name).reset
     end
   end
 

@@ -23,6 +23,17 @@ RSpec.describe "Hand merges", type: :request do
     expect(kept.reload.name).to eq("Joanna Park")
   end
 
+  it "merges a Contact known only by name into one known only by an email address, taking the blank name" do
+    kept = Contact.create!(name: "Jo Park")
+    other = Contact.new.tap { _1.add_address("jo@quarry.example") }.tap(&:save!)
+
+    post contact_merge_path(kept), params: { other_id: other.id, picks: { "name" => "other" } }
+
+    expect(response).to redirect_to(root_path)
+    expect(kept.reload.name).to be_nil
+    expect(kept.addresses.map(&:address)).to eq([ "jo@quarry.example" ])
+  end
+
   it "never offers an Opportunity already merged away" do
     kept = Opportunity.start!(company: quarry)
     gone = Opportunity.start!(company: quarry)
