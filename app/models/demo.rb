@@ -15,11 +15,24 @@ module Demo
 
   module_function
 
-  # Loads the Demo in the browser's time zone, only on an empty tracker. False, with nothing
-  # loaded, otherwise.
-  def start!(time_zone:)
+  # Try it with demo data is offered only on an empty tracker before setup finishes. Leaving wipes
+  # every row but Settings and an Inbox with no mail read, so it is offered only when there are
+  # none: no Opportunities, no Inbox with mail read (Setting.tracker_empty?), and nothing else the
+  # owner saved, such as a Company.
+  def offered?
     setting = Setting.current
-    return false if setting.demo_loaded? || !Setting.tracker_empty?
+    return false if setting.demo_loaded? || setting.setup_finished? || !Setting.tracker_empty?
+
+    connection = ActiveRecord::Base.connection
+    (connection.tables - KEPT_TABLES).none? { connection.select_value("SELECT 1 FROM #{connection.quote_table_name(_1)} LIMIT 1") }
+  end
+
+  # Loads the Demo in the browser's time zone, only when it is offered. False, with nothing loaded,
+  # otherwise.
+  def start!(time_zone:)
+    return false unless offered?
+
+    setting = Setting.current
 
     ActiveRecord::Base.transaction do
       setting.demo_loaded!

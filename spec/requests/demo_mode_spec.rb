@@ -32,6 +32,7 @@ RSpec.describe "Demo mode", type: :request do
       Setting.current.finish_setup_later!
       get root_path
       expect(page.at_css(".banner form[action='#{demo_path}'] button").text).to eq("try it with demo data")
+      expect(banners.first).to end_with("Resume or try it with demo data.")
     end
 
     it "is offered only on an empty tracker" do
@@ -45,6 +46,31 @@ RSpec.describe "Demo mode", type: :request do
       expect(response).to redirect_to(root_path)
       expect(flash[:alert]).to eq("The demo only loads on an empty tracker.")
       expect(Setting.current.demo_loaded).to be(false)
+    end
+
+    # Leaving wipes every row but Settings and an Inbox with no mail read, so nothing else the
+    # owner saved may be there when it loads.
+    {
+      "setup has finished" => -> { Setting.create!(setup_finished_at: Time.current) },
+      "a Company was saved" => -> { Company.create!(name: "Acme") }
+    }.each do |what, real_data|
+      it "is refused once #{what}" do
+        instance_exec(&real_data)
+
+        post demo_path, params: { time_zone: "America/Chicago" }
+
+        expect(flash[:alert]).to eq("The demo only loads on an empty tracker.")
+        expect(Setting.current.demo_loaded).to be(false)
+        expect(Opportunity.count).to eq(0)
+      end
+    end
+
+    it "loads with an Inbox that has a saved password and no mail read, which leaving keeps" do
+      Inbox.create!(provider: :gmail, address: "jordan.lee@gmail.com", app_password: "abcd efgh ijkl mnop")
+
+      post demo_path, params: { time_zone: "America/Chicago" }
+
+      expect(Setting.current.demo_loaded).to be(true)
     end
   end
 

@@ -15,8 +15,8 @@
   <div class="banner banner-setup" role="status">
     <strong>Finish setting up:</strong> <%= left.size %> of <%= Setting::SETUP_STEPS.size %> steps left
     (next: <%= Setting::SETUP_STEPS.fetch(left.first) %>).
-    <%= button_to "Resume", setup_path, method: :patch, params: { step: left.first }, class: "link", form_class: "inline" %><%
-    if Setting.tracker_empty? %> or <%= render "layouts/demo_button", label: "try it with demo data", css: "link" %><% end %>.
+    <%= button_to "Resume", setup_path, method: :patch, params: { step: left.first }, class: "link", form_class: "inline" %><%=
+    render "layouts/demo_button", lead: " or ", label: "try it with demo data", css: "link" %>.
   </div>
 <% end %>
 <% FirstBackfill.running.each do |backfill| %>

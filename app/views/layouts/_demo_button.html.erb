@@ -1,7 +1,7 @@
 <%# Try it with demo data, in the welcome, the blocked Finish and the Finish setting up banner,
-    only on an empty tracker (onboarding spec, section 8). Sends the browser's time zone, which the
-    demo is dated in. Locals: label, css. %>
-<% if Setting.tracker_empty? %><%=
+    only while it is offered (onboarding spec, section 8). Sends the browser's time zone, which the
+    demo is dated in. Locals: label, css, and lead, text before the button. %>
+<% if demo_offered? %><%= local_assigns[:lead] %><%=
   form_with url: demo_path, class: "inline", data: { controller: "browser-time-zone" } do %><%=
     hidden_field_tag :time_zone, nil, id: nil, data: { browser_time_zone_target: "field" } %><button class="<%= css %>"><%= label %></button><%
   end %><% end %>
