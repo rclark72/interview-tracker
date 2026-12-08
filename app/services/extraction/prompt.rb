@@ -2,7 +2,7 @@ class Extraction
   # The words the LLM is given. Bump VERSION whenever the instructions or the layout of the input
   # change, so stored answers say which prompt produced them and replay re-runs what it affects.
   module Prompt
-    VERSION = 2
+    VERSION = 3
 
     MAIN_INSTRUCTIONS = <<~TEXT.freeze
       You read one email from the owner's inbox for a personal job-search tracker. Decide whether it
@@ -28,8 +28,18 @@ class Extraction
         company is null and any hint about the client goes in role.other_details.
 
       Stages: prospect, applied, screening, interviewing, offer, rejected, withdrawn
+      - prospect: a recruiter or company reaches out, or the owner is considering applying.
+      - applied: the owner applied, or was submitted for the role.
+      - screening: a first call with a recruiter or talent partner, often called a recruiter screen,
+        phone screen or intro call, however the invite words it ("interview request", "please
+        interview with").
+      - interviewing: rounds after the screen with the hiring team: hiring manager, technical,
+        take-home review, panel or onsite.
+      - offer: an offer is made. rejected: the company declines the owner. withdrawn: the owner
+        pulls out.
       - stage_change is set only when the email says the Opportunity moved, with the sentence that
-        says so. Otherwise it is null.
+        says so. Otherwise it is null. Scheduling a recruiter or phone screen is screening, never
+        interviewing.
 
       People: give each person's name, address when known, part (recruiter, hiring_manager or
       interviewer) and the company or agency they work for.

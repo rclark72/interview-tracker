@@ -283,6 +283,22 @@ RSpec.describe ExtractionApplier do
                                                                 cause: "email", email: source)
     end
 
+    it "reads Interviewing as Screening when the Email's only Interviews are phone screens" do
+      opportunity = apply(entry(stage_change: stage_change("interviewing"), interviews: [ interview ])).sole
+
+      expect(opportunity.stage).to eq("screening")
+      expect(opportunity.stage_changes.sole).to have_attributes(from_stage: nil, to_stage: "screening")
+    end
+
+    it "keeps Interviewing when the Email names an Interview past the screen" do
+      opportunity = Opportunity.start!(stage: :screening, company: acme)
+
+      apply(entry(match: opportunity.id, stage_change: stage_change("interviewing"),
+                  interviews: [ interview, interview(kind: "technical") ]))
+
+      expect(opportunity.reload.stage).to eq("interviewing")
+    end
+
     it "keeps the Email on the Opportunity when the rules refuse its Stage" do
       opportunity = Opportunity.start!(stage: :interviewing, company: acme)
 

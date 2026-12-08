@@ -51,7 +51,7 @@ An **Email** the cheap rules kept from the LLM, so it was never checked. Only it
 _Avoid_: lookalike (a **Lookalike** was checked), spam, dropped.
 
 **Stage**:
-Where an **Opportunity** stands: Prospect, Applied, Screening, Interviewing, Offer, Rejected, Withdrawn or Ghosted. Rejected and Withdrawn are final; Ghosted reopens when a new **Email** arrives.
+Where an **Opportunity** stands: Prospect, Applied, Screening, Interviewing, Offer, Rejected, Withdrawn or Ghosted. Screening is the first call with a recruiter or talent partner, whatever the invite calls it; Interviewing is the rounds after it with the hiring team. Rejected and Withdrawn are final; Ghosted reopens when a new **Email** arrives.
 
 **Prospect**:
 The **Stage** of an **Opportunity** started by outreach the owner has not yet acted on. Declining it makes it Withdrawn.

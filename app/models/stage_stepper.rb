@@ -1,6 +1,6 @@
 # The Opportunity page's Stage stepper: the open Stages in order, each with the date it was
-# reached, the Interviews as dots under Interviewing, and a closing marker when the Opportunity
-# ended Rejected, Withdrawn or Ghosted.
+# reached, the Interviews as dots (phone screens under Screening, every other kind under
+# Interviewing), and a closing marker when the Opportunity ended Rejected, Withdrawn or Ghosted.
 class StageStepper
   Step = Data.define(:stage, :state, :reached_at, :interviews) do
     def end? = state == :end
@@ -18,7 +18,7 @@ class StageStepper
       else :future
       end
       Step.new(stage:, state:, reached_at: reached_at[stage],
-               interviews: stage == "interviewing" ? @opportunity.interviews_in_order : [])
+               interviews: interviews_by_stage.fetch(stage, []))
     end
     return open if @opportunity.open?
 
@@ -32,6 +32,12 @@ class StageStepper
     return Stage::OPEN.index(@opportunity.stage) if @opportunity.open?
 
     reached_at.keys.filter_map { Stage::OPEN.index(_1) }.max || 0
+  end
+
+  # A phone screen belongs to Screening wherever the Opportunity stands; every other kind to
+  # Interviewing.
+  def interviews_by_stage
+    @interviews_by_stage ||= @opportunity.interviews_in_order.group_by { _1.phone_screen? ? "screening" : "interviewing" }
   end
 
   # When each Stage was last reached.
