@@ -1,6 +1,8 @@
 .env
 .env.*
 *.eml
+# Made-up fixture messages for specs; real sample emails are never committed.
+!/spec/fixtures/files/emails/*.eml
 candidates.csv
 labels.csv
 
