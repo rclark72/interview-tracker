@@ -44,7 +44,7 @@ class EmailProcessing
 
   def tick(now: Time.current)
     FollowUpSweep.call(now:)
-    QuietPeriodSweep.call(now: [ now, oldest_waiting_at ].compact.min)
+    StageChanges.sweep_quiet_periods!(now: [ now, oldest_waiting_at ].compact.min)
   end
 
   private

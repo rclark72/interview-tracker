@@ -8,7 +8,7 @@ RSpec.describe "Review list", type: :system do
   let!(:offer) do
     Opportunity.start!(stage: "interviewing", company: northwind, role_title: "Staff Engineer").tap do |opportunity|
       OpportunityEmail.create!(opportunity:, email: offer_email)
-      opportunity.move_by_email!("offer", email: offer_email)
+      StageChanges.read_from_email(opportunity, "offer", email: offer_email)
       Flag.create!(record: opportunity, email: offer_email, change_kind: :stage, field_name: "stage",
                    before_value: "interviewing", after_value: "offer", reason: :offer_or_final_stage)
     end
@@ -117,7 +117,7 @@ RSpec.describe "Review list", type: :system do
   it "shows a move to Ghosted, which no Email caused, and undoes it by hand" do
     spec_inbox.update!(backfilled_at: 30.days.ago)
     quiet.stage_changes.update_all(changed_at: 20.days.ago)
-    QuietPeriodSweep.call
+    StageChanges.sweep_quiet_periods!(now: Time.current)
 
     visit root_path(review: "open")
     within(item("Stage moved from Screening to Ghosted")) do

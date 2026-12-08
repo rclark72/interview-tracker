@@ -23,7 +23,7 @@ RSpec.describe QuietPeriod do
 
     it "is nothing for a Prospect or a closed Opportunity" do
       %i[prospect rejected withdrawn].each { expect(countdown(start(_1))).to be_nil }
-      expect(countdown(start(:applied).tap { _1.ghost!(at: now) })).to be_nil
+      expect(countdown(start(:applied).tap { StageChanges.ghost!(_1, at: now) })).to be_nil
     end
 
     it "is nothing while the owner has any open Follow-up" do

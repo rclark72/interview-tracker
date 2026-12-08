@@ -108,8 +108,8 @@ RSpec.describe "Opportunity page", type: :system do
       northwind.update!(notes: "Freight logistics, Series C")
       opportunity = Opportunity.start!(stage: "applied", company: northwind, agency: harbor, role_title: "Staff Engineer",
                                        role_level: "Staff", role_remote: "Hybrid", at: Time.zone.local(2026, 11, 10))
-      opportunity.change_stage_by_hand!("screening", at: Time.zone.local(2026, 11, 18))
-      opportunity.change_stage_by_hand!("interviewing", at: Time.zone.local(2026, 11, 27))
+      StageChanges.by_hand!(opportunity, "screening", at: Time.zone.local(2026, 11, 18))
+      StageChanges.by_hand!(opportunity, "interviewing", at: Time.zone.local(2026, 11, 27))
       Interview.create!(opportunity:, kind: :phone_screen, status: :done, starts_at: Time.zone.local(2026, 11, 20, 10))
       Interview.create!(opportunity:, kind: :onsite, status: :scheduled, starts_at: Time.zone.local(2026, 12, 10, 13),
                         notes: "Four rounds, lunch included")
@@ -160,7 +160,7 @@ RSpec.describe "Opportunity page", type: :system do
   end
 
   it "shows a closed Opportunity ending on its final Stage" do
-    opportunity.change_stage_by_hand!("rejected", at: Time.zone.local(2026, 12, 2))
+    StageChanges.by_hand!(opportunity, "rejected", at: Time.zone.local(2026, 12, 2))
 
     visit opportunity_path(opportunity)
 

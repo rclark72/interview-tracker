@@ -154,7 +154,7 @@ RSpec.describe ExtractionApplier do
     end
 
     it "fills empty fields on a final Opportunity too" do
-      opportunity.move_by_email!(:rejected, email: email)
+      StageChanges.read_from_email(opportunity, :rejected, email: email)
 
       apply(entry(match: opportunity.id, role: { "compensation" => "$200k" }))
 
@@ -271,6 +271,7 @@ RSpec.describe ExtractionApplier do
     end
   end
 
+  # The Stage rules themselves are StageChanges'; these check what the applier does with each reading.
   describe "Stages" do
     it "moves forward, skipping Stages when the Email says so" do
       opportunity = Opportunity.start!(stage: :applied, company: acme)
@@ -282,7 +283,7 @@ RSpec.describe ExtractionApplier do
                                                                 cause: "email", email: source)
     end
 
-    it "never moves backward" do
+    it "keeps the Email on the Opportunity when the rules refuse its Stage" do
       opportunity = Opportunity.start!(stage: :interviewing, company: acme)
 
       apply(entry(match: opportunity.id, stage_change: stage_change("screening")))
@@ -292,43 +293,14 @@ RSpec.describe ExtractionApplier do
       expect(source.reload.opportunities).to eq([ opportunity ])
     end
 
-    it "never leaves Rejected or Withdrawn" do
-      rejected = Opportunity.start!(stage: :rejected, company: acme)
-      withdrawn = Opportunity.start!(stage: :withdrawn, company: acme)
-
-      apply(entry(match: rejected.id, stage_change: stage_change("interviewing")))
-      apply(entry(match: withdrawn.id, stage_change: stage_change("offer")), to: email)
-
-      expect([ rejected.reload.stage, withdrawn.reload.stage ]).to eq(%w[rejected withdrawn])
-    end
-
-    it "returns a Ghosted Opportunity to the Stage it had before on a new related Email" do
+    it "reopens a Ghosted Opportunity on a related Email that names no Stage" do
       opportunity = Opportunity.start!(stage: :screening, company: acme)
-      opportunity.ghost!
+      StageChanges.ghost!(opportunity, at: Time.current)
 
       apply(entry(match: opportunity.id))
 
       expect(opportunity.reload.stage).to eq("screening")
       expect(opportunity.stage_changes.reorder(:id).last).to have_attributes(from_stage: "ghosted", to_stage: "screening", email: source)
-    end
-
-    it "moves a Ghosted Opportunity straight on when the Email names a later Stage" do
-      opportunity = Opportunity.start!(stage: :screening, company: acme)
-      opportunity.ghost!
-
-      apply(entry(match: opportunity.id, stage_change: stage_change("interviewing")))
-
-      expect(opportunity.reload.stage).to eq("interviewing")
-      expect(opportunity.stage_changes.reorder(:id).last).to have_attributes(from_stage: "ghosted", to_stage: "interviewing")
-    end
-
-    it "returns a Ghosted Opportunity to its Stage when the Email names an earlier one" do
-      opportunity = Opportunity.start!(stage: :interviewing, company: acme)
-      opportunity.ghost!
-
-      apply(entry(match: opportunity.id, stage_change: stage_change("applied")))
-
-      expect(opportunity.reload.stage).to eq("interviewing")
     end
   end
 
@@ -592,7 +564,7 @@ RSpec.describe ExtractionApplier do
     end
 
     it "suggests nothing when either Opportunity has closed" do
-      existing.move_by_email!(:rejected, email: source)
+      StageChanges.read_from_email(existing, :rejected, email: source)
 
       apply(entry(role: { "title" => "Senior Software Engineer" }))
 

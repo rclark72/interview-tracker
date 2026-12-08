@@ -194,23 +194,11 @@ class ExtractionApplier
     end
   end
 
-  # Only forward, or to Rejected or Withdrawn. A Ghosted Opportunity returns to the Stage it had
-  # before, then moves on if the Email says so. Moves the rules refuse are left out.
+  # StageChanges decides what the Email's Stage does; a move it makes may be Flagged.
   def move_stage(opportunity, stage_change)
     before = opportunity.stage
-    to = stage_change&.fetch("stage")
-    if to && allowed?(opportunity, to)
-      return if opportunity.move_by_email!(to, email: @email).nil?
-
-      flag_stage(opportunity, stage_change, before:, after: to)
-    elsif opportunity.ghosted?
-      opportunity.reopen_from_ghosted!(email: @email)
-    end
-  end
-
-  def allowed?(opportunity, to)
-    base = opportunity.ghosted? ? opportunity.stage_before_ghosted : opportunity.stage
-    to != opportunity.stage && (to == base || Stage.forward?(base, to))
+    read = StageChanges.read_from_email(opportunity, stage_change&.fetch("stage"), email: @email)
+    flag_stage(opportunity, stage_change, before:, after: read.change.to_stage) if read.moved?
   end
 
   def flag_stage(opportunity, stage_change, before:, after:)

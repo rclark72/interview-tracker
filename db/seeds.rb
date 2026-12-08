@@ -56,7 +56,7 @@ module Seeds
       opp.emails << first_email
       moves.each do |to, mail|
         opp.emails << mail
-        opp.move_by_email!(to, email: mail)
+        StageChanges.read_from_email(opp, to, email: mail)
       end
     end
   end
@@ -218,7 +218,7 @@ ActiveRecord::Base.transaction do
   )
   s.take_part(opp, hana, :recruiter)
   s.interview(opp, kind: :phone_screen, status: :done, at: now - 40.days, minutes: 30, contacts: [ hana ])
-  opp.ghost!(at: now - 26.days)
+  StageChanges.ghost!(opp, at: now - 26.days)
 
   # Final Stages
   s.opportunity(
