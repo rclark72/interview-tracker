@@ -103,6 +103,16 @@ RSpec.describe SyncInboxesJob do
     end
   end
 
+  it "moves an Opportunity whose Quiet period ran out to Ghosted, with a Flag" do
+    inbox.update!(backfilled_at: Time.utc(2026, 10, 1))
+    opportunity = Opportunity.start!(stage: :offer, at: Time.utc(2026, 11, 20))
+
+    poll
+
+    expect(opportunity.reload.stage).to eq("ghosted")
+    expect(Flag.sole).to have_attributes(record: opportunity, reason: "quiet_period")
+  end
+
   it "leaves Emails that passed waiting unprocessed while there is no LLM key" do
     deliver("<call@acme>", subject: "Interview next week?")
 

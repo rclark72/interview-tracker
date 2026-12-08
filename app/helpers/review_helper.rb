@@ -5,7 +5,8 @@ module ReviewHelper
     "new_company" => "a Company not seen before",
     "new_agency" => "an Agency not seen before",
     "several_candidates" => "more than one Opportunity could match",
-    "offer_or_final_stage" => "an Offer or a final Stage"
+    "offer_or_final_stage" => "an Offer or a final Stage",
+    "quiet_period" => "the Quiet period ran out"
   }.freeze
 
   # What the Email changed, in a line.
