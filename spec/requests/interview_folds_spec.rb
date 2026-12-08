@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Same as… on an Interview card", type: :request do
-  let(:opportunity) { Opportunity.start!(stage: "screening", company: Company.create!(name: "EquipmentShare")) }
+  let(:opportunity) { Opportunity.start!(stage: "screening", company: Company.create!(name: "Pinecrest Rentals")) }
   let(:tuesday) { Time.utc(2026, 12, 8, 18) }
   let(:friday) { Time.utc(2026, 12, 4, 18) }
 
