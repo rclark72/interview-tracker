@@ -50,5 +50,6 @@ Rails.application.routes.draw do
       post :test, on: :member
     end
     resource :llm, only: :update, module: :settings
+    resource :quiet_periods, only: :update, module: :settings
   end
 end

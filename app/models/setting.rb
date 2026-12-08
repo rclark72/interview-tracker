@@ -1,5 +1,6 @@
-# The app's single row of settings: one LLM API key per provider, kept encrypted, and the model
-# in use. Saved keys are never shown again, only replaced.
+# The app's single row of settings: one LLM API key per provider, kept encrypted, the model in
+# use, and the Quiet period of each Stage past Prospect. Saved keys are never shown again, only
+# replaced.
 class Setting < ApplicationRecord
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
@@ -14,11 +15,15 @@ class Setting < ApplicationRecord
     "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite", price: { input: 0.25, output: 1.50 } }
   }.freeze
   KEY_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_api_key" }.freeze
+  # Days each Stage can go without hearing from the other side before it becomes Ghosted. A
+  # Prospect waits on the owner, so it has none.
+  QUIET_DAYS_COLUMNS = Stage::CAN_GO_QUIET.index_with { |stage| :"#{stage}_quiet_days" }.freeze
 
   encrypts(*KEY_COLUMNS.values)
   KEY_COLUMNS.each_value { |column| normalizes column, with: ->(key) { key.strip } }
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
+  validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
 
   def self.current
     first || new
@@ -40,6 +45,12 @@ class Setting < ApplicationRecord
   # because the encryption keys were lost, counts as not saved.
   def with_model(model)
     self.class.new(llm_model: model, **KEY_COLUMNS.values.index_with { decryptable_key(_1) })
+  end
+
+  # The Quiet period of a Stage, or nil for a Stage that never becomes Ghosted.
+  def quiet_period(stage)
+    column = QUIET_DAYS_COLUMNS[stage.to_s]
+    public_send(column).days if column
   end
 
   # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.

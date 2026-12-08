@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000043) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000044) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -279,6 +279,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000043) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "filtered_senders_prompted_at"
+    t.integer "applied_quiet_days", default: 30, null: false
+    t.integer "screening_quiet_days", default: 14, null: false
+    t.integer "interviewing_quiet_days", default: 14, null: false
+    t.integer "offer_quiet_days", default: 10, null: false
   end
 
   create_table "stage_changes", force: :cascade do |t|

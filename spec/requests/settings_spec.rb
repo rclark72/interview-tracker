@@ -94,4 +94,32 @@ RSpec.describe "Settings", type: :request do
     patch settings_inbox_path("yahoo"), params: { inbox: { address: "x@yahoo.example" } }
     expect(response).to have_http_status(:not_found)
   end
+
+  it "shows each Stage's Quiet period and saves an edited one" do
+    get settings_path
+    expect(response.body).to include("Quiet periods", "Applied", "Screening", "Interviewing", "Offer")
+    expect(response.body).to include('value="30"', 'value="10"')
+
+    patch settings_quiet_periods_path, params: { setting: { applied_quiet_days: "45", offer_quiet_days: "7" } }
+
+    expect(response).to redirect_to(settings_path)
+    expect(flash[:notice]).to eq("Quiet periods saved.")
+    expect(Setting.current).to have_attributes(applied_quiet_days: 45, offer_quiet_days: 7, screening_quiet_days: 14)
+  end
+
+  it "refuses a Quiet period that isn't a whole number of days, keeping the others" do
+    patch settings_quiet_periods_path, params: { setting: { screening_quiet_days: "0", offer_quiet_days: "7" } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("must be greater than 0")
+    expect(Setting.current).to have_attributes(screening_quiet_days: 14, offer_quiet_days: 10)
+  end
+
+  it "keeps saved LLM keys when Quiet periods are saved" do
+    Setting.create!(anthropic_api_key: "sk-ant")
+
+    patch settings_quiet_periods_path, params: { setting: { interviewing_quiet_days: "20", anthropic_api_key: "" } }
+
+    expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant", interviewing_quiet_days: 20)
+  end
 end

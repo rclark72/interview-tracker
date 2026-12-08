@@ -54,8 +54,9 @@
     in use has a key. Saved keys are never shown again; type a new one to replace it.</p>
 
   <%= form_with model: @setting, url: settings_llm_path, method: :patch, id: "llm", class: "settings-card panel" do |form| %>
-    <% if @setting.errors.any? %>
-      <ul class="form-errors"><% @setting.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+    <% llm_errors = @setting.errors.reject { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
+    <% if llm_errors.any? %>
+      <ul class="form-errors"><% llm_errors.each do |error| %><li><%= error.full_message %></li><% end %></ul>
     <% end %>
 
     <% Setting::LLM_PROVIDERS.each do |provider, name| %>
@@ -72,6 +73,29 @@
             [ "#{model[:name]} (#{Setting::LLM_PROVIDERS[model[:provider]]}#{', no key' unless @setting.llm_key_saved?(model[:provider])})", id ]
           } %>
     </div>
+    <div class="row"><%= form.submit "Save" %></div>
+  <% end %>
+</section>
+
+<section class="settings-section">
+  <h2>Quiet periods</h2>
+  <p class="mute">How many days an Opportunity at each Stage can go without hearing from the other
+    side before it becomes Ghosted. An open Reply owed or Deadline pauses it. A Prospect never
+    becomes Ghosted.</p>
+
+  <%= form_with model: @setting, url: settings_quiet_periods_path, method: :patch, id: "quiet-periods",
+                class: "settings-card panel" do |form| %>
+    <% quiet_errors = @setting.errors.select { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
+    <% if quiet_errors.any? %>
+      <ul class="form-errors"><% quiet_errors.each do |error| %><li><%= error.full_message %></li><% end %></ul>
+    <% end %>
+
+    <% Setting::QUIET_DAYS_COLUMNS.each do |stage, column| %>
+      <div class="field">
+        <%= form.label column, "#{stage.humanize} (days)" %>
+        <%= form.number_field column, min: 1, step: 1, required: true %>
+      </div>
+    <% end %>
     <div class="row"><%= form.submit "Save" %></div>
   <% end %>
 </section>
