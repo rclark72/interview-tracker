@@ -1,8 +1,8 @@
-<div class="card" draggable="true"
+<div class="card"
      data-board-url-param="<%= opportunity_stage_path(opportunity) %>"
      data-board-from-param="<%= closed ? "closed" : opportunity.stage %>"
      data-board-name-param="<%= opportunity.display_name %>"
-     data-action="dragstart->board#start dragend->board#end">
+     data-action="pointerdown->board#grab click->board#swallow:capture">
   <div class="row nowrap">
     <%= brand_mark(opportunity.display_name) %>
     <div>
