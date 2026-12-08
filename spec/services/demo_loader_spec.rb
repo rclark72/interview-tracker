@@ -45,6 +45,27 @@ RSpec.describe DemoLoader do
     expect { merge.undo! }.to change { Opportunity.unmerged.count }.by(1)
   end
 
+  it "Flags every move an Email made to an Offer or a final Stage, as reading the Email does" do
+    load_demo
+
+    moves = StageChange.email.where(to_stage: Flag::FLAGGED_STAGES)
+    expect(moves.count).to be > 1
+    moves.each do |move|
+      expect(Flag.open.offer_or_final_stage.where(record: move.opportunity, email: move.email)).to exist
+    end
+  end
+
+  it "is already as the app's own rules leave it: sweeping Stages and Follow-ups again changes nothing" do
+    travel_to(Time.utc(2027, 3, 10, 17, 30)) do
+      load_demo
+
+      expect {
+        StageChanges.sweep_quiet_periods!(now: Time.current)
+        FollowUpSweep.call
+      }.not_to change { [ StageChange.count, Flag.count, FollowUp.count, FollowUp.open.count ] }
+    end
+  end
+
   it "waits on the owner for a Suggested change to a Locked field and a Merge suggestion" do
     load_demo
 

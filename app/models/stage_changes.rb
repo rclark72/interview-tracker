@@ -5,6 +5,8 @@
 # - read_from_email: a Stage an Email names. Only forward, or to Rejected or Withdrawn; nothing
 #   leaves a final Stage. A Ghosted Opportunity returns to the Stage it held before, or moves
 #   forward of that one; any related Email reopens it, naming a Stage or not.
+# - flag_read!: a Stage an Email gave is Flagged for the owner to check when it is an Offer or a
+#   final Stage, or was read with low confidence.
 # - by_hand!: the owner can move it anywhere, out of a final Stage too. Undoing a Flag is one.
 # - sweep_quiet_periods!: every Opportunity whose Quiet period ran out by now becomes Ghosted,
 #   dated when it ran out, with a Flag for the owner to confirm or undo. Moves made by a Backfill
@@ -37,6 +39,12 @@ module StageChanges
         Read.new(outcome: to.nil? || to == opportunity.stage ? :unchanged : :refused, change: nil)
       end
     end
+  end
+
+  # change: a Stage change an Email made, moving an Opportunity or starting it.
+  def flag_read!(change, low_confidence: false)
+    flag!(change, :offer_or_final_stage) if Flag::FLAGGED_STAGES.include?(change.to_stage)
+    flag!(change, :low_confidence) if low_confidence
   end
 
   # Returns the Stage change, or nil when the Opportunity already holds that Stage.
@@ -73,7 +81,7 @@ module StageChanges
         next if first_backfill_finished_at.nil? || change.changed_at <= first_backfill_finished_at
         next if moved_by_backfill?(opportunity, change, inboxes)
 
-        flag_ghosted(opportunity, change)
+        flag!(change, :quiet_period)
       end
     end
   end
@@ -101,9 +109,9 @@ module StageChanges
     to == base || Stage.forward?(base, to)
   end
 
-  def flag_ghosted(opportunity, change)
-    Flag.create!(record: opportunity, reason: :quiet_period, change_kind: :stage, field_name: "stage",
+  def flag!(change, reason)
+    Flag.create!(record: change.opportunity, reason:, change_kind: :stage, field_name: "stage", email: change.email,
                  before_value: change.from_stage, after_value: change.to_stage)
   end
-  private_class_method :allowed_by_email?, :flag_ghosted
+  private_class_method :allowed_by_email?, :flag!
 end

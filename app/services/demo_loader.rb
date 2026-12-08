@@ -100,9 +100,8 @@ class DemoLoader
     take_part(opp, marcus, :hiring_manager)
     take_part(opp, marcus, :interviewer)
     interview(opp, kind: :phone_screen, status: :done, at: now - 14.days, minutes: 30, contacts: [ priya ])
-    technical = interview(opp, kind: :technical, status: :scheduled, at: (now + 2.days).change(hour: 15), minutes: 60,
-                               contacts: [ marcus ], calendar_uid: "demo-meta-tech@meta.com")
-    follow_up(opp, :prep, "Prepare for the technical interview with Marcus", due_on: today + 1, interview: technical)
+    interview(opp, kind: :technical, status: :scheduled, at: (now + 2.days).change(hour: 15), minutes: 60,
+                   contacts: [ marcus ], calendar_uid: "demo-meta-tech@meta.com")
     opp.follow_ups.add_by_hand!(what: "Ask Priya about relocation support", due_on: today + 5)
     interview(opp, kind: :onsite, status: :proposed, contacts: [ marcus ],
                    notes: "Priya mentioned a half-day onsite after the technical round.")
@@ -138,9 +137,8 @@ class DemoLoader
     interview(opp, kind: :phone_screen, status: :done, at: now - 16.days, minutes: 30, contacts: [ dana ])
     interview(opp, kind: :technical, status: :scheduled, at: (now + 1.day).change(hour: 13), minutes: 90,
                    contacts: [ wei, kofi ], notes: "Moved from Monday at their request.")
-    coffee = interview(opp, kind: :other, status: :done, at: (now - 1.day).change(hour: 11), minutes: 30,
-                            contacts: [ wei ], notes: "Informal coffee chat with the hiring manager.")
-    follow_up(opp, :thank_you, "Send Wei a thank-you note for the coffee chat", due_on: today + 1, interview: coffee)
+    interview(opp, kind: :other, status: :done, at: (now - 1.day).change(hour: 11), minutes: 30,
+                   contacts: [ wei ], notes: "Informal coffee chat with the hiring manager.")
 
     # Screening: Dell, phone screen in four days
     opp = opportunity(
@@ -196,8 +194,7 @@ class DemoLoader
       ]
     )
     take_part(opp, greta, :recruiter)
-    flag_stage_change(opp.stage_changes.last, reason: :offer_or_final_stage)
-    follow_up(opp, :deadline, "Answer the written offer", due_on: today + 3, email: opp.stage_changes.last.email)
+    asks(opp, { "kind" => "deadline", "what" => "Answer the written offer", "due_on" => today + 3 })
     interview(opp, kind: :onsite, status: :done, at: now - 20.days, minutes: 240, contacts: [ greta ])
 
     # Applied via an Agency, Company not yet disclosed
@@ -276,8 +273,8 @@ class DemoLoader
     TEXT
     opp.update!(company: company("Calm"))
     take_part(opp, theo, :recruiter)
-    follow_up(opp, :reply_owed, "Tell Theo whether to go ahead with the Director search", due_on: today - 1,
-                                                                                       email: opp.emails.first)
+    asks(opp, { "kind" => "reply_owed", "what" => "Tell Theo whether to go ahead with the Director search",
+                "due_on" => today - 1 }, email: opp.emails.first)
 
     # Ghosted: GitLab went quiet after the screen
     opp = opportunity(
@@ -296,7 +293,6 @@ class DemoLoader
     )
     take_part(opp, hana, :recruiter)
     interview(opp, kind: :phone_screen, status: :done, at: now - 40.days, minutes: 30, contacts: [ hana ])
-    flag_stage_change(StageChanges.ghost!(opp, at: now - 26.days), reason: :quiet_period)
 
     # Shopify: the owner applied, then a recruiter wrote about the same opening. The tracker merged
     # the two on its own, and Flagged it.
@@ -363,13 +359,15 @@ class DemoLoader
 
         Theo
       TEXT
-      stage: :prospect, agency: keystone, role_title: "Fractional CTO", role_employment_type: :contract,
-      moves: [ [ :withdrawn, email("Re: Fractional CTO opportunity", from: OWNER, at: now - 33.days, direction: :sent,
-                                   to: [ address(theo) ], body: <<~TEXT) ] ]
-        Thanks Theo, I appreciate you thinking of me, but I'm only looking at full-time roles right
-        now. Happy to stay in touch.
-      TEXT
+      stage: :prospect, agency: keystone, role_title: "Fractional CTO", role_employment_type: :contract
     )
+    # The owner turned it down and moved it to Withdrawn.
+    opp.emails << email("Re: Fractional CTO opportunity", from: OWNER, at: now - 33.days, direction: :sent,
+                                                           to: [ address(theo) ], body: <<~TEXT)
+      Thanks Theo, I appreciate you thinking of me, but I'm only looking at full-time roles right
+      now. Happy to stay in touch.
+    TEXT
+    StageChanges.by_hand!(opp, :withdrawn, at: now - 33.days)
     take_part(opp, theo, :recruiter)
 
     # Filtered emails: stopped by the cheap rules before the LLM, so only their headers are kept.
@@ -384,6 +382,11 @@ class DemoLoader
           relevant: false, relevance_reason: "Job alert, not written to the owner", body: <<~TEXT)
       Backend Engineer jobs near you: 30 new matches this week. See all jobs.
     TEXT
+
+    # What the app's own rules make from all that: GitLab's Quiet period ran out, so it is Ghosted
+    # with a Flag, and the Interviews get their Prep and Thank-you Follow-ups.
+    StageChanges.sweep_quiet_periods!(now:)
+    FollowUpSweep.call(now:)
   end
 
   # The browser gives a zone such as America/Chicago; Settings keeps one of Rails' names. Rails
@@ -418,9 +421,10 @@ class DemoLoader
   end
 
   def inbox
-    # Connected, with its Backfill read and its Filtered senders already skimmed.
-    @inbox ||= Inbox.create!(provider: :fastmail, address: OWNER, status: :connected, backfill_from: now - 2.months,
-                             backfilled_at: now, filtered_senders_prompted_at: now)
+    # Connected for two months, with its Backfill long read and its Filtered senders skimmed. Every
+    # demo Email came after the Backfill, so the app treats the moves they caused as news.
+    @inbox ||= Inbox.create!(provider: :fastmail, address: OWNER, status: :connected, backfill_from: now - 3.months,
+                             backfilled_at: now - 2.months, filtered_senders_prompted_at: now)
   end
 
   def next_message_id(from)
@@ -459,23 +463,21 @@ class DemoLoader
       opp.emails << first_email
       moves.each do |to, mail|
         opp.emails << mail
-        StageChanges.read_from_email(opp, to, email: mail)
+        read = StageChanges.read_from_email(opp, to, email: mail)
+        read.moved? or raise "#{mail.subject} should move the Opportunity to #{to}"
+        StageChanges.flag_read!(read.change)
       end
     end
-  end
-
-  # A Flag on a Stage change for the owner to check, as the app makes them.
-  def flag_stage_change(change, reason:)
-    Flag.create!(record: change.opportunity, change_kind: :stage, field_name: "stage", reason:, email: change.email,
-                 before_value: change.from_stage, after_value: change.to_stage)
   end
 
   def today
     now.to_date
   end
 
-  def follow_up(opportunity, kind, what, due_on:, email: nil, interview: nil)
-    opportunity.follow_ups.create!(kind:, what:, due_on:, email:, interview:, source: email ? :email : :interview)
+  # Follow-ups an Email asks for, added as extraction adds them. By default the latest Email.
+  def asks(opportunity, *asks, email: opportunity.stage_changes.last.email)
+    asks = asks.map { _1.merge("due_on" => _1["due_on"].iso8601) }
+    ExtractionApplier::FollowUps.new(opportunity, email:).apply!(asks:, completed: [])
   end
 
   def take_part(opportunity, contact, part)
