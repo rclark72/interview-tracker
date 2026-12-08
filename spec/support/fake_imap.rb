@@ -109,8 +109,25 @@ class FakeImap
     when "UID" then [ "UID", message.uid ]
     when "INTERNALDATE" then [ "INTERNALDATE", message.internal_date.strftime("%d-%b-%Y %H:%M:%S %z") ]
     when "BODY.PEEK[]" then [ "BODY[]", message.raw ]
+    when "BODYSTRUCTURE" then [ "BODYSTRUCTURE", structure(Mail.new(message.raw)) ]
     when /\ABODY\.PEEK\[(HEADER.*)\]\z/ then [ "BODY[#{$1}]", message.header ]
     else [ attr, message.attrs[attr] ]
+    end
+  end
+
+  # Builds the structure a server would report from the message text.
+  def structure(part)
+    if part.multipart?
+      Net::IMAP::BodyTypeMultipart.new("MULTIPART", part.sub_type.to_s.upcase, part.parts.map { structure(_1) },
+                                        nil, nil, nil, nil, nil)
+    else
+      disposition = part.content_disposition && Net::IMAP::ContentDisposition.new(
+        part.content_disposition.split(";").first.strip.upcase,
+        part.filename ? { "FILENAME" => part.filename } : {}
+      )
+      params = part.content_type_parameters.to_h.transform_keys(&:upcase)
+      Net::IMAP::BodyTypeBasic.new((part.main_type || "text").upcase, (part.sub_type || "plain").upcase, params,
+                                   nil, nil, "7BIT", part.body.raw_source.bytesize, nil, disposition, nil, nil, nil)
     end
   end
 

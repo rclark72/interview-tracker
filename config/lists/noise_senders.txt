@@ -1,0 +1,8 @@
+# Senders the prefilter stops unless an always-pass rule matches first. Exact addresses only,
+# never whole domains: one sender on a domain may send interview mail while another sends alerts.
+# Decided in "Prefilter rules for which emails reach the LLM". jobs-noreply@linkedin.com stays
+# off this list because it also sends "your application was sent" notices.
+jobalerts-noreply@linkedin.com
+editors-noreply@linkedin.com
+messages-noreply@linkedin.com
+# TODO(owner): exact Glassdoor, Jobot and talent500 sender addresses.

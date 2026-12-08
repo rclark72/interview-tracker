@@ -25,18 +25,11 @@ class EmailSources
   private
 
   def fetch_one(box, email)
-    uid = current_uid(box, email)
+    uid = box.current_uid(uid: email.uid, uidvalidity: email.uidvalidity, message_id: email.message_id)
     raw = uid && box.raw(uid)
     return false unless raw
 
     email.update!(raw_source: raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub,
                   uidvalidity: box.uidvalidity, uid:)
-  end
-
-  # A UID is only good within its UIDVALIDITY; after a change, find the message by Message-ID.
-  def current_uid(box, email)
-    return email.uid if email.uidvalidity == box.uidvalidity
-
-    box.uids_with_message_id(email.message_id).first
   end
 end

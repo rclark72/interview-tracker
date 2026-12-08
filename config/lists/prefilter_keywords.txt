@@ -1,0 +1,20 @@
+# Words that pass an Email to the LLM when found in its subject or body, any case. Each entry
+# matches at the start of a word, so "interview" also matches "interviews" and "interviewing",
+# but "role" does not match "controller". The list is broad on purpose: the prefilter favours
+# recall, and the LLM rejects Lookalikes. Decided in "Prefilter rules for which emails reach the LLM".
+interview
+recruit
+application
+applied
+role
+position
+opportunit
+availability
+available
+next step
+offer
+hiring
+candida
+phone screen
+résumé
+resume

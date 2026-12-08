@@ -16,4 +16,10 @@ RSpec.describe Email do
     expect(build(processing_state: :checked, relevant: false, relevance_reason: "job alert")).to be_lookalike
     expect(build(processing_state: :checked)).not_to be_valid
   end
+
+  it "is a Filtered email only with the rule that stopped it and no body" do
+    expect(build(processing_state: :filtered, prefilter_rule: "noise_list")).to be_valid
+    expect(build(processing_state: :filtered)).not_to be_valid
+    expect(build(processing_state: :filtered, prefilter_rule: "no_match", raw_source: "body")).not_to be_valid
+  end
 end
