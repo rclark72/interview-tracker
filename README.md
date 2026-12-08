@@ -24,13 +24,17 @@ polls at once, wherever the app runs.
 
 ## Settings
 
-Open `/settings` to save each Inbox's address and app password, test the connection, save
-an API key per LLM provider with the model in use, and set each Stage's Quiet period in days
-(Applied 30, Screening 14, Interviewing 14, Offer 10 by default). After every poll, an
-Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the Review list; moves
-whose period ran out before the first backfill finished are not Flagged. Saved secrets are never shown again, only
+Open `/settings` to save each Inbox's address and app password, test the connection, save an API
+key per LLM provider with the model in use, and set each Stage's Quiet period in days (Applied 30,
+Screening 14, Interviewing 14, Offer 10 by default). Saved secrets are never shown again, only
 replaced. A banner on every page lists what is left to set up, and another names any Inbox whose
 login was refused: it is not read again until a new password is saved or Test connection succeeds.
+
+After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the
+Review list. There is no Flag when the period ran out on or before the moment the first Inbox to
+finish its 2-month backfill finished it (an Inbox added later doesn't change that moment), or while
+no Inbox has finished one: those Opportunities went quiet in old mail. An old Reply owed or
+Deadline that the backfill closes as Not needed doesn't restart the Quiet period.
 
 ## Branch environments
 

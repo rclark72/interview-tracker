@@ -2,9 +2,10 @@
 # Flag for the owner to confirm or undo (release one spec, section 11). Safe to run any number of
 # times; runs after every poll.
 #
-# Moves made during the first backfill are not Flagged: those whose Quiet period ran out before
-# the latest Inbox backfill finished, or while no Inbox has finished one. They come from old mail
-# the owner already knows went quiet.
+# Moves made during the first backfill are not Flagged: those whose Quiet period ran out on or
+# before the moment the first Inbox to finish its backfill finished it, or while no Inbox has
+# finished one. They come from old mail the owner already knows went quiet. An Inbox added later
+# doesn't move that moment.
 class QuietPeriodSweep
   def self.call(now: Time.current)
     new(now).call
@@ -13,7 +14,7 @@ class QuietPeriodSweep
   def initialize(now)
     @now = now
     @setting = Setting.current
-    @backfill_finished_at = Inbox.maximum(:backfilled_at)
+    @first_backfill_finished_at = Inbox.minimum(:backfilled_at)
   end
 
   def call
@@ -33,7 +34,7 @@ class QuietPeriodSweep
   end
 
   def during_first_backfill?(ran_out_at)
-    @backfill_finished_at.nil? || ran_out_at <= @backfill_finished_at
+    @first_backfill_finished_at.nil? || ran_out_at <= @first_backfill_finished_at
   end
 
   def flag(opportunity, change)

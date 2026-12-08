@@ -252,6 +252,16 @@ RSpec.describe QuietPeriodSweep do
       expect(Flag.count).to eq(0)
     end
 
+    it "dates the first backfill from the earliest Inbox to finish one, not from one added later" do
+      spec_inbox.update!(backfilled_at: start + 10.days)
+      Inbox.create!(provider: :gmail, address: "owner@gmail.example", backfilled_at: start + 40.days)
+      started(:applied)
+
+      sweep(at: start + 40.days)
+
+      expect(Flag.sole).to have_attributes(reason: "quiet_period")
+    end
+
     it "is not restarted by the backfill rule closing an old ask, so the move dates from the history and has no Flag" do
       backfill_done = start + 50.days
       opportunity = travel_to(backfill_done - 1.hour) do
