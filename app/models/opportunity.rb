@@ -19,6 +19,9 @@ class Opportunity < ApplicationRecord
   belongs_to :company, optional: true
   belongs_to :agency, optional: true
   belongs_to :merged_into, class_name: "Opportunity", optional: true
+  # The Opportunities merged into it go with it.
+  has_many :merged_away, class_name: "Opportunity", foreign_key: :merged_into_id, inverse_of: :merged_into,
+                         dependent: :destroy
 
   has_many :stage_changes, -> { in_order }, dependent: :destroy
   has_many :participants, dependent: :destroy

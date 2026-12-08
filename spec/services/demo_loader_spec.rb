@@ -118,7 +118,7 @@ RSpec.describe DemoLoader do
     load_demo
 
     expect(Inbox.sole).to have_attributes(provider: "fastmail", status: "connected", password_saved?: false,
-                                             backfilled_at: be_present)
+                                             backfilled_at: be_present, first_backfilled_at: be_present)
     expect(Email.distinct.pluck(:inbox_id)).to eq([ Inbox.sole.id ])
   end
 
@@ -146,5 +146,14 @@ RSpec.describe DemoLoader do
 
     expect(Setting.current.time_zone).to eq("Mountain Time (US & Canada)")
     expect(Interview.where.not(time_zone: nil).pluck(:time_zone).uniq).to eq([ "America/Boise" ])
+  end
+
+  it "can be wiped with its history, as Reset demo and Set it up for real do" do
+    load_demo
+
+    expect { Opportunity.find_each(&:destroy!) }.to change(StageChange, :count).to(0)
+      .and change(Flag.where(record_type: "Opportunity"), :count).to(0)
+      .and change(FollowUp, :count).to(0)
+      .and change(Interview, :count).to(0)
   end
 end
