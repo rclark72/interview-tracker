@@ -1,0 +1,51 @@
+require "rails_helper"
+
+# Issue #120's done-when (onboarding spec, section 7): credits revoked mid-run show the banner and
+# pause extraction, and fixing the key catches up with no other owner action.
+RSpec.describe "Catching up once the LLM key passes again", type: :request do
+  include ActiveJob::TestHelper
+
+  # https://platform.claude.com/docs/en/api/errors: 402 billing_error.
+  def no_credits
+    { status: 402, headers: { "Content-Type" => "application/json" },
+      body: { type: "error", error: { type: "billing_error", message: "Your credit balance is too low" } }.to_json }
+  end
+
+  def answer(body) = { status: 200, headers: { "Content-Type" => "application/json" }, body: anthropic_body(body) }
+
+  # Extraction and the key test's first call make no web search; lookups and its second call do.
+  def stub_calls(plain, search)
+    stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).with { !web_search_request?("anthropic", _1) }.to_return(*plain)
+    stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).with { web_search_request?("anthropic", _1) }.to_return(*search)
+  end
+
+  it "pauses when the credits run out mid-run, then extracts and looks up what waited once a topped-up key is saved" do
+    llm_setting
+    not_a_job = answer({ "relevant" => false, "reason" => "A newsletter.", "opportunities" => [] })
+    stub_calls([ not_a_job, no_credits ], [ no_credits ])
+    raw_source = file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")
+    emails = 3.times.map { Email.create!(email_attributes(raw_source:)) }
+
+    company = perform_enqueued_jobs do
+      ExtractUnprocessedEmailsJob.perform_later
+      Company.create!(name: "Northwind Freight")
+    end
+
+    expect(emails.map { _1.reload.processing_state }).to eq(%w[checked unprocessed unprocessed])
+    expect(company.profile.reload).to have_attributes(status: "failed", key_failure: "no_credits")
+    expect(WebMock).to have_requested(:post, LlmSpecHelpers::ANTHROPIC_URL).times(3)
+    get root_path
+    expect(response.body).to include("Reading mail is paused")
+
+    stub_calls([ not_a_job ], [ answer({ "found" => false }) ])
+    perform_enqueued_jobs do
+      patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-topped-up" } }
+    end
+
+    expect(emails.map { _1.reload.processing_state }).to all(eq("checked"))
+    expect(company.profile.reload).to have_attributes(status: "not_found", key_failure: nil)
+    expect(Setting.current).to have_attributes(llm_key_failing?: false, llm_key_can_search: :yes)
+    get root_path
+    expect(response.body).not_to include("Reading mail is paused")
+  end
+end
