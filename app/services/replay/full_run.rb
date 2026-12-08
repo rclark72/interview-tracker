@@ -30,7 +30,7 @@ module Replay
     # One set of samples replayed from an empty database: what happened to each, and what
     # extraction made.
     Replayed = Data.define(:samples, :outcomes, :opportunities) do
-      def dir = samples.dir
+      def dir = samples.shown_dir
 
       # This set's lines in the saved run.
       def results = outcomes.map { _1.result(synthetic: samples.synthetic?) }

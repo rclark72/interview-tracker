@@ -44,6 +44,13 @@ module Replay
 
     def synthetic? = false
 
+    # The folder as a report shows it: relative to the repository when inside it, so a report of
+    # the committed synthetic Emails reads the same in every checkout.
+    def shown_dir
+      path = Pathname(dir).expand_path
+      path.ascend.include?(Rails.root) ? path.relative_path_from(Rails.root).to_s : dir
+    end
+
     def each(&)
       samples.each(&)
     end
