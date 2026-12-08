@@ -54,7 +54,8 @@ RSpec.describe SendOnFilteredEmailJob do
   end
 
   it "fetches nothing and sends nothing on while the Demo runs" do
-    llm_setting.update!(demo_loaded: true)
+    llm_setting
+    start_demo
     allow(Imap::Session).to receive(:open)
 
     described_class.perform_now(email)

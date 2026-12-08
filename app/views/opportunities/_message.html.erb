@@ -34,7 +34,7 @@
   <% elsif email.filtered? %>
     <div class="row sm mute">
       Kept from the LLM: <%= filtered_rule_label(email.prefilter_rule) %>. Only its headers are stored.
-      <%= outside_demo do %>
+      <%= outside_demo(:send_on) do %>
         <%= button_to "Check this email", send_on_filtered_email_path(email), class: "sm", form_class: "inline" %>
       <% end %>
     </div>

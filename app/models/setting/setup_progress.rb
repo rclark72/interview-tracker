@@ -28,10 +28,10 @@ class Setting
     def setup_finished? = setup_finished_at?
 
     # Mail is read once setup finishes, and never while the Demo runs (onboarding spec, section 8).
-    def reads_mail? = setup_finished? && !demo_loaded?
+    def reads_mail? = setup_finished? && Demo.allows?(:sync, self)
 
     # Neither set up nor the Demo: the Finish setting up banner shows.
-    def setup_unfinished? = !setup_finished? && !demo_loaded?
+    def setup_unfinished? = !setup_finished? && !Demo.running?(self)
 
     # Start reading my mail: marks setup finished and starts the Backfill, which only then reads
     # mail (SyncInboxesJob). Finishing needs one connected Inbox: false, with nothing done, without.

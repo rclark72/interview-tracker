@@ -2,7 +2,7 @@
 # company", which clears it and, given the right website, looks it up again from there. While the
 # LLM key in use is failing or can't search, the lookup is held back and the notice says why.
 class Companies::ProfilesController < ApplicationController
-  before_action :not_available_in_demo, only: :create
+  not_available_in_demo :look_up_again, only: :create
 
   def create
     company = Company.find(params[:company_id])

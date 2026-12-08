@@ -1,5 +1,5 @@
-# Loads the Demo (DemoLoader), the same made-up job search as "Try it with demo data", in the
-# time zone of the Settings. Runs once: it does nothing when any Opportunity exists, so
+# Starts the Demo, the same made-up job search as "Try it with demo data", in the time zone of the
+# Settings. Runs once: it does nothing once anything is in the tracker, so
 # `bin/rails db:seed:replant` starts over.
 
 # db:prepare also runs this file when it creates the database, which is how bin/setup makes a new
@@ -12,12 +12,12 @@ if top_level_tasks.include?("db:prepare") && (top_level_tasks & seeding_tasks).e
   return
 end
 
-if Opportunity.exists?
-  puts "Seeds skipped: Opportunities already exist."
+# The same start as "Try it with demo data" (Demo.start!), so a seeded tracker is in the Demo:
+# its banner shows and nothing reads mail. It only loads on an empty tracker before setup finishes.
+unless Demo.start!(time_zone: Setting.current.time_zone)
+  puts "Seeds skipped: the Demo only loads on an empty tracker before setup finishes."
   return
 end
-
-DemoLoader.call(time_zone: Setting.current.time_zone)
 
 puts "Loaded the demo: #{Opportunity.count} Opportunities: " +
   Opportunity.group(:stage).count.map { |stage, count| "#{count} #{stage}" }.join(", ")

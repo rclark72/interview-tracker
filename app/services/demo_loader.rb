@@ -1,5 +1,6 @@
-# Loads the Demo: a made-up job search for trying the tracker, behind "Try it with demo data" and
-# `bin/rails db:seed` (onboarding spec, section 8). Expects an empty tracker.
+# Loads the Demo's data: a made-up job search for trying the tracker, behind "Try it with demo
+# data" and `bin/rails db:seed` (onboarding spec, section 8). Expects an empty tracker. Starting,
+# resetting and leaving the Demo, and its time zone in Settings, are Demo's.
 #
 # Stages move through the same rules the app uses, so each Opportunity carries a believable
 # history of Stage changes, mostly caused by Emails. Times are relative to when it is loaded, in
@@ -27,7 +28,6 @@ class DemoLoader
 
   def call
     ActiveRecord::Base.transaction do
-      Setting.current.update!(time_zone: setting_zone_name)
       load_pipeline
     end
   end
@@ -465,21 +465,6 @@ class DemoLoader
 
   def theo
     @theo ||= contact("Theo Grant", "theo@keystonesearch.example", employer: keystone)
-  end
-
-  # The browser gives a zone such as America/Chicago; Settings keeps one of Rails' names. Rails
-  # names only some zones, so one it doesn't (America/Boise) gets a named zone whose clock reads
-  # the same all year (Mountain Time), else one that reads the same now.
-  def setting_zone_name
-    named = ActiveSupport::TimeZone.all
-    named.find { _1 == @zone }&.name ||
-      named.find { _1.tzinfo.name == @zone_name }&.name ||
-      named.find { |zone| year_of_months.all? { _1.in_time_zone(zone).utc_offset == _1.in_time_zone(@zone).utc_offset } }&.name ||
-      named.find { now.in_time_zone(_1).utc_offset == now.utc_offset }.name
-  end
-
-  def year_of_months
-    (0..11).map { now.beginning_of_year + _1.months + 14.days }
   end
 
   def company(name, *domains, notes: nil)

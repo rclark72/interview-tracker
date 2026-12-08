@@ -33,7 +33,7 @@ no Email is extracted, and Test connection, Check this email, Look up again and 
 available. Company logos and profiles are fetched only once their key is saved in Settings. The
 demo banner's **Reset demo** loads it again with fresh dates; **Set it up for real** wipes it and
 opens the checklist where you left it. Both keep the LLM keys, the Brandfetch client ID and an
-Inbox with no mail read. `bin/rails db:seed` loads the same data without entering the Demo.
+Inbox with no mail read. `bin/rails db:seed` starts the same Demo, with its banner, on an empty tracker.
 
 ```sh
 bin/dev   # starts the app again later: web (PORT, default 3000), Sidekiq and Redis (REDIS_PORT, default 6379)

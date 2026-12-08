@@ -52,7 +52,7 @@
       </div>
       <div class="row">
         <%= form.submit "Save" %>
-        <%= outside_demo do %>
+        <%= outside_demo(:test_connection) do %>
           <%# The button's _method comes after the form's hidden one, so the test is a POST. %>
           <%= form.button "Test connection", formaction: test_settings_inbox_path(inbox),
                 name: "_method", value: "post", data: { turbo_submits_with: "Testing…" } %>
@@ -76,7 +76,7 @@
   <%= form_with model: @new_inbox, url: settings_inboxes_path, method: :post,
                 id: "new-inbox", class: "settings-card panel", data: { controller: "provider-fields" } do |form| %>
     <h3>Add an Inbox</h3>
-    <%= outside_demo do %>
+    <%= outside_demo(:add_inbox) do %>
       <% if @new_inbox.errors.any? %>
         <ul class="form-errors"><% @new_inbox.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
       <% end %>

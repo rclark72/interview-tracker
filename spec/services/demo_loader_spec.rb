@@ -138,7 +138,6 @@ RSpec.describe DemoLoader do
     loaded_at = Time.utc(2027, 3, 10, 17, 30)
     travel_to(loaded_at) { load_demo(time_zone: "Pacific Time (US & Canada)") }
 
-    expect(Setting.current.time_zone).to eq("Pacific Time (US & Canada)")
     expect(Email.pluck(:sent_at)).to all(be_between(loaded_at - 60.days, loaded_at))
     expect(StageChange.pluck(:changed_at)).to all(be_between(loaded_at - 60.days, loaded_at))
     upcoming = Interview.scheduled.where(starts_at: loaded_at..)
@@ -147,17 +146,11 @@ RSpec.describe DemoLoader do
     expect(upcoming.map { _1.starts_at.in_time_zone("Pacific Time (US & Canada)").hour }).to all(be_between(9, 17))
   end
 
-  it "takes the browser's time zone as well as a Settings one" do
-    load_demo(time_zone: "America/Chicago")
-
-    expect(Setting.current.time_zone).to eq("Central Time (US & Canada)")
-  end
-
-  it "takes a browser time zone Rails has no name for, keeping one with the same clock" do
+  it "dates Interviews in a browser time zone Rails has no name for, leaving Settings alone" do
     travel_to(Time.utc(2027, 3, 10, 17, 30)) { load_demo(time_zone: "America/Boise") }
 
-    expect(Setting.current.time_zone).to eq("Mountain Time (US & Canada)")
     expect(Interview.where.not(time_zone: nil).pluck(:time_zone).uniq).to eq([ "America/Boise" ])
+    expect(Setting.current.time_zone).to eq(Setting.column_defaults["time_zone"])
   end
 
   it "can be wiped with its history, as Reset demo and Set it up for real do" do

@@ -116,7 +116,7 @@ class Inbox < ApplicationRecord
 
   # The Inboxes Settings and the banners show. While the Demo runs, an Inbox with no mail read,
   # left from an unfinished setup, is hidden (onboarding spec, section 8).
-  def self.shown = Setting.current.demo_loaded? ? with_mail_read : all
+  def self.shown = Demo.running? ? with_mail_read : all
 
   # The one the setup checklist's First Inbox step shows.
   def self.last_added = order(:id).last

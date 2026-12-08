@@ -217,8 +217,10 @@ RSpec.describe SyncInboxesJob do
     expect(imap.commands).to include(:examine)
   end
 
+  # The Demo only starts before setup finishes, when nothing is read anyway; this checks the
+  # Demo's own guard (Demo.allows?(:sync)) should the two ever meet.
   it "reads nothing while the Demo runs" do
-    Setting.current.update!(demo_loaded: true)
+    allow(Demo).to receive(:running?).and_return(true)
 
     described_class.perform_now
 

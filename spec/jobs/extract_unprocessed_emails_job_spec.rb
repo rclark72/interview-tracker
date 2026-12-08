@@ -44,7 +44,8 @@ RSpec.describe ExtractUnprocessedEmailsJob do
   end
 
   it "leaves Emails waiting while the Demo runs, even with a key saved" do
-    llm_setting.update!(demo_loaded: true)
+    llm_setting
+    start_demo
     waiting_email
 
     described_class.perform_now
@@ -88,7 +89,8 @@ RSpec.describe ExtractEmailJob do
   end
 
   it "makes no LLM call while the Demo runs, even with a key saved" do
-    llm_setting.update!(demo_loaded: true)
+    llm_setting
+    start_demo
     email = Email.create!(email_attributes(raw_source: file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")))
 
     described_class.perform_now(email)
