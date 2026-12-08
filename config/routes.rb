@@ -14,4 +14,12 @@ Rails.application.routes.draw do
   resources :opportunities, only: [] do
     resource :stage, only: :update, module: :opportunities
   end
+
+  resource :settings, only: :show do
+    # One Inbox per provider (gmail, fastmail), created the first time it's saved.
+    resources :inboxes, only: :update, param: :provider, module: :settings do
+      post :test, on: :member
+    end
+    resource :llm, only: :update, module: :settings
+  end
 end

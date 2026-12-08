@@ -20,6 +20,13 @@ entered again.
 `SYNC_SCHEDULE=0` turns the scheduled sync off. It is on by default in the main checkout and off
 by default in branch worktrees. Nothing is scheduled yet.
 
+## Settings
+
+Open `/settings` to save each Inbox's address and app password, test the connection, and save
+an API key per LLM provider with the model in use. Saved secrets are never shown again, only
+replaced. A banner on every page lists what is left to set up, and another names any Inbox whose
+login was refused: it is not read again until a new password is saved or Test connection succeeds.
+
 ## Branch environments
 
 Each branch can run beside the main checkout with its own worktree, database, Redis and URL, so

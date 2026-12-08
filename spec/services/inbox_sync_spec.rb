@@ -150,15 +150,27 @@ RSpec.describe InboxSync do
     expect(Email.sole).to have_attributes(from_address: "unknown@sender.invalid", from_name: "not an address", sent_at: Time.utc(2026, 12, 1, 10))
   end
 
-  it "marks the Inbox failing when the server can't be reached, and connected again once it can" do
-    broken = ->(_inbox, &_block) { raise FakeImap.no("[AUTHENTICATIONFAILED] Invalid credentials") }
+  it "marks the Inbox failing when the login is refused, and connected again once it works" do
+    refusing = FakeImap.new(refuse_login: "[AUTHENTICATIONFAILED] Invalid credentials")
+    through_session = ->(server) { ->(inbox, &block) { Imap::Session.open(inbox, client: ->(*) { server }, &block) } }
 
-    result = InboxSync.call(gmail, connect: broken, today:)
+    result = InboxSync.call(gmail, connect: through_session.(refusing), today:)
 
     expect(result).not_to be_ok
     expect(gmail.reload).to have_attributes(status: "failing", last_error: include("Invalid credentials"))
-    sync(gmail)
+    expect(Inbox.pollable).not_to include(gmail)
+    InboxSync.call(gmail, connect: through_session.(imap), today:)
     expect(gmail.reload).to have_attributes(status: "connected", last_error: nil)
+  end
+
+  it "only records a network error, so the next poll tries again" do
+    unreachable = ->(_inbox, &_block) { raise Errno::ECONNREFUSED }
+
+    result = InboxSync.call(gmail, connect: unreachable, today:)
+
+    expect(result).not_to be_ok
+    expect(gmail.reload).to have_attributes(status: "not_set_up", last_error: include("Connection refused"))
+    expect(Inbox.pollable).to include(gmail)
   end
 
   it "only ever sends read-only commands" do

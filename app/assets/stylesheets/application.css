@@ -29,7 +29,7 @@ h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; font-weight: 600; 
 h1 { font-size: 22px; }
 h2 { font-size: 18px; }
 h3 { font-size: 14px; }
-button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
+button, input[type=submit] { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
 button:hover { border-color: var(--mute); }
 button:disabled { cursor: default; opacity: .6; border-color: var(--line); }
 button:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
@@ -73,3 +73,23 @@ button:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
 dialog.panel { padding: 18px; width: min(460px, 90vw); }
 dialog.panel h2 { margin-bottom: 4px; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
+
+/* Banners above every page: what's left to set up, and Inboxes whose login was refused. */
+.banner { padding: 8px max(2vw, 14px); border-bottom: 1px solid var(--line); font-size: 13px; }
+.banner a { color: inherit; }
+.banner-alert { background: var(--hotbg); color: var(--hot); }
+.banner-setup { background: var(--panel); }
+.banner-detail { display: block; font-size: 12px; margin: 2px 0; }
+
+/* Settings */
+.top a { color: inherit; }
+.settings { max-width: 52rem; padding: 14px max(2vw, 14px); display: grid; gap: 18px; }
+.settings h2 { margin-bottom: 6px; }
+.settings-card { padding: 14px 16px; margin-top: 10px; }
+.settings-card h3 { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.field { display: grid; gap: 4px; margin-bottom: 10px; }
+.field input, .field select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; max-width: 28rem; }
+.form-errors { color: var(--hot); margin: 0 0 10px; }
+.status { font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--line); }
+.status-connected { background: var(--okbg); color: var(--ok); }
+.status-failing { background: var(--hotbg); color: var(--hot); }
