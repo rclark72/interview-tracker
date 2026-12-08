@@ -73,8 +73,9 @@ Rules that belong to the model:
   Rejected and Withdrawn are final. Declining a Prospect makes it Withdrawn.
 - A Company is recognised by its own domains, never by an ATS or a personal mail domain.
 - Reapplying after an Opportunity closes starts a new Opportunity.
-- Duplicate Opportunities, Companies and Contacts are merged by hand only. A merge keeps every
-  Email, Interview, Participant, Stage change and Follow-up from both sides.
+- Duplicate Companies and Contacts are merged by hand only. Duplicate Opportunities are merged by
+  hand, or automatically when the tracker is sure (see [ADR 0002](adr/0002-automatic-merges.md)).
+  A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
 - Every record links to the Emails it came from.
 
 ## 4. Secrets and Settings
@@ -240,8 +241,12 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
 - A Contact known only by name is reused only if already on that Opportunity or working at that
   Company; otherwise a new Contact is made. A later address is added to that Contact.
 - With no invite, an Interview with no firm time is proposed. Reschedules move the same Interview.
-- A **Merge suggestion**, never a merge, when two open Opportunities share a Company and have
-  similar Role titles, or a newly revealed Company already has an open Opportunity.
+- An **Automatic merge** when a newly revealed Company has exactly one other live Opportunity
+  with a similar or blank Role title, or when two live Opportunities at one Company have the same
+  Role title and the same Agency or none, unless both sides locked a field with different values.
+  Otherwise a **Merge suggestion** when two open Opportunities share a Company and have similar
+  Role titles, or a newly revealed Company already has an open Opportunity. See
+  [ADR 0002](adr/0002-automatic-merges.md).
 
 ## 10. Follow-ups
 
