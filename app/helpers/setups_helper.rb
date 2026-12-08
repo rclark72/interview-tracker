@@ -13,8 +13,8 @@ module SetupsHelper
     "logos" => "Brandfetch's free Logo API puts each Company's logo on its cards."
   }.freeze
 
-  # Each help step is [text, link text, link]. Sources for the links: #113, and the research on
-  # claude/project-thread-aqmnwy at 9be34e4, docs/research/onboarding-keys.md. The model and its
+  # Each help step is [text, link text, link]. Sources for the links: #113, and the research in
+  # docs/research/onboarding-keys.md. The model and its
   # two-month cost is #113's measured figure (#107), also shown in the mail step's table; the
   # model is Setting.setup_model_for the provider.
   LLM_HELP = {
