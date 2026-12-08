@@ -48,7 +48,7 @@
       <div class="field">
         <%= form.label :app_password, "App password", for: "inbox_#{inbox.id}_app_password" %>
         <%= form.password_field :app_password, id: "inbox_#{inbox.id}_app_password", autocomplete: "new-password",
-              placeholder: inbox.password_saved? ? "Saved. Type a new one to replace it." : "Not saved yet" %>
+              placeholder: secret_placeholder(inbox.password_saved?, "Not saved yet") %>
       </div>
       <div class="row">
         <%= form.submit "Save" %>
@@ -124,7 +124,7 @@
         <%= form.label Setting::KEY_COLUMNS[provider], "#{name} API key" %>
         <div class="row">
           <%= form.password_field Setting::KEY_COLUMNS[provider], autocomplete: "off",
-                placeholder: @setting.llm_key_saved?(provider) ? "Saved. Type a new one to replace it." : "Not saved" %>
+                placeholder: secret_placeholder(@setting.llm_key_saved?(provider), "Not saved") %>
           <% if @setting.llm_key_saved?(provider) %>
             <%# The button's _method comes after the form's hidden one, so the test is a POST. %>
             <%= form.button "Test again", formaction: test_settings_llm_path(provider:), name: "_method", value: "post",

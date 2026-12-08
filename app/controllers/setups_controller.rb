@@ -29,7 +29,7 @@ class SetupsController < ApplicationController
   # The last Inbox added, unless the owner has chosen another provider (?provider=): then a new one.
   def setup_inbox_form
     provider = params[:provider].presence_in(Inbox::PROVIDERS.keys)
-    inbox = Inbox.order(:id).last
+    inbox = Inbox.last_added
     return inbox if inbox && (provider.nil? || provider == inbox.provider)
 
     Inbox.new(provider: provider || Inbox::PROVIDERS.keys.first)

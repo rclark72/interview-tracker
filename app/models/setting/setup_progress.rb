@@ -13,6 +13,9 @@ class Setting
       "logos" => "Company logos",
       "finish" => "Finish"
     }.freeze
+    # The steps Continue completes and "N of 5 done" counts: all but Finish, which has its own
+    # button (#123).
+    CONTINUABLE_SETUP_STEPS = SETUP_STEPS.keys.excluding("finish").freeze
     SKIPPABLE_SETUP_STEPS = %w[llm logos].freeze
     # A step not yet done or skipped has no entry in setup_steps.
     SETUP_STEP_STATES = %w[done skipped].freeze
@@ -26,11 +29,13 @@ class Setting
     # The step the owner is on: where they left off, else the first.
     def open_setup_step = SETUP_STEPS.key?(setup_step) ? setup_step : SETUP_STEPS.keys.first
 
-    def setup_steps_done = SETUP_STEPS.keys.excluding("finish").count { setup_step_state(_1) == "done" }
+    def setup_steps_done = CONTINUABLE_SETUP_STEPS.count { setup_step_state(_1) == "done" }
 
     # Opens a step, as Back, Change and Set up do; the owner comes back to it after leaving.
     def open_setup_step!(step)
-      update!(setup_step: SETUP_STEPS.fetch(step) && step)
+      raise ArgumentError, "unknown setup step #{step}" unless SETUP_STEPS.key?(step)
+
+      update!(setup_step: step)
     end
 
     # Marks a step done or skipped and opens the one after it.

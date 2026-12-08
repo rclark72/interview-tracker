@@ -1,11 +1,14 @@
 <%# Back, Skip for now (LLM key and Company logos only) and Continue at the bottom of the open
-    step. The time zone's Continue submits its form; the mail step's is Got it. Locals: step. %>
+    step. Back from the first step returns to the welcome. The time zone's Continue submits its
+    form; the mail step's is Got it. Locals: step. %>
 <div class="row setup-nav">
   <% if (previous = previous_setup_step(step)) %>
     <%= button_to "Back", setup_path, method: :patch, params: { step: previous }, form_class: "inline" %>
+  <% else %>
+    <%= link_to "Back", welcome_path, class: "btn" %>
   <% end %>
   <span class="grow"></span>
-  <% unless step == "finish" %>
+  <% if Setting::CONTINUABLE_SETUP_STEPS.include?(step) %>
     <% if Setting::SKIPPABLE_SETUP_STEPS.include?(step) %>
       <%= button_to "Skip for now", skip_setup_step_path(step), class: "link mute", form_class: "inline" %>
     <% end %>

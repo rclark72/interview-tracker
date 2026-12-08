@@ -1,6 +1,6 @@
 <%# The First Inbox step: provider choices from Inbox::PROVIDERS, the provider's warning before
     the fields, the help, then the address and app password (plus the server for Other) and Save
-    and test. Locals: setting. %>
+    and test. Reads @inbox, which may be unsaved with errors (SetupsController#render_setup). %>
 <% inbox = @inbox %>
 <% help = SetupsHelper::INBOX_HELP.fetch(inbox.provider) %>
 <fieldset class="setup-choice">
@@ -11,7 +11,7 @@
   <% end %>
 </fieldset>
 <%= render "settings/provider_help", provider: inbox.provider, inbox: (inbox if inbox.persisted?), warning_only: true %>
-<%= render "setups/help", steps: help[:steps], after: help[:after] || inbox.provider_note %>
+<%= render "setups/help", steps: help[:steps], after: help[:after] %>
 <%= form_with model: inbox, url: inbox.persisted? ? setup_inbox_path(inbox) : setup_inboxes_path, id: "setup-inbox-form" do |form| %>
   <% if inbox.errors.any? %>
     <ul class="form-errors"><% inbox.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
@@ -28,7 +28,7 @@
   <div class="field">
     <%= form.label :app_password, "App password", for: "setup_inbox_app_password" %>
     <%= form.password_field :app_password, id: "setup_inbox_app_password", autocomplete: "new-password",
-          placeholder: inbox.password_saved? ? "Saved. Type a new one to replace it." : "Paste the app password" %>
+          placeholder: secret_placeholder(inbox.password_saved?, "Paste the app password") %>
   </div>
   <div class="row">
     <%= form.submit "Save and test", data: { turbo_submits_with: "Testing…" } %>

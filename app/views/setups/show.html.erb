@@ -2,16 +2,16 @@
     spec, section 4): every step on one page, done ones folded with Change, skipped ones with a
     Skipped pill and Set up, later ones dimmed, and the step the owner is on open. %>
 <% content_for :title, "Set up your tracker · Interview Tracker" %>
-<% content_for :no_banners, true %>
 <header class="top">
   <h1>Set up your tracker</h1>
-  <span class="mute"><%= @setting.setup_steps_done %> of <%= Setting::SETUP_STEPS.size - 1 %> done</span>
+  <span class="mute"><%= @setting.setup_steps_done %> of <%= Setting::CONTINUABLE_SETUP_STEPS.size %> done</span>
   <span class="grow"></span>
   <% if notice || alert %>
     <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
   <% end %>
-  <%# #123 makes Finish later leave first run and show the Finish setting up banner. %>
-  <%= link_to "Finish later", root_path %>
+  <%# #123 makes Finish later leave first run for the tracker, with the Finish setting up banner.
+      Until then it opens Settings, the one page an empty tracker doesn't send back to the welcome. %>
+  <%= link_to "Finish later", settings_path %>
 </header>
 <main class="setup">
   <ol class="plain setup-list">

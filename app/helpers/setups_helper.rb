@@ -9,14 +9,14 @@ module SetupsHelper
     "mail" => "Before you connect anything, here is what happens to your mail and what it costs you.",
     "llm" => "An LLM reads each email that gets past the filter and spots interviews, offers and deadlines. " \
              "You pay the provider directly, on your own key.",
-    "inbox" => "The mailbox your job search happens in. It's read with an app password, never your real password.",
+    "inbox" => "The Inbox your job search happens in. It's read with an app password, never your real password.",
     "logos" => "Brandfetch's free Logo API puts each Company's logo on its cards."
   }.freeze
 
   # Each help step is [text, link text, link]. Sources for the links: #113, and the research on
   # claude/project-thread-aqmnwy at 9be34e4, docs/research/onboarding-keys.md. The model and its
-  # two-month cost is #113's measured figure (#107); the model is
-  # Setting.setup_model_for the provider.
+  # two-month cost is #113's measured figure (#107), also shown in the mail step's table; the
+  # model is Setting.setup_model_for the provider.
   LLM_HELP = {
     "anthropic" => {
       cost: "about $1.60",
@@ -51,8 +51,8 @@ module SetupsHelper
   # Every provider in Inbox::PROVIDERS. Gmail and Fastmail are the prototype's; Yahoo, AOL, iCloud
   # and Zoho are #113's, from each provider's own help: https://help.yahoo.com/kb/SLN15241.html,
   # https://help.aol.com/articles/Create-and-manage-app-password, https://support.apple.com/102654,
-  # https://help.zoho.com/portal/en/kb/articles/mfa-application-specific-passwords. Proton Mail and
-  # Other keep their existing note (Inbox::PROVIDERS).
+  # and Zoho's app_password_url. Proton Mail and Other keep their note and link from
+  # Inbox::PROVIDERS, as Settings shows them.
   INBOX_HELP = {
     "gmail" => {
       steps: [
@@ -80,10 +80,9 @@ module SetupsHelper
     "aol" => {
       steps: [
         [ "Turn on 2-Step Verification, then open Account Security, External connections, Create app password.",
-          "How AOL app passwords work", "https://help.aol.com/articles/Create-and-manage-app-password" ],
+          "Open Account Security", "https://login.aol.com/account/security" ],
         [ "Paste the app password here." ]
-      ],
-      after: "Use a browser that has been signed in to AOL for a few days, not Incognito."
+      ]
     },
     "icloud" => {
       steps: [
@@ -95,12 +94,12 @@ module SetupsHelper
     "zoho" => {
       steps: [
         [ "Turn on IMAP access in Zoho Mail settings; with two-factor on, create an Application-Specific Password in Zoho Accounts, Security.",
-          "How Zoho app passwords work", "https://help.zoho.com/portal/en/kb/articles/mfa-application-specific-passwords" ],
+          "How Zoho app passwords work", Inbox::PROVIDERS.dig("zoho", :app_password_url) ],
         [ "Paste the password here." ]
       ]
     },
-    "proton" => { steps: [] },
-    "other" => { steps: [] }
+    "proton" => { steps: [ [ Inbox::PROVIDERS.dig("proton", :note), "How Bridge works", Inbox::PROVIDERS.dig("proton", :app_password_url) ] ] },
+    "other" => { steps: [ [ Inbox::PROVIDERS.dig("other", :note) ] ] }
   }.freeze
 
   BRANDFETCH_HELP = [
@@ -123,19 +122,17 @@ module SetupsHelper
     Setting::SETUP_STEPS.keys[index - 1] if index.positive?
   end
 
-  # The one line a done step folds to.
+  # The one line a done step folds to. A key that failed its test is kept and can be continued
+  # past, and only an Inbox keeps its test's outcome, so keys say saved rather than works.
   def setup_step_summary(setting, step)
     case step
     when "time_zone" then setting.time_zone
     when "mail" then "Read"
-    when "llm" then "#{Setting::LLM_PROVIDERS.fetch(setting.llm_provider)} key saved" if setting.llm_key_saved?
-    when "inbox" then setup_inbox&.then { "#{_1.address} #{_1.connected? ? "connected" : "not connected"}" }
-    when "logos" then "Client ID saved" if setting.brandfetch_client_id.present?
+    when "llm" then setting.llm_key_saved? ? "#{Setting::LLM_PROVIDERS.fetch(setting.llm_provider)} key saved" : "No key saved"
+    when "inbox" then Inbox.last_added&.then { "#{_1.address} #{_1.connected? ? "connected" : "not connected"}" } || "No Inbox added"
+    when "logos" then setting.brandfetch_client_id.present? ? "Client ID saved" : "No client ID saved"
     end
   end
-
-  # The Inbox the First Inbox step shows: the last one added.
-  def setup_inbox = Inbox.order(:id).last
 
   def setup_help_steps(steps)
     tag.ol(class: "setup-help-steps") do

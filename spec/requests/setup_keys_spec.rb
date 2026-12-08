@@ -103,6 +103,16 @@ RSpec.describe "Setup checklist keys", type: :request do
       expect(help.at_css("a")["href"]).to eq("https://login.yahoo.com/account/security")
       expect(open_step.at_css(".provider-warning")).to be_nil
 
+      get setup_path(provider: "aol")
+      expect(help.at_css("a")["href"]).to eq("https://login.aol.com/account/security")
+      expect(help.text).not_to include("Incognito")
+
+      get setup_path(provider: "proton")
+      expect(help.css("li").map { _1.text.squish }).to eq([
+        "Bridge must be running on this Mac. Paste the password Bridge shows for this address, not your Proton password. How Bridge works"
+      ])
+      expect(help.at_css("a")["href"]).to eq("https://proton.me/support/mail/bridge/introduction-bridge")
+
       get setup_path(provider: "other")
       expect(open_step.text).to include("Use the server, port and app password your mail provider gives for IMAP.")
       expect(open_step.at_css("#setup_inbox_host")).to be_present

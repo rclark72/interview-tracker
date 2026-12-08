@@ -5,7 +5,7 @@
   <div class="field">
     <%= form.label :client_id, "Brandfetch client ID", for: "setup_brandfetch_client_id" %>
     <%= form.text_field :client_id, id: "setup_brandfetch_client_id", autocomplete: "off",
-          placeholder: setting.brandfetch_client_id ? "Saved. Type a new one to replace it." : "Paste the client ID" %>
+          placeholder: secret_placeholder(setting.brandfetch_client_id, "Paste the client ID") %>
   </div>
   <div class="row">
     <%= form.submit "Save and test", data: { turbo_submits_with: "Testing…" } %>

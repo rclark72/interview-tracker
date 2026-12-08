@@ -81,15 +81,43 @@ RSpec.describe "Setup checklist", type: :request do
     expect(open_step.at_css("h2").text).to eq("Your mail and what it costs")
   end
 
-  it "won't Continue past a step that has nothing saved" do
+  it "lets the owner Continue past a key step with nothing saved, and says so when it folds" do
     Setting.current.open_setup_step!("llm")
 
     post continue_setup_step_path("llm")
     show_checklist
 
-    expect(Setting.current.setup_step_state("llm")).to eq("not_yet")
-    expect(open_step.at_css("h2").text).to eq("LLM key")
-    expect(page.text).to include("Save and test a key first, or Skip for now.")
+    expect(Setting.current.setup_step_state("llm")).to eq("done")
+    expect(open_step.at_css("h2").text).to eq("First Inbox")
+    expect(step("LLM key").text.squish).to include("No key saved")
+  end
+
+  it "goes Back from the first step to the welcome" do
+    get setup_path
+
+    expect(open_step.css("a").find { _1.text == "Back" }["href"]).to eq(welcome_path)
+  end
+
+  it "calls the First Inbox an Inbox, never a mailbox" do
+    Setting.current.open_setup_step!("inbox")
+    get setup_path
+
+    expect(open_step.at_css("p.mute").text).to eq("The Inbox your job search happens in. It's read with an app password, never your real password.")
+  end
+
+  it "keeps the banners, such as an Inbox refusing its login" do
+    Inbox.create!(provider: :gmail, address: "owner@gmail.com", app_password: "abcd").failing!("Invalid credentials")
+
+    get setup_path
+
+    expect(page.at_css(".banner-alert").text).to include("owner@gmail.com (Gmail) refused the login")
+  end
+
+  it "leaves by Finish later for a page that doesn't send the owner straight back" do
+    get setup_path
+
+    get page.css(".top a").find { _1.text == "Finish later" }["href"]
+    expect(response).to have_http_status(:ok)
   end
 
   it "says what happens to the owner's mail and what reading it cost on a real inbox" do

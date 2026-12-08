@@ -18,7 +18,7 @@
   <div class="field">
     <%= form.label :key, "#{name} API key", for: "setup_llm_key" %>
     <%= form.password_field :key, id: "setup_llm_key", autocomplete: "off",
-          placeholder: setting.llm_key_saved? ? "Saved. Type a new one to replace it." : "Paste the key" %>
+          placeholder: secret_placeholder(setting.llm_key_saved?, "Paste the key") %>
   </div>
   <div class="row">
     <%= form.submit "Save and test", data: { turbo_submits_with: "Testing…" } %>

@@ -114,6 +114,9 @@ class Inbox < ApplicationRecord
     awaiting_senders_prompt.update_all(filtered_senders_prompted_at: Time.current)
   end
 
+  # The one the setup checklist's First Inbox step shows.
+  def self.last_added = order(:id).last
+
   def provider_name = PROVIDER_NAMES.fetch(provider)
 
   # A Gmail Inbox at the owner's work or school: its Google admin decides whether app passwords work.
