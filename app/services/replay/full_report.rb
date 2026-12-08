@@ -10,17 +10,18 @@ module Replay
     REUSED_IDS = "- Reused answers name Opportunities by the ids of the run that saved them. If earlier Emails " \
                  "now make different Opportunities, a reused answer can match the wrong one; --fresh calls again.".freeze
 
-    # real and synthetic: FullRun::Replayed sets, synthetic nil when none were replayed.
-    # run: this run's RunRecord; previous: the RunRecord to compare with, or nil.
-    def initialize(real, synthetic:, run:, previous:)
-      @real = real
+    # samples and synthetic: the owner's samples and the synthetic Emails, as FullRun::Replayed,
+    # synthetic nil when none were replayed. run: this run's RunRecord; previous: the RunRecord to
+    # compare with, or nil.
+    def initialize(samples, synthetic:, run:, previous:)
+      @samples = samples
       @synthetic = synthetic
       @previous = previous
       @run = run
     end
 
     def to_s
-      parts = [ heading, changes, *Part.new(@real, run: @run).sections ]
+      parts = [ heading, changes, *Part.new(@samples, run: @run).sections ]
       parts += [ synthetic_heading, *Part.new(@synthetic, run: @run, prefix: "Synthetic: ").sections ] if @synthetic
       parts.join("\n\n") + "\n"
     end
@@ -29,23 +30,21 @@ module Replay
 
     def heading
       "# Replay with #{@run.model}, prompt version #{@run.prompt_version}\n\n" \
-        "Run #{@run.id}: #{@real.outcomes.size} samples from #{@real.samples.dir}, in date order, " \
+        "Run #{@run.id}: #{@samples.outcomes.size} samples from #{@samples.dir}, in date order, " \
         "taking #{(@run.duration_ms / 1000.0).round(1)} s in all."
     end
 
     def synthetic_heading
-      "# Synthetic Emails\n\n#{@synthetic.outcomes.size} made-up Emails from #{@synthetic.samples.dir}, " \
+      "# Synthetic Emails\n\n#{@synthetic.outcomes.size} made-up Emails from #{@synthetic.dir}, " \
         "replayed from their own empty database and scored apart from the samples above."
     end
-
-    def outcomes = @real.outcomes + (@synthetic&.outcomes || [])
 
     # Emails whose result differs from the earlier run's, or that only one of the two has.
     def changes
       return section("Changes since the last run", "No earlier run to compare with.") unless @previous
 
       before = @previous.emails.to_h { [ _1.file, _1.result ] }
-      after = outcomes.to_h { [ _1.sample.file, _1.verdict ] }
+      after = @run.emails.to_h { [ _1.file, _1.result ] }
       changed = (after.keys | before.keys).reject { before[_1] == after[_1] }.sort
       rows = changed.map { [ _1, before[_1] || "not in that run", after[_1] || "not in this run" ] }
       section("Changes since run #{@previous.id}", table(%w[File Before Now], rows))

@@ -9,9 +9,10 @@ module Replay
   # needs open Deadlines, which don't exist until the Follow-ups slice. Incoming ones go through
   # the Prefilter; those it passes are prepared, sent to the LLM and applied.
   #
-  # The synthetic Emails, when given, are replayed first from the same empty database and rolled
-  # back afterwards, so neither set's Opportunities are candidates for the other's Emails. They are
-  # scored apart and saved in the same run, marked synthetic.
+  # The synthetic Emails, when given, are replayed first, from the empty database, and rolled back
+  # afterwards, so the owner's samples are then replayed from an empty database too and neither
+  # set's Opportunities are candidates for the other's Emails. They are scored apart and saved in
+  # the same run, marked synthetic.
   class FullRun
     # An Opportunity an Email landed on, read straight after the Email was applied.
     Landing = Data.define(:id, :company, :role, :stage) do
@@ -28,7 +29,12 @@ module Replay
 
     # One set of samples replayed from an empty database: what happened to each, and what
     # extraction made.
-    Replayed = Data.define(:samples, :outcomes, :opportunities)
+    Replayed = Data.define(:samples, :outcomes, :opportunities) do
+      def dir = samples.dir
+
+      # This set's lines in the saved run.
+      def results = outcomes.map { _1.result(synthetic: samples.synthetic?) }
+    end
 
     # What happened to one sample, read straight after it was applied. landed holds Landings;
     # answer is the AnswerRecord of its LLM call, or nil when no call was made.
@@ -58,9 +64,8 @@ module Replay
       def failed? = answer&.failed? == true
       def new_call? = !answer.nil? && !reused? && !failed?
 
-      def result
-        RunRecord::Result.new(file: sample.file, label: sample.label, synthetic: sample.synthetic, result: verdict,
-                              cut:, answer:)
+      def result(synthetic:)
+        RunRecord::Result.new(file: sample.file, label: sample.label, synthetic:, result: verdict, cut:, answer:)
       end
 
       # Why it wasn't counted as interview mail.
@@ -72,15 +77,14 @@ module Replay
       end
     end
 
-    # synthetic: the synthetic Samples, or nil to replay the owner's samples alone.
-    # since: the saved run to compare with, by id or the start of one; else the latest.
-    def initialize(samples, llm:, owner_addresses:, synthetic: nil, fresh: false, since: nil, out: $stdout)
+    # samples: the owner's Samples. synthetic: the SyntheticSamples, or nil to replay the owner's
+    # samples alone. since: the saved run to compare with, by id or the start of one; else the latest.
+    def initialize(samples, llm:, synthetic: nil, fresh: false, since: nil, out: $stdout)
       @samples = samples
       @synthetic = synthetic
       @runs = Runs.new(samples.dir)
       @previous = since ? @runs.find(since) : @runs.latest
       @answers = Answers.new(llm, saved: @runs.answers, fresh:)
-      @owner_addresses = owner_addresses
       @out = out
     end
 
@@ -89,29 +93,21 @@ module Replay
 
       started_at = Time.current
       clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      synthetic = @synthetic && rolled_back { replay_all(@synthetic, @synthetic.owner_addresses) }
-      real = replay_all(@samples, @owner_addresses)
-      outcomes = real.outcomes + (synthetic&.outcomes || [])
+      synthetic = @synthetic && rolled_back { SetReplay.new(@synthetic, answers: @answers).call }
+      samples = SetReplay.new(@samples, answers: @answers).call
       run = RunRecord.new(
         id: @runs.new_id(started_at, @answers.model), model: @answers.model, provider: @answers.provider,
         prompt_version: Extraction::Prompt::VERSION, preparer_version: EmailPreparer::VERSION,
-        started_at: started_at.iso8601(3), duration_ms: elapsed_ms(clock), emails: outcomes.map(&:result)
+        started_at: started_at.iso8601(3), duration_ms: elapsed_ms(clock),
+        emails: [ samples, synthetic ].compact.flat_map(&:results)
       )
-      report = FullReport.new(real, synthetic:, run:, previous: @previous).to_s
+      report = FullReport.new(samples, synthetic:, run:, previous: @previous).to_s
       @runs.save(run, report)
       @out.puts report
       0
     end
 
     private
-
-    def replay_all(samples, owner_addresses)
-      @owner = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
-      @inboxes = {}
-      @files = {}
-      outcomes = samples.each_with_index.map { |sample, index| replay(sample, index) }
-      Replayed.new(samples:, outcomes:, opportunities:)
-    end
 
     def rolled_back
       result = nil
@@ -122,81 +118,100 @@ module Replay
       result
     end
 
-    def replay(sample, index)
-      email = store(sample, index)
-      return outcome(sample, email, sent: true) if email.sent?
-
-      decision = Prefilter.decide(email, content: sample.known_content)
-      Prefilter.record(email, decision)
-      return outcome(sample, email) if decision.stop?
-
-      EmailPreparer.call(email)
-      answer = @answers.call(email)
-      landed = answer.answered? ? ExtractionApplier.call(email.extractions.sole) : []
-      outcome(sample, email.reload, answer:, landed:)
-    end
-
-    def outcome(sample, email, sent: false, answer: nil, landed: [])
-      Outcome.new(sample:, sent:, prefilter_rule: email.prefilter_rule, filtered: email.filtered?,
-                  relevant: email.checked? ? email.relevant : nil, reason: email.relevance_reason,
-                  error: answer&.error, cut: email.prepared_text_cut?, landed: landed.map { landing(_1) }, answer:)
-    end
-
     def elapsed_ms(clock) = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - clock) * 1000).round
 
-    # What extraction made, for the owner to eyeball: Participants and Interviews have no labels.
-    def opportunities
-      Opportunity.includes(:company, :agency, :emails, participants: :contact, interviews: :contacts).order(:id).map do |opportunity|
-        Shown.new(
-          id: opportunity.id, name: opportunity.display_name, agency: opportunity.agency&.name,
-          role: opportunity.role_title, stage: opportunity.stage,
-          participants: opportunity.participants.map { "#{_1.contact.display_name} (#{_1.part})" },
-          interviews: opportunity.interviews_in_order.map { interview_text(_1) },
-          files: opportunity.emails.sort_by(&:sent_at).map { @files[_1.id] }
-        )
+    # One set of samples replayed into the connected database: each sample stored as an Email in an
+    # Inbox holding the set's owner addresses, then classified and applied. Holds the set's own
+    # Inboxes and the sample file of each Email it stored.
+    class SetReplay
+      def initialize(samples, answers:)
+        @samples = samples
+        @answers = answers
+        @inboxes = {}
+        @files = {}
       end
-    end
 
-    def interview_text(interview)
-      [ interview.kind, interview.status, interview.local_starts_at&.iso8601,
-        interview.contacts.map(&:display_name).join(" and ").presence ].compact.join(", ")
-    end
+      def call
+        outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
+        Replayed.new(samples: @samples, outcomes:, opportunities:)
+      end
 
-    def landing(opportunity)
-      opportunity.reload
-      Landing.new(id: opportunity.id, company: opportunity.company_name, role: opportunity.role_title, stage: opportunity.stage)
-    end
+      private
 
-    def store(sample, index)
-      headers = sample.headers
-      from = headers.from
-      inbox = inbox_for(sample.inbox)
-      sent = @owner.include?(ContactAddress.normalize(from[:address]))
-      email = inbox.emails.create!(
-        message_id: unique_message_id(headers), from_address: from[:address], from_name: from[:name],
-        to_addresses: headers.to, cc_addresses: headers.cc, subject: headers.subject,
-        sent_at: headers.date || Time.current, time_zone_offset: headers.date&.zone,
-        in_reply_to: headers.in_reply_to, references_header: headers.references.join(" ").presence,
-        thread_key: sample.thread_key, direction: sent ? :sent : :incoming, bulk: headers.bulk?,
-        mailbox: inbox.mailboxes.first, uidvalidity: 1, uid: index + 1, raw_source: sample.source
-      )
-      @files[email.id] = sample.file
-      email
-    end
+      def replay(sample, index)
+        email = store(sample, index)
+        return outcome(sample, email, sent: true) if email.sent?
 
-    # The same message saved twice, from two Inboxes, is kept as two Emails.
-    def unique_message_id(headers)
-      id = headers.message_id || headers.fallback_message_id
-      Email.exists?(message_id: id) ? "#{id.delete_suffix('>')}-#{SecureRandom.hex(4)}>" : id
-    end
+        decision = Prefilter.decide(email, content: sample.known_content)
+        Prefilter.record(email, decision)
+        return outcome(sample, email) if decision.stop?
 
-    # One Inbox per provider the samples came from, holding the owner's addresses in turn, so the
-    # applier knows which recipients are the owner.
-    def inbox_for(provider)
-      provider = Inbox::PROVIDERS.key?(provider) ? provider : "gmail"
-      @inboxes[provider] ||= begin
-        unused = @owner - Inbox.pluck(:address)
-        Inbox.create!(provider:, address: unused.first || "owner-#{provider}@replay.invalid")
+        EmailPreparer.call(email)
+        answer = @answers.call(email)
+        landed = answer.answered? ? ExtractionApplier.call(email.extractions.sole) : []
+        outcome(sample, email.reload, answer:, landed:)
+      end
+
+      def outcome(sample, email, sent: false, answer: nil, landed: [])
+        Outcome.new(sample:, sent:, prefilter_rule: email.prefilter_rule, filtered: email.filtered?,
+                    relevant: email.checked? ? email.relevant : nil, reason: email.relevance_reason,
+                    error: answer&.error, cut: email.prepared_text_cut?, landed: landed.map { landing(_1) }, answer:)
+      end
+
+      # What extraction made, for the owner to eyeball: Participants and Interviews have no labels.
+      def opportunities
+        Opportunity.includes(:company, :agency, :emails, participants: :contact, interviews: :contacts).order(:id).map do |opportunity|
+          Shown.new(
+            id: opportunity.id, name: opportunity.display_name, agency: opportunity.agency&.name,
+            role: opportunity.role_title, stage: opportunity.stage,
+            participants: opportunity.participants.map { "#{_1.contact.display_name} (#{_1.part})" },
+            interviews: opportunity.interviews_in_order.map { interview_text(_1) },
+            files: opportunity.emails.sort_by(&:sent_at).map { @files[_1.id] }
+          )
+        end
+      end
+
+      def interview_text(interview)
+        [ interview.kind, interview.status, interview.local_starts_at&.iso8601,
+          interview.contacts.map(&:display_name).join(" and ").presence ].compact.join(", ")
+      end
+
+      def landing(opportunity)
+        opportunity.reload
+        Landing.new(id: opportunity.id, company: opportunity.company_name, role: opportunity.role_title, stage: opportunity.stage)
+      end
+
+      def store(sample, index)
+        headers = sample.headers
+        from = headers.from
+        inbox = inbox_for(sample.inbox)
+        sent = @samples.owner_addresses.include?(ContactAddress.normalize(from[:address]))
+        email = inbox.emails.create!(
+          message_id: unique_message_id(headers), from_address: from[:address], from_name: from[:name],
+          to_addresses: headers.to, cc_addresses: headers.cc, subject: headers.subject,
+          sent_at: headers.date || Time.current, time_zone_offset: headers.date&.zone,
+          in_reply_to: headers.in_reply_to, references_header: headers.references.join(" ").presence,
+          thread_key: sample.thread_key, direction: sent ? :sent : :incoming, bulk: headers.bulk?,
+          mailbox: inbox.mailboxes.first, uidvalidity: 1, uid: index + 1, raw_source: sample.source
+        )
+        @files[email.id] = sample.file
+        email
+      end
+
+      # The same message saved twice, from two Inboxes, is kept as two Emails.
+      def unique_message_id(headers)
+        id = headers.message_id || headers.fallback_message_id
+        Email.exists?(message_id: id) ? "#{id.delete_suffix('>')}-#{SecureRandom.hex(4)}>" : id
+      end
+
+      # One Inbox per provider the samples came from, holding the owner's addresses in turn, so the
+      # applier knows which recipients are the owner.
+      def inbox_for(provider)
+        provider = Inbox::PROVIDERS.key?(provider) ? provider : "gmail"
+        @inboxes[provider] ||= begin
+          unused = @samples.owner_addresses - Inbox.pluck(:address)
+          Inbox.create!(provider:, address: unused.first || "owner-#{provider}@replay.invalid")
+        end
       end
     end
   end

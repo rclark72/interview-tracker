@@ -3,7 +3,8 @@ module Rails::Command
   # bin/rails replay --prefilter-only
   #
   # Replays the labelled samples in SAMPLES_DIR (default ~/interview-tracker-samples) through the
-  # app's own code; a full run also replays the synthetic Emails committed in replay/synthetic/. See Replay::FullRun, Replay::PrefilterOnly and the release one spec, section 13.
+  # app's own code; a full run also replays the synthetic Emails committed in replay/synthetic/.
+  # See Replay::FullRun, Replay::PrefilterOnly and the release one spec, section 13.
   class ReplayCommand < Base
     class_option :prefilter_only, type: :boolean, default: false,
                  desc: "Run only the prefilter rules, with no LLM call. Exits 1 if any interview Email is stopped."
@@ -23,8 +24,7 @@ module Rails::Command
     private
 
     def prefilter_only
-      samples = Replay::Samples.new(Replay::Samples.dir)
-      Replay::PrefilterOnly.new(samples, owner_addresses:).run
+      Replay::PrefilterOnly.new(Replay::Samples.new(Replay::Samples.dir, owner_addresses:)).run
     rescue Replay::Error, SampleFetcher::Error => e
       say_error e.message
       1
@@ -33,11 +33,10 @@ module Rails::Command
     # Reads the model, keys and owner's addresses from the checkout's database, then replays the
     # samples and the synthetic Emails into an empty throwaway one.
     def full_run
-      samples = Replay::Samples.new(Replay::Samples.dir)
+      samples = Replay::Samples.new(Replay::Samples.dir, owner_addresses:)
       llm = LlmClient.new(setting: setting)
-      addresses = owner_addresses
       Replay::ThrowawayDatabase.use do
-        Replay::FullRun.new(samples, llm:, owner_addresses: addresses, synthetic: Replay::Samples.synthetic,
+        Replay::FullRun.new(samples, llm:, synthetic: Replay::SyntheticSamples.new,
                             fresh: options[:fresh], since: options[:since]).run
       end
     rescue Replay::Error, SampleFetcher::Error => e

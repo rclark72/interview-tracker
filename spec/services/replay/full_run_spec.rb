@@ -72,7 +72,7 @@ RSpec.describe Replay::FullRun do
     out = StringIO.new
     status = nil
     ApplicationRecord.transaction(requires_new: true) do
-      status = described_class.new(Replay::Samples.new(@dir), llm:, owner_addresses: [ "owner@home.example" ],
+      status = described_class.new(Replay::Samples.new(@dir, owner_addresses: [ "owner@home.example" ]), llm:,
                                    out:, **options).run
       raise ActiveRecord::Rollback
     end
@@ -216,7 +216,7 @@ RSpec.describe Replay::FullRun do
         offer.eml,gmail,interview,offer,Brightwater,Engineer,offer,,
         alert.eml,gmail,lookalike,job_alert,,,,,
       CSV
-      Replay::Samples.new(dir, synthetic: true)
+      Replay::SyntheticSamples.new(dir)
     end
 
     def synthetic_answers

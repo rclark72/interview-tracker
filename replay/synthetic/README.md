@@ -10,7 +10,7 @@ reply to it) and a job alert.
 Everything here is fictional. Every person, company and address is made up and on a reserved
 `.example` domain, except the ATS rejection, which comes from an applicant tracking host on
 `config/lists/ats_hosts.txt` because that is what such mail looks like. The owner is always
-`alex@candidate.example` (`Replay::Samples::SYNTHETIC_OWNER`), so the prepared text of each Email,
+`alex@candidate.example` (`Replay::SyntheticSamples::OWNER`), so the prepared text of each Email,
 and with it the reuse of saved answers, is the same in every checkout.
 
 `labels.csv` has the sample fetcher's columns. Replay shows these files as `synthetic/<file>`.

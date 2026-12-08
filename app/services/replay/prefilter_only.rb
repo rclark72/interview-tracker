@@ -34,9 +34,8 @@ module Replay
       def from_domain = from_address.split("@", 2).last
     end
 
-    def initialize(samples, owner_addresses:, out: $stdout)
+    def initialize(samples, out: $stdout)
       @samples = samples
-      @owner_addresses = owner_addresses.map { ContactAddress.normalize(_1) }.to_set
       @out = out
     end
 
@@ -51,7 +50,7 @@ module Replay
     def decide_all
       known = Known.new
       @samples.map do |sample|
-        next Row.new(sample:, decision: nil) if @owner_addresses.include?(sample.from_address)
+        next Row.new(sample:, decision: nil) if @samples.owner_addresses.include?(sample.from_address)
 
         decision = Prefilter.decide(email_for(sample), content: sample.known_content, known:)
         known.learn(sample) if sample.interview?
