@@ -14,7 +14,7 @@
   <% if @merge %>
     <p>
       <b><%= merge_label(@other) %></b> goes into <b><%= merge_label(@record) %></b>.
-      The merge keeps <%= merge_keeps(@record) %> from both.
+      The merge keeps <%= @merge.kind.keeps %> from both.
     </p>
     <%= form_with url: polymorphic_path([ @record, :merge ]), method: :post do %>
       <%= hidden_field_tag :other_id, @other.id %>
@@ -26,11 +26,11 @@
       <% end %>
       <% @merge.differences.each do |difference| %>
         <fieldset class="panel pad pick">
-          <legend><%= merge_field_label(difference.field) %></legend>
+          <legend><%= field_label(difference.field) %></legend>
           <% { "kept" => difference.kept_value, "other" => difference.other_value }.each do |side, value| %>
             <label>
               <%= radio_button_tag "picks[#{difference.field}]", side, difference.default_pick == side %>
-              <%= merge_value(difference.field, value) %>
+              <%= value_display(difference.field, value) %>
               <span class="sm mute">from <%= side == "kept" ? merge_label(@record) : merge_label(@other) %></span>
             </label>
           <% end %>

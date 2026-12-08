@@ -17,9 +17,9 @@ Rails.application.routes.draw do
       resources :fields, only: :update, param: :name
       resources :locks, only: :destroy, param: :name
       resource :prep_notes, only: :update
+      # A hand merge: pick the other one, then pick between the fields that differ.
+      resource :merge, only: %i[new create]
     end
-    # A hand merge: pick the other one, then pick between the fields that differ.
-    resource :merge, only: %i[new create]
   end
 
   # "Sync now": polls every Inbox at once, also in branch worktrees.
@@ -31,10 +31,10 @@ Rails.application.routes.draw do
   resources :merge_suggestions, only: :update
   resources :interviews, only: :show
   resources :companies, only: :update do
-    resource :merge, only: %i[new create]
+    resource :merge, only: %i[new create], module: :companies
   end
   resources :contacts, only: [] do
-    resource :merge, only: %i[new create]
+    resource :merge, only: %i[new create], module: :contacts
   end
 
   resources :filtered_emails, only: :index do

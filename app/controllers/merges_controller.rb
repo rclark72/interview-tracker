@@ -1,6 +1,7 @@
-# Hand merges of two Opportunities, Companies or Contacts (release one spec, section 12). The
-# record in the address is the one kept. Without an other_id it lists what it could merge with;
-# with one it shows the picker: only the fields that differ, a radio each.
+# Hand merges (release one spec, section 12), one nested controller per kind: Opportunities,
+# Companies and Contacts. The record in the address is the one kept. Without an other_id it
+# lists what it could merge with; with one it shows the picker: only the fields that differ, a
+# radio each. Subclasses name the records that can merge in merge_scope.
 class MergesController < ApplicationController
   before_action :find_records
 
@@ -11,37 +12,29 @@ class MergesController < ApplicationController
   def create
     return head(:unprocessable_entity) unless @merge
 
-    picks = params.fetch(:picks, {}).permit(*HandMerge::KINDS.fetch(@record.class).fields).to_h
+    picks = params.fetch(:picks, {}).permit(*@merge.kind.fields).to_h
     kept = @merge.merge!(picks)
     redirect_to after_merge_path(kept), notice: "Merged."
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to url_for(other_id: @other.id, from: params[:from], action: :new), alert: error.record.errors.full_messages.to_sentence
   end
 
   private
 
   def find_records
-    @record = scope.find(params[:opportunity_id] || params[:company_id] || params[:contact_id])
-    @other = scope.where.not(id: @record.id).find(params[:other_id]) if params[:other_id].present?
+    @record = merge_scope.find(params[:"#{merge_scope.model_name.singular}_id"])
+    @other = merge_scope.where.not(id: @record.id).find(params[:other_id]) if params[:other_id].present?
     @merge = HandMerge.new(@record, @other) if @other
   rescue HandMerge::NotMergeable => error
     redirect_to after_merge_path(@record), alert: error.message
   end
 
-  def scope
-    if params[:opportunity_id] then Opportunity.unmerged.includes(:company, :agency)
-    elsif params[:company_id] then Company.all
-    else Contact.includes(:addresses, :employer)
-    end
-  end
-
   def candidates
-    others = scope.where.not(id: @record.id)
-    @record.is_a?(Opportunity) ? others.order(updated_at: :desc) : others.order(:name)
+    merge_scope.where.not(id: @record.id).order(:name)
   end
 
-  # Back to the Opportunity: the kept one, or the one the merge was started from.
-  def after_merge_path(record)
-    return opportunity_path(record) if record.is_a?(Opportunity)
-
+  # Back to the Opportunity the merge was started from, if any.
+  def after_merge_path(_record)
     from = Opportunity.find_by(id: params[:from])
     from ? opportunity_path(from) : root_path
   end
