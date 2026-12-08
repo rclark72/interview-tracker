@@ -36,6 +36,9 @@ class Setting < ApplicationRecord
 
   # A new key clears what was known about the old one.
   before_save :reset_key_statuses
+  # Switching to a key already saved and not failing catches up too; a key typed with the switch
+  # waits for its test.
+  after_update_commit -> { LlmKeyCatchUpJob.perform_later }, if: :switched_to_working_key?
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
   validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
@@ -129,6 +132,13 @@ class Setting < ApplicationRecord
   end
 
   private
+
+  def switched_to_working_key?
+    provider_was = LLM_MODELS.dig(llm_model_previously_was, :provider)
+    return false unless saved_change_to_llm_model? && provider_was != llm_provider
+
+    extraction_runs? && !saved_change_to_attribute?(KEY_COLUMNS.fetch(llm_provider))
+  end
 
   def reset_key_statuses
     KEY_COLUMNS.each do |provider, column|

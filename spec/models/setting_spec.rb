@@ -152,6 +152,25 @@ RSpec.describe Setting do
         expect(caught_up).to eq(3)
       end
 
+      it "catches up when the model in use switches to another provider whose saved key isn't failing" do
+        setting = llm_setting
+        setting.update!(openai_api_key: "sk-openai-spec")
+        setting.llm_key_failing!("anthropic", :no_credits)
+
+        setting.update!(llm_model: "gpt-6-luna")
+        expect(caught_up).to eq(1)
+
+        setting.update!(llm_model: "claude-haiku-5-5")
+        setting.update!(llm_model: "gemini-3.5-flash-lite")
+        expect(caught_up).to eq(1)
+      end
+
+      it "leaves a key typed along with the switch to its own test" do
+        llm_setting.update!(llm_model: "gpt-6-luna", openai_api_key: "sk-openai-spec")
+
+        expect(caught_up).to eq(0)
+      end
+
       it "doesn't catch up on a test that didn't pass, another provider's key's test, or other changes" do
         setting = llm_setting
 
