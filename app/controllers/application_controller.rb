@@ -8,7 +8,15 @@ class ApplicationController < ActionController::Base
   # Every page shows dates and times in the zone chosen in Settings, and "today" is today there.
   around_action :use_display_time_zone
 
+  # A newcomer on an empty tracker starts at the welcome (onboarding spec, section 3). Settings and
+  # the setup pages themselves skip this.
+  before_action :open_welcome_on_first_run
+
   private
+
+  def open_welcome_on_first_run
+    redirect_to welcome_path if request.get? && Setting.current.first_run?
+  end
 
   def use_display_time_zone(&)
     Time.use_zone(Setting.current.display_time_zone, &)

@@ -1,6 +1,8 @@
 # Inbox addresses and app passwords, LLM keys and the model in use. Saved secrets are never
 # shown again, only replaced.
 class SettingsController < ApplicationController
+  # The owner can always reach Settings, even before setup.
+  skip_before_action :open_welcome_on_first_run
   helper_method :inbox_anchor
 
   def show

@@ -5,6 +5,7 @@ RSpec.describe "Sync now", type: :request do
 
   it "queues a poll of every Inbox and says so" do
     Inbox.create!(provider: :fastmail, address: "owner@fastmail.example", app_password: "secret")
+    Setting.current.update!(setup_finished_at: Time.current)
 
     get root_path
     expect(response.body).to include("Sync now")

@@ -10,6 +10,8 @@ RSpec.describe "Settings", type: :request do
   end
 
   it "shows an Add an Inbox form and the LLM, with a banner listing what's left to set up" do
+    # Past first run, which an empty tracker would otherwise open (spec/requests/first_run_redirect_spec.rb).
+    Setting.current.update!(setup_finished_at: Time.current)
     get root_path
 
     expect(response).to have_http_status(:ok)
@@ -87,6 +89,7 @@ RSpec.describe "Settings", type: :request do
   it "shows a failing Inbox's banner, by address, until a new password is saved" do
     inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "revoked")
     inbox.failing!("[AUTHENTICATIONFAILED] Invalid credentials")
+    Setting.current.update!(setup_finished_at: Time.current)
 
     get root_path
     expect(response.body).to include("owner@gmail.example (Gmail) refused the login", "Invalid credentials",

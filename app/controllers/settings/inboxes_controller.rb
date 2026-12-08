@@ -3,12 +3,12 @@ module Settings
   # password; a new one is tested at once, and kept even if the test fails. The provider is chosen
   # when an Inbox is added and never changes.
   class InboxesController < SettingsController
-    SERVER_FIELDS = %i[host port security login sent_mailbox].freeze
+    include InboxParams
 
     before_action :set_inbox, except: :create
 
     def create
-      @inbox = Inbox.new(params.fetch(:inbox, {}).permit(:provider, *SERVER_FIELDS, :address, :app_password).compact_blank)
+      @inbox = Inbox.new(new_inbox_params)
       if @inbox.save
         redirect_after_save(notice: "#{@inbox.address} added.")
       else
@@ -17,7 +17,7 @@ module Settings
     end
 
     def update
-      if @inbox.update(inbox_params)
+      if @inbox.update(inbox_params(@inbox))
         redirect_after_save(notice: "#{@inbox.address} saved.")
       else
         render_settings(status: :unprocessable_content, inboxes: { @inbox.id => @inbox })
@@ -26,7 +26,7 @@ module Settings
 
     # The form's other button: saves whatever was typed, then tries it.
     def test
-      return render_settings(status: :unprocessable_content, inboxes: { @inbox.id => @inbox }) unless @inbox.update(inbox_params)
+      return render_settings(status: :unprocessable_content, inboxes: { @inbox.id => @inbox }) unless @inbox.update(inbox_params(@inbox))
       return redirect_to(settings_path, status: :see_other, alert: "Save an app password for #{@inbox.address} first.") unless @inbox.password_saved?
 
       redirect_with_key_test(InboxConnectionTest.call(@inbox), form: inbox_anchor(@inbox))
@@ -66,16 +66,6 @@ module Settings
 
     def set_inbox
       @inbox = Inbox.find(params[:id])
-    end
-
-    # Only Other IMAP server has its own server settings. A blank password keeps the saved one;
-    # a blank login or Sent folder goes back to the default.
-    def inbox_params
-      fields = @inbox.other? ? [ *SERVER_FIELDS, :address, :app_password ] : %i[address app_password]
-      permitted = params.fetch(:inbox, {}).permit(*fields)
-      permitted.delete(:app_password) if permitted[:app_password].blank?
-      permitted.delete(:address) if permitted[:address].blank?
-      permitted
     end
   end
 end
