@@ -5,7 +5,7 @@
   "prompt_version": 1,
   "preparer_version": 1,
   "started_at": "2026-12-08T09:00:00.000Z",
-  "duration_ms": 7200,
+  "duration_ms": 1023,
   "emails": [
     {
       "file": "gmail/g-1.eml",
