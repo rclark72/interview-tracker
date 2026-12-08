@@ -4,14 +4,14 @@ require "rails_helper"
 RSpec.describe "Replay's synthetic Emails" do
   let(:samples) { Replay::SyntheticSamples.new.to_a }
 
-  it "is about ten labelled Emails, each marked synthetic" do
-    expect(samples.size).to be_between(8, 14)
+  it "is eleven labelled Emails, each marked synthetic" do
+    expect(samples.size).to eq(11)
     expect(samples.map(&:label).uniq).to contain_exactly("interview", "lookalike")
     expect(samples).to all(have_attributes(file: start_with("synthetic/")))
     expect(Replay::SyntheticSamples.new).to be_synthetic
   end
 
-  it "covers rejections, an offer, the owner withdrawing and an agency that names no client" do
+  it "covers rejections, an offer, the owner withdrawing and an agency that names no Company" do
     interview = samples.select(&:interview?)
 
     expect(interview.count { _1.stage == "rejected" }).to be >= 4

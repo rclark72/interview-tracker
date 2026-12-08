@@ -9,10 +9,10 @@ module Replay
   # needs open Deadlines, which don't exist until the Follow-ups slice. Incoming ones go through
   # the Prefilter; those it passes are prepared, sent to the LLM and applied.
   #
-  # The synthetic Emails, when given, are replayed first, from the empty database, and rolled back
-  # afterwards, so the owner's samples are then replayed from an empty database too and neither
-  # set's Opportunities are candidates for the other's Emails. They are scored apart and saved in
-  # the same run, marked synthetic.
+  # The synthetic Emails, when given, are replayed from their own empty database, as the owner's
+  # samples are, so neither set's Opportunities are candidates for the other's Emails: they are
+  # replayed first and rolled back. They are scored apart and saved in the same run, marked
+  # synthetic.
   class FullRun
     # An Opportunity an Email landed on, read straight after the Email was applied.
     Landing = Data.define(:id, :company, :role, :stage) do
