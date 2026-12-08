@@ -22,8 +22,13 @@ class CompanyProfile < ApplicationRecord
 
   normalizes :given_website, with: ->(website) { website.strip.presence }
 
+  validates :key_failure, inclusion: { in: LlmClient::Failed::KEY_FAILURES.map(&:to_s), allow_nil: true }
   validates :brand_colour, format: { with: /\A#\h{6}\z/, allow_nil: true }
   validates :given_website, format: { with: %r{\A(https?://)?[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?\z}i, allow_nil: true }
+
+  # Lookups that failed because of the LLM key (wrong key or no credits, as key_failure), to try
+  # again once it is fixed. A lookup that found nothing reliable is not one of them.
+  scope :failed_because_of_key, -> { failed.where.not(key_failure: nil) }
 
   # The host of a website, without "www.", or nil.
   def self.host_of(website)
@@ -38,7 +43,7 @@ class CompanyProfile < ApplicationRecord
   # Marks the profile as being looked up, keeping what it showed until the new answer lands.
   def self.looking_up!(company)
     (company.profile || company.build_profile).tap do |profile|
-      profile.update!(status: :looking_up, failure_reason: nil)
+      profile.update!(status: :looking_up, failure_reason: nil, key_failure: nil)
     end
   end
 

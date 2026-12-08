@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000055) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -60,6 +60,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
     t.datetime "looked_up_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "key_failure"
     t.index ["company_id"], name: "index_company_profiles_on_company_id", unique: true
   end
 

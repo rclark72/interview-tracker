@@ -20,4 +20,31 @@ RSpec.describe LookUpCompanyProfileJob do
     expect { described_class.perform_now(company) }.to have_enqueued_job(described_class).with(company)
     expect(company.profile.reload).to be_looking_up
   end
+
+  it "stops at once when the key is refused or has no credits, marking the key and the profile as failed because of it" do
+    company
+    llm_setting
+    stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(
+      status: 402, headers: { "Content-Type" => "application/json" },
+      body: { type: "error", error: { type: "billing_error", message: "Your credit balance is too low" } }.to_json
+    )
+
+    described_class.perform_now(company)
+
+    expect(company.profile.reload).to have_attributes(status: "failed", key_failure: "no_credits")
+    expect(CompanyProfile.failed_because_of_key).to eq([ company.profile ])
+    expect(Setting.current).to have_attributes(llm_key_failing?: true, llm_key_failure: :no_credits)
+    expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
+  end
+
+  it "doesn't blame the key for a failure it tries again" do
+    llm_setting
+    stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(status: 500, body: "{}")
+
+    perform_enqueued_jobs { described_class.perform_later(company) }
+
+    expect(company.profile.reload).to have_attributes(status: "failed", key_failure: nil)
+    expect(CompanyProfile.failed_because_of_key).to be_empty
+    expect(Setting.current).not_to be_llm_key_failing
+  end
 end
