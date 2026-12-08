@@ -9,9 +9,17 @@
 class HandMerge
   class NotMergeable < StandardError; end
 
-  Difference = Data.define(:field, :kept_value, :other_value) do
-    # Which side's value a merge takes unless the owner picks: the kept one, unless it is blank.
+  # preferred: the side a merge takes unless the owner picks, where the field has its own rule.
+  Difference = Data.define(:field, :kept_value, :other_value, :preferred) do
+    def initialize(field:, kept_value:, other_value:, preferred: nil)
+      super
+    end
+
+    # Which side's value a merge takes unless the owner picks: the preferred side if the field has
+    # one, otherwise the kept one, unless it is blank.
     def default_pick
+      return preferred if preferred
+
       kept_value.blank? && other_value.present? ? "other" : "kept"
     end
   end
@@ -63,7 +71,9 @@ class HandMerge
     @differences ||= kind.fields.filter_map do |field|
       kept_value = kept.public_send(field)
       other_value = other.public_send(field)
-      Difference.new(field:, kept_value:, other_value:) unless kept_value.presence == other_value.presence
+      next if kept_value.presence == other_value.presence
+
+      Difference.new(field:, kept_value:, other_value:, preferred: (furthest_stage if field == "stage"))
     end
   end
 
@@ -110,6 +120,14 @@ class HandMerge
     end
     other.locked_fields.destroy_all
     kept.locked_fields.reset
+  end
+
+  # The side whose Stage is furthest along; the kept side on a tie.
+  def furthest_stage
+    kept_progress, other_progress = [ kept, other ].map do |opportunity|
+      Stage.progress(opportunity.stage, before_ghosted: StageChanges.before_ghosted(opportunity))
+    end
+    other_progress > kept_progress ? "other" : "kept"
   end
 
   def take_values(from_other)

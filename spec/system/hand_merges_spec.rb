@@ -40,7 +40,7 @@ RSpec.describe "Hand merges", type: :system do
 
     expect_picker_for([ "Stage", "Agency", "Title", "Compensation" ])
     within(picker_field("Stage")) do
-      expect(page).to have_checked_field("Applied").and have_unchecked_field("Screening")
+      expect(page).to have_checked_field("Screening").and have_unchecked_field("Applied")
     end
     within(picker_field("Agency")) { expect(page).to have_checked_field("Harborline Talent") }
     within(picker_field("Title")) { choose "Platform Engineering Lead" }
@@ -49,7 +49,7 @@ RSpec.describe "Hand merges", type: :system do
     expect(page).to have_css("h1", text: "Northwind Freight")
     expect(page).to have_text("Merged.")
     expect(page).to have_css("details.conv:has(li#email_#{email.id})", text: "Platform role at Northwind")
-    expect(platform.reload).to have_attributes(role_title: "Platform Engineering Lead", stage: "applied",
+    expect(platform.reload).to have_attributes(role_title: "Platform Engineering Lead", stage: "screening",
                                                agency: harbor, role_compensation: "€120k")
     expect(platform.interviews.size).to eq(1)
     expect(duplicate.reload.merged_into).to eq(platform)
