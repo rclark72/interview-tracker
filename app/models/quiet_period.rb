@@ -3,6 +3,9 @@
 class QuietPeriod
   # The owner's open asks that pause the clock. When the last one closes, the clock restarts then.
   PAUSING_KINDS = %w[reply_owed deadline].freeze
+  # The backfill rule closes asks from old mail that lapsed long ago, at whatever time the sync ran.
+  # That close says nothing about when the other side was last heard from, so it restarts nothing.
+  BOOKKEEPING_CLOSES = %w[stale_backfill].freeze
 
   # The Quiet period counting down: "quiet since <date>, Ghosted on <date>". Computed, never stored.
   Countdown = Data.define(:quiet_since, :ghosted_on)
@@ -53,14 +56,15 @@ class QuietPeriod
   # Every moment the clock starts or restarts: the Opportunity's start, incoming related Emails,
   # hand Stage changes, Interviews that take place (from their time) and the end of a pause. A
   # scheduled Interview still ahead holds the clock off until it has taken place. Proposed and
-  # cancelled Interviews and the owner's sent mail don't count.
+  # cancelled Interviews, the owner's sent mail and the backfill rule's closes don't count.
   def restarts
     [
       @opportunity.stage_changes.where(from_stage: nil).minimum(:changed_at),
       @opportunity.emails.incoming.maximum(:sent_at),
       @opportunity.stage_changes.by_hand.maximum(:changed_at),
       @opportunity.interviews.where(status: %i[scheduled done]).maximum(:starts_at),
-      @opportunity.follow_ups.closed.where(kind: PAUSING_KINDS).maximum(:closed_at)
+      @opportunity.follow_ups.closed.where(kind: PAUSING_KINDS).where.not(closed_reason: BOOKKEEPING_CLOSES)
+                  .maximum(:closed_at)
     ]
   end
 end

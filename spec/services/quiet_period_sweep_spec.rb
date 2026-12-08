@@ -252,6 +252,28 @@ RSpec.describe QuietPeriodSweep do
       expect(Flag.count).to eq(0)
     end
 
+    it "is not restarted by the backfill rule closing an old ask, so the move dates from the history and has no Flag" do
+      backfill_done = start + 50.days
+      opportunity = travel_to(backfill_done - 1.hour) do
+        started(:screening).tap do |screening|
+          ask = incoming(sent_at: start + 1.day)
+          screening.emails << ask
+          screening.follow_ups.create!(kind: :reply_owed, what: "Send times", due_on: start.to_date + 2, source: :email,
+                                       email: ask)
+        end
+      end
+      spec_inbox.update!(backfilled_at: backfill_done)
+
+      travel_to(backfill_done + 1.hour) { FollowUpSweep.call(now: Time.current) }
+      expect(opportunity.follow_ups.sole).to have_attributes(state: "not_needed", closed_reason: "stale_backfill")
+
+      sweep(at: backfill_done + 2.hours)
+
+      expect(opportunity.reload.stage).to eq("ghosted")
+      expect(opportunity.stage_changes.last.changed_at).to eq(start + 15.days)
+      expect(Flag.count).to eq(0)
+    end
+
     it "flags a move from backfilled mail whose Quiet period ran out after the backfill finished" do
       spec_inbox.update!(backfilled_at: start + 10.days)
       started(:applied)
