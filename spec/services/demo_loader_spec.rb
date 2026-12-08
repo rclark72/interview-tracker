@@ -45,6 +45,17 @@ RSpec.describe DemoLoader do
     expect { merge.undo! }.to change { Opportunity.unmerged.count }.by(1)
   end
 
+  it "waits on the owner for a Suggested change to a Locked field and a Merge suggestion" do
+    load_demo
+
+    change = SuggestedChange.open.sole
+    expect(change.record.locked_field?(change.field_name)).to be(true)
+    expect(change.proposed_value).not_to eq(change.record[change.field_name])
+
+    suggestion = MergeSuggestion.open.sole
+    expect(AutomaticMerge.sure?(*suggestion.opportunities, revealed: false)).to be(false)
+  end
+
   it "stores the text of every incoming and sent Email" do
     load_demo
 

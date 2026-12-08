@@ -39,6 +39,7 @@ class DemoLoader
     datadog = company("Datadog", "datadoghq.com")
     gitlab = company("GitLab", "gitlab.com", notes: "All-remote, async culture.")
     shopify = company("Shopify", "shopify.com")
+    stripe = company("Stripe", "stripe.com")
     harbor = agency("Harborline Talent", "harborlinetalent.example")
     keystone = agency("Keystone Search", "keystonesearch.example")
 
@@ -90,6 +91,11 @@ class DemoLoader
         TEXT
       ]
     )
+    # The owner wrote in the pay Priya confirmed on the phone, which locked it; her last Email
+    # quotes another band, so it waits as a Suggested change.
+    opp.edit_by_hand!(:role_compensation, "$200k-$215k base, confirmed by phone")
+    SuggestedChange.create!(record: opp, field_name: "role_compensation", proposed_value: "$185k-$230k base",
+                            email: opp.stage_changes.last.email)
     take_part(opp, priya, :recruiter)
     take_part(opp, marcus, :hiring_manager)
     take_part(opp, marcus, :interviewer)
@@ -299,6 +305,28 @@ class DemoLoader
     take_part(from_recruiter, noor, :recruiter)
     AutomaticMerge.merge_if_sure!(applied, from_recruiter, revealed: false, email: outreach) or
       raise "the Shopify pair should merge automatically"
+
+    # Stripe: an application and a recruiter's outreach with similar Role titles, which may be two
+    # real openings, so the tracker only suggests merging them.
+    lena = contact("Lena Vogel", "lvogel@stripe.com", employer: stripe)
+    applied = opportunity(
+      email("Your Stripe application", from: "no-reply@us.greenhouse-mail.io", at: now - 18.days, body: <<~TEXT),
+        Thanks for applying for Software Engineer, Payments at Stripe. We'll be in touch if your
+        background is a match for the team.
+      TEXT
+      stage: :applied, company: stripe, role_title: "Software Engineer, Payments", role_location: "Seattle, WA",
+      role_employment_type: :full_time
+    )
+    outreach = email("Senior Software Engineer, Payments", from: address(lena), at: now - 2.days, body: <<~TEXT)
+      Hi, I lead recruiting for Payments infrastructure at Stripe. We're hiring a Senior Software
+      Engineer in Seattle or remote, and your work on payment ledgers stood out. Open to a call?
+
+      Lena
+    TEXT
+    from_recruiter = opportunity(outreach, stage: :prospect, company: stripe,
+                                           role_title: "Senior Software Engineer, Payments")
+    take_part(from_recruiter, lena, :recruiter)
+    MergeSuggestion.suggest!(applied, from_recruiter, reason: :similar_role, email: outreach)
 
     # Final Stages
     opportunity(
