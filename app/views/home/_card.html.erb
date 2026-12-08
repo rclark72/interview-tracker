@@ -2,6 +2,8 @@
      data-board-url-param="<%= opportunity_stage_path(opportunity) %>"
      data-board-from-param="<%= closed ? "closed" : opportunity.stage %>"
      data-board-name-param="<%= opportunity.display_name %>"
+     data-board-id-param="<%= opportunity.id %>"
+     data-board-merge-url-param="<%= new_opportunity_merge_path(opportunity) %>"
      data-action="pointerdown->board#grab click->board#swallow:capture">
   <% if review %><span class="pip" title="Has open review items" role="img" aria-label="Has open review items"></span><% end %>
   <div class="row nowrap">

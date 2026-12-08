@@ -106,7 +106,7 @@ RSpec.describe "Opportunity page", type: :system do
         expect(page).to have_css("h1", text: "Northwind Freight")
         expect(page).to have_text("Staff Engineer · Staff · Hybrid").and have_text("via Harborline Talent")
         expect(page).to have_select("Stage", selected: "Interviewing")
-        expect(page).to have_button("Merge with…", disabled: true)
+        expect(page).to have_link("Merge with…", href: new_opportunity_merge_path(opportunity))
       end
       within(".stepper") do
         expect(find(".step.past", text: "Applied")).to have_text("10 Nov")

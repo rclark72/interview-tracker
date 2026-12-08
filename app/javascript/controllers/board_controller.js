@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
 
 // Drag a card to a column to change its Stage by hand. Dropping on Closed asks which final
-// Stage first. Built on pointer events rather than HTML drag and drop, so it works with a
+// Stage first. Dropping a card onto another card starts a hand merge into the card dropped on. Built on pointer events rather than HTML drag and drop, so it works with a
 // mouse, a pen or a finger.
 export default class extends Controller {
   static targets = ["form", "stage", "dialog", "closeForm", "name", "column"]
@@ -30,7 +31,8 @@ export default class extends Controller {
     }
     event.preventDefault()
     drag.card.style.transform = `translate(${dx}px, ${dy}px)`
-    this.highlight(this.columnAt(event))
+    const target = this.cardAt(event)
+    this.highlight(target ? null : this.columnAt(event), target)
   }
 
   drop(event) {
@@ -43,10 +45,18 @@ export default class extends Controller {
     this.justDragged = true
     setTimeout(() => { this.justDragged = false }, 0)
 
-    const column = event.type === "pointerup" ? this.columnAt(event) : null
+    const target = event.type === "pointerup" ? this.cardAt(event, drag.card) : null
+    const column = event.type === "pointerup" && !target ? this.columnAt(event) : null
     drag.card.classList.remove("dragging")
     drag.card.style.transform = ""
-    this.highlight(null)
+    this.highlight(null, null)
+
+    if (target) {
+      const url = new URL(target.dataset.boardMergeUrlParam, window.location.href)
+      url.searchParams.set("other_id", drag.params.id)
+      Turbo.visit(url.toString())
+      return
+    }
     if (!column) return
 
     const { url, from, name } = drag.params
@@ -79,8 +89,19 @@ export default class extends Controller {
     return element?.closest("[data-board-target~='column']") || null
   }
 
-  highlight(column) {
+  // The card under the pointer, other than the one being dragged.
+  cardAt(event, dragged = this.drag?.card) {
+    const element = document.elementFromPoint(event.clientX, event.clientY)
+    const card = element?.closest(".card")
+    return card && card !== dragged && this.element.contains(card) ? card : null
+  }
+
+  highlight(column, card = null) {
     this.columnTargets.forEach((each) => each.classList.toggle("over", each === column))
+    this.element.querySelectorAll(".card.merge-target").forEach((each) => {
+      if (each !== card) each.classList.remove("merge-target")
+    })
+    card?.classList.add("merge-target")
   }
 
   stopListening() {

@@ -18,8 +18,7 @@
       <%= select_tag :stage, options_for_select(Stage::ALL.map { [ stage_label(_1), _1 ] }, o.stage),
             data: { action: "autosubmit#submit" } %>
     <% end %>
-    <%# Hand merges arrive with their own slice. %>
-    <button type="button" disabled title="Hand merges arrive in a later build">Merge with…</button>
+    <%= link_to "Merge with…", new_opportunity_merge_path(o), class: "btn" %>
   </div>
 
   <ol class="stepper" aria-label="Stages">
