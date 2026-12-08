@@ -60,7 +60,7 @@ class Extraction
 
     # Merged Opportunities stand for the one they were merged into.
     def current(scope)
-      scope.includes(:merged_into).map(&:survivor).uniq.sort_by(&:id)
+      scope.includes(:merged_into).map(&:kept_opportunity).uniq.sort_by(&:id)
     end
 
     def organizations(klass)

@@ -19,42 +19,47 @@ class HandMerge
   # names stand for the record they point at.
   # unique_by: rows that already exist on the kept side under these columns are the same row,
   # so the other side's copy is dropped rather than moved.
-  # special: associations moved by their own step below.
-  Kind = Data.define(:fields, :unique_by, :special)
+  # moved_separately: associations moved by their own step below, not with the rest.
+  # leaves_pointer: whether the merged-away record stays, pointing at the kept one, rather than
+  # being deleted.
+  # keeps: what a merge keeps from both sides, in the owner's words.
+  Kind = Data.define(:fields, :unique_by, :moved_separately, :leaves_pointer, :keeps)
 
   KINDS = {
     Opportunity => Kind.new(
       fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "prep_notes" ],
       unique_by: { participants: %i[contact_id part], opportunity_emails: %i[email_id] },
-      special: %i[locked_fields merge_suggestions merge_suggestions_as_other]
+      moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other],
+      leaves_pointer: true,
+      keeps: "every Email, Interview, Participant, Stage change and Follow-up"
     ),
-    Company => Kind.new(fields: %w[name notes], unique_by: {}, special: []),
+    Company => Kind.new(
+      fields: %w[name notes], unique_by: {}, moved_separately: [], leaves_pointer: false,
+      keeps: "every Opportunity, Contact and email domain"
+    ),
     Contact => Kind.new(
       fields: %w[name employer],
       unique_by: { participants: %i[opportunity_id part], interview_contacts: %i[interview_id] },
-      special: []
+      moved_separately: [], leaves_pointer: false,
+      keeps: "every email address, Participant and Interview"
     )
   }.freeze
 
-  attr_reader :kept, :other
-
-  def self.mergeable?(record)
-    KINDS.key?(record.class)
-  end
+  attr_reader :kept, :other, :kind
 
   def initialize(kept, other)
-    raise NotMergeable, "only two records of one kind merge" unless kept.class == other.class && self.class.mergeable?(kept)
+    raise NotMergeable, "only two records of one kind merge" unless kept.class == other.class && KINDS.key?(kept.class)
     raise NotMergeable, "a record cannot merge with itself" if kept == other
-    raise NotMergeable, "already merged" if kept.is_a?(Opportunity) && (kept.merged_into_id || other.merged_into_id)
 
     @kept = kept
     @other = other
     @kind = KINDS.fetch(kept.class)
+    raise NotMergeable, "already merged" if kind.leaves_pointer && (kept.merged_into_id || other.merged_into_id)
   end
 
   # The fields whose values differ, each with both values.
   def differences
-    @kind.fields.filter_map do |field|
+    @differences ||= kind.fields.filter_map do |field|
       kept_value = kept.public_send(field)
       other_value = other.public_send(field)
       Difference.new(field:, kept_value:, other_value:) unless kept_value.presence == other_value.presence
@@ -64,16 +69,13 @@ class HandMerge
   # picks: field => "kept" or "other". A field left out takes its default pick. Returns the
   # kept record.
   def merge!(picks = {})
-    taken = differences.select { picks.fetch(_1.field, _1.default_pick).to_s == "other" }
+    from_other = differences.select { picks.fetch(_1.field, _1.default_pick).to_s == "other" }
 
     kept.transaction do
       move_associations
-      if kept.is_a?(Opportunity)
-        move_locks(taken)
-        settle_merge_suggestions
-        Opportunity.where(merged_into_id: other.id).update_all(merged_into_id: kept.id)
-      end
-      take_values(taken)
+      move_locks(from_other) if moved_separately?(:locked_fields)
+      MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
+      take_values(from_other)
       finish_other
     end
     kept.reload
@@ -83,10 +85,10 @@ class HandMerge
 
   def move_associations
     kept.class.reflect_on_all_associations(:has_many).each do |reflection|
-      next if reflection.through_reflection? || @kind.special.include?(reflection.name)
+      next if reflection.through_reflection? || moved_separately?(reflection.name)
 
       moving = other.association(reflection.name).scope.unscope(:order)
-      if (columns = @kind.unique_by[reflection.name])
+      if (columns = kind.unique_by[reflection.name])
         existing = kept.association(reflection.name).scope.pluck(*columns).map { Array(_1) }.to_set
         moving.find_each { |row| row.destroy! if existing.include?(columns.map { row[_1] }) }
       end
@@ -106,39 +108,27 @@ class HandMerge
     kept.locked_fields.reset
   end
 
-  # The pair's own suggestion is answered. The other side's suggestions with third Opportunities
-  # move to the kept one, unless the kept one already has that pair.
-  def settle_merge_suggestions
-    pair = [ kept.id, other.id ].sort
-    MergeSuggestion.where(opportunity_id: pair.first, other_opportunity_id: pair.last).update_all(state: "merged")
-
-    MergeSuggestion.involving(other).where.not(opportunity_id: pair.first, other_opportunity_id: pair.last).find_each do |suggestion|
-      third_id = (suggestion.opportunities.map(&:id) - [ other.id ]).first
-      low, high = [ kept.id, third_id ].sort
-      if MergeSuggestion.exists?(opportunity_id: low, other_opportunity_id: high)
-        suggestion.destroy!
-      else
-        suggestion.update!(opportunity_id: low, other_opportunity_id: high)
-      end
-    end
-  end
-
-  def take_values(taken)
-    taken.each do |difference|
+  def take_values(from_other)
+    from_other.each do |difference|
       next if difference.field == "stage"
 
       kept.public_send("#{difference.field}=", difference.other_value)
     end
     kept.save!
-    stage = taken.find { _1.field == "stage" }
+    stage = from_other.find { _1.field == "stage" }
     kept.change_stage_by_hand!(stage.other_value) if stage
   end
 
   def finish_other
-    if other.is_a?(Opportunity)
+    if kind.leaves_pointer
+      other.class.where(merged_into_id: other.id).update_all(merged_into_id: kept.id)
       other.update!(merged_into: kept)
     else
       other.reload.destroy!
     end
+  end
+
+  def moved_separately?(association)
+    kind.moved_separately.include?(association)
   end
 end
