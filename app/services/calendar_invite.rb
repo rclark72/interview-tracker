@@ -67,7 +67,7 @@ class CalendarInvite < Data.define(:uid, :method, :sequence, :starts_at, :time_z
     { name: Array(value.ical_params["cn"]).first.presence, address: }
   end
 
-  private_class_method :from_event, :duration_minutes, :person, :calendar_part?
+  private_class_method :from_event, :duration_minutes, :person
 
   def cancellation? = method == "CANCEL" || status == "CANCELLED"
   def request? = method == "REQUEST" && !cancellation?

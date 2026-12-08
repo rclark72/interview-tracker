@@ -3,6 +3,7 @@
 require "csv"
 require "fileutils"
 require "date"
+require_relative "sample_fetcher/samples_dir"
 require_relative "sample_fetcher/read_only_mailbox"
 require_relative "sample_fetcher/accounts"
 require_relative "sample_fetcher/header"
@@ -16,34 +17,18 @@ require_relative "sample_fetcher/guess"
 # Everything is read-only on the server and written only to SAMPLES_DIR,
 # which must sit outside any git repository.
 module SampleFetcher
-  class Error < StandardError; end
-
   CANDIDATE_COLUMNS = %w[pick inbox mailbox uidvalidity uid thread date from subject guess].freeze
   LABEL_COLUMNS = %w[file inbox label kind company role stage thread note].freeze
 
   module_function
 
   def samples_dir(env = ENV)
-    dir = File.expand_path(env.fetch("SAMPLES_DIR", "~/interview-tracker-samples"))
-    if (repo = enclosing_git_repo(dir))
-      raise Error, "#{dir} is inside the git repository #{repo}. Pick a folder outside any repo so emails are never committed."
-    end
-
+    dir = SamplesDir.resolve(env)
     FileUtils.mkdir_p(dir)
     dir
   end
 
-  def enclosing_git_repo(dir)
-    path = dir
-    loop do
-      return path if File.exist?(File.join(path, ".git"))
-
-      parent = File.dirname(path)
-      return nil if parent == path
-
-      path = parent
-    end
-  end
+  def enclosing_git_repo(dir) = SamplesDir.enclosing_git_repo(dir)
 
   # connect: ->(account) { yields a Net::IMAP-like object, logged in }
   def list(accounts:, dir:, days: 60, today: Date.today, force: false, connect: method(:connect), out: $stdout)
