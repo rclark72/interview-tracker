@@ -109,6 +109,7 @@ module Replay
 
     private
 
+    # Runs the block in a transaction and rolls it back, ids included: see SetReplay#check_ids.
     def rolled_back
       result = nil
       ApplicationRecord.transaction(requires_new: true) do
@@ -133,7 +134,9 @@ module Replay
 
       def call
         outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
-        Replayed.new(samples: @samples, outcomes:, opportunities:)
+        shown = opportunities
+        check_ids(shown)
+        Replayed.new(samples: @samples, outcomes:, opportunities: shown)
       end
 
       private
@@ -156,6 +159,18 @@ module Replay
         Outcome.new(sample:, sent:, prefilter_rule: email.prefilter_rule, filtered: email.filtered?,
                     relevant: email.checked? ? email.relevant : nil, reason: email.relevance_reason,
                     error: answer&.error, cut: email.prepared_text_cut?, landed: landed.map { landing(_1) }, answer:)
+      end
+
+      # Reused answers name Opportunities by id, as numbered from an empty database: the set's first
+      # Opportunity is #1. Each set is replayed from an empty database, the synthetic one inside a
+      # transaction that is rolled back; SQLite then gives ids from 1 again, as its id counter
+      # (sqlite_sequence) is rolled back with it. A database that numbers them otherwise would let
+      # reused answers match the wrong Opportunity, so it is refused.
+      def check_ids(shown)
+        return if shown.empty? || shown.first.id == 1
+
+        raise Error, "Replay needs Opportunity ids to start at 1 for each set of samples, as reused answers " \
+                     "name them, but #{@samples.dir} started at #{shown.first.id}."
       end
 
       # What extraction made, for the owner to eyeball: Participants and Interviews have no labels.

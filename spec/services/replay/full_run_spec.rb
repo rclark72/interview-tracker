@@ -226,6 +226,7 @@ RSpec.describe Replay::FullRun do
 
     def synthetic_part(report) = report[/^# Synthetic Emails.*/m]
 
+    # Both sets number their Opportunities from #1, as their reused answers assume.
     it "replays them in their own empty database and scores them in a separate section" do
       _, report = run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
       puts report if ENV["SHOW"]
@@ -355,6 +356,15 @@ RSpec.describe Replay::FullRun do
     Email.create!(email_attributes)
 
     expect { run }.to raise_error(Replay::Error, /empty database/)
+  end
+
+  # Reused answers name Opportunities by id, as numbered from an empty database. SQLite gives the
+  # owner's samples ids from 1 again once the synthetic Emails are rolled back; a database that
+  # doesn't is refused rather than letting reused answers match the wrong Opportunity.
+  it "refuses a database whose Opportunity ids don't start at 1" do
+    Opportunity.create!(stage: "applied").destroy!
+
+    expect { run }.to raise_error(Replay::Error, /Opportunity ids/)
   end
 
   describe "changes since an earlier run" do
