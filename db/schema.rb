@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000005) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -71,6 +71,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000004) do
     t.text "prepared_text"
     t.integer "preparer_version"
     t.boolean "prepared_text_cut", default: false, null: false
+    t.string "prefilter_rule"
     t.index ["gm_thrid"], name: "index_emails_on_gm_thrid"
     t.index ["inbox_id", "gm_msgid"], name: "index_emails_on_inbox_id_and_gm_msgid", unique: true, where: "gm_msgid IS NOT NULL"
     t.index ["inbox_id", "thread_key"], name: "index_emails_on_inbox_id_and_thread_key"

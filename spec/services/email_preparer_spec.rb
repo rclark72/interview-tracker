@@ -170,7 +170,7 @@ RSpec.describe EmailPreparer do
       earlier(23, from_address: "owner@home.example", from_name: "Robert Owner", direction: :sent,
                   body: "Yes, Thursday works.\r\n\r\nOn Mon, Nov 22, 2026 Jo wrote:\r\n> Does Thursday work?")
       earlier(24, raw_source: nil)
-      earlier(25, processing_state: :filtered)
+      earlier(25, processing_state: :filtered, prefilter_rule: "no_match", raw_source: nil)
       earlier(26)
       email = reply(sent_at: Time.utc(2026, 11, 27, 9))
 
