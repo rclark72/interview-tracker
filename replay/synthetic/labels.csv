@@ -1,0 +1,12 @@
+file,inbox,label,kind,company,role,stage,thread,note
+blunt-rejection.eml,gmail,interview,rejection,Northwind Robotics,Backend Engineer,rejected,,Blunt rejection
+vague-rejection.eml,gmail,interview,rejection,Pellucid Analytics,Data Engineer,rejected,,Vague rejection that never says no
+ats-rejection.eml,gmail,interview,rejection,Quillfeather Labs,Platform Engineer,rejected,,ATS rejection sent from the ATS's domain
+agency-role-filled.eml,gmail,interview,rejection,,Engineering Manager,rejected,,Agency says the role is filled and names no Company
+offer.eml,gmail,interview,offer,Brightwater Health,Senior Software Engineer,offer,,Offer with salary and a decision date
+comp-call.eml,gmail,interview,scheduling,Lumen & Pine,Staff Engineer,screening,,Recruiter asks for a compensation call
+reference-request.eml,gmail,interview,deadline,Copperleaf Systems,Solutions Architect,interviewing,,Reference request with a date
+withdrawal-schedule.eml,gmail,interview,scheduling,Halcyon Freight,Frontend Engineer,interviewing,halcyon,Final round invitation
+withdrawal-acknowledged.eml,gmail,interview,withdrawal,Halcyon Freight,Frontend Engineer,withdrawn,halcyon,"Owner withdrawing, modelled as the recruiter's reply confirming it: the owner's own sent mail gets no LLM call"
+applied.eml,gmail,interview,application,Ferncastle,Site Reliability Engineer,applied,,Application received
+job-alert.eml,gmail,lookalike,job_alert,,,,,Job alert naming roles

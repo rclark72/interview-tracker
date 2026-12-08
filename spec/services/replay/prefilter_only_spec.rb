@@ -11,7 +11,7 @@ RSpec.describe Replay::PrefilterOnly do
 
   def run
     out = StringIO.new
-    status = described_class.new(Replay::Samples.new(@dir), owner_addresses: [ "Owner@Home.example" ], out:).run
+    status = described_class.new(Replay::Samples.new(@dir, owner_addresses: [ "Owner@Home.example" ]), out:).run
     [ status, out.string ]
   end
 
@@ -106,7 +106,7 @@ RSpec.describe Replay::Samples do
 
   it "says so when the folder has no labels.csv" do
     Dir.mktmpdir do |dir|
-      expect { described_class.new(dir).to_a }.to raise_error(Replay::Error, /labels\.csv/)
+      expect { described_class.new(dir, owner_addresses: []).to_a }.to raise_error(Replay::Error, /labels\.csv/)
     end
   end
 end

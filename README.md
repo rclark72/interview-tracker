@@ -101,6 +101,17 @@ order, then extraction misses, labelled threads that split across Opportunities,
 Opportunities made (Participants and Interviews shown, not scored), and every Email, with `cut`
 marking one cut to length before the LLM saw it.
 
+Every full run also replays the synthetic Emails committed in
+[`replay/synthetic/`](replay/synthetic/README.md): eleven made-up, labelled Emails covering blunt,
+vague and ATS rejections, an agency saying the role is filled, an offer, a compensation call, a
+reference request and the owner withdrawing (modelled as the recruiter's reply confirming it, as
+the owner's own sent mail gets no LLM call). They are replayed from their own empty database, so
+they never become candidates for the samples' Emails, and reported after the samples under
+"Synthetic Emails" with their own counts and scores and every section title prefixed "Synthetic:".
+Their answers are saved and reused like the samples', and their lines in the saved run are marked
+`"synthetic": true` and named `synthetic/<file>`. They are written to a made-up owner,
+`alex@candidate.example`, and contain no real mail.
+
 Known limits: Follow-ups are not shown yet, as they need Deadlines from the Follow-ups slice.
 A reused answer names Opportunities by the ids of the run that saved it; if earlier Emails now
 make different Opportunities, it can match the wrong one, so use `--fresh` after changing how

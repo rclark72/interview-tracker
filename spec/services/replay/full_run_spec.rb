@@ -72,7 +72,7 @@ RSpec.describe Replay::FullRun do
     out = StringIO.new
     status = nil
     ApplicationRecord.transaction(requires_new: true) do
-      status = described_class.new(Replay::Samples.new(@dir), llm:, owner_addresses: [ "owner@home.example" ],
+      status = described_class.new(Replay::Samples.new(@dir, owner_addresses: [ "owner@home.example" ]), llm:,
                                    out:, **options).run
       raise ActiveRecord::Rollback
     end
@@ -188,6 +188,94 @@ RSpec.describe Replay::FullRun do
     expect(row(report, "gmail/g-1.eml")).not_to include("cut")
   end
 
+  describe "synthetic Emails" do
+    # Two made-up Emails in a folder of their own: an offer from Brightwater, then a job alert.
+    def synthetic_samples
+      dir = File.join(@dir, "synthetic")
+      FileUtils.mkdir_p(dir)
+      File.binwrite(File.join(dir, "offer.eml"), <<~EML.gsub("\n", "\r\n"))
+        From: Rita Hiring <rita@brightwater.example>
+        To: Alex Candidate <alex@candidate.example>
+        Subject: Your offer from Brightwater
+        Date: Mon, 2 Nov 2026 08:00:00 +0000
+        Message-ID: <offer@brightwater.example>
+
+        We are pleased to offer you the position.
+      EML
+      File.binwrite(File.join(dir, "alert.eml"), <<~EML.gsub("\n", "\r\n"))
+        From: Job Board <alerts@jobboard.example>
+        To: Alex Candidate <alex@candidate.example>
+        Subject: New roles for you
+        Date: Mon, 2 Nov 2026 07:00:00 +0000
+        Message-ID: <alert@jobboard.example>
+
+        Ten new roles match your search.
+      EML
+      File.write(File.join(dir, "labels.csv"), <<~CSV)
+        file,inbox,label,kind,company,role,stage,thread,note
+        offer.eml,gmail,interview,offer,Brightwater,Engineer,offer,,
+        alert.eml,gmail,lookalike,job_alert,,,,,
+      CSV
+      Replay::SyntheticSamples.new(dir)
+    end
+
+    def synthetic_answers
+      answers.merge("Your offer from Brightwater" => relevant(opening(company: "Brightwater", stage: "offer")),
+                    "New roles for you" => lookalike("A job alert."))
+    end
+
+    def synthetic_part(report) = report[/^# Synthetic Emails.*/m]
+
+    # Both sets number their Opportunities from #1, as their reused answers assume.
+    it "replays them in their own empty database and scores them in a separate section" do
+      _, report = run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+      puts report if ENV["SHOW"]
+
+      real = report[/\A.*?(?=^# Synthetic Emails)/m]
+      expect(real).to include("Interview Emails: 3 caught, 0 missed", "Lookalikes: 3 stopped, 0 passed",
+                              "Company: 3 of 3 right", "#1 Startup")
+      expect(real).not_to include("Brightwater", "synthetic/")
+
+      synthetic = synthetic_part(report)
+      expect(synthetic).to include("made-up", "Interview Emails: 1 caught, 0 missed", "Lookalikes: 1 stopped, 0 passed",
+                                   "Company: 1 of 1 right", "Stage: 1 of 1 right", "LLM calls: 2 new, 0 reused, 0 failed",
+                                   "#1 Brightwater", "synthetic/offer.eml", "synthetic/alert.eml")
+      expect(synthetic).not_to include("Startup", "gmail/g-1.eml", "the run took")
+      expect(synthetic).to include("- Tokens: 2000 in, 400 out, 0.1 s answering\n")
+    end
+
+    it "marks their results synthetic in the saved run" do
+      run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+
+      emails = saved_runs.sole["emails"]
+      expect(emails.find { _1["file"] == "synthetic/offer.eml" }).to include("synthetic" => true, "label" => "interview")
+      expect(emails.find { _1["file"] == "gmail/g-1.eml" }).to include("synthetic" => false)
+    end
+
+    it "reuses their saved answers like any other" do
+      run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+      llm = ScriptedLlm.new(synthetic_answers)
+
+      _, report = run(llm, synthetic: synthetic_samples)
+
+      expect(llm.calls).to be_empty
+      expect(synthetic_part(report)).to include("LLM calls: 0 new, 2 reused, 0 failed", "Interview Emails: 1 caught, 0 missed")
+    end
+
+    it "marks synthetic Emails as such among the changes since the last run" do
+      run(ScriptedLlm.new(synthetic_answers), synthetic: synthetic_samples)
+      llm = ScriptedLlm.new(synthetic_answers.merge("Quick update" => lookalike, "Your offer from Brightwater" => lookalike))
+
+      _, report = run(llm, synthetic: synthetic_samples, fresh: true)
+
+      rows = report[/## Changes since.*?
+## /m].lines.grep(/^\| /)
+      expect(rows.first).to match(/\| File \| Synthetic \| Before \| Now \|/)
+      expect(rows.find { _1.include?("synthetic/offer.eml") }).to match(/\| synthetic\/offer\.eml \| synthetic \|/)
+      expect(rows.find { _1.include?("gmail/g-3.eml") }).to match(/\| gmail\/g-3\.eml \|  \|/)
+    end
+  end
+
   def saved_runs
     Dir[File.join(@dir, "replay-runs/*.json")].map { JSON.parse(File.read(_1)) }.sort_by { _1["started_at"] }
   end
@@ -252,7 +340,9 @@ RSpec.describe Replay::FullRun do
     _, second = run
 
     # Claude Haiku 5.5: $0.10 in and $0.50 out per million tokens; 4 answers of 1,000 in and 200 out.
-    expect(first).to include("Tokens: 4000 in, 800 out, 0.2 s answering", "Cost: $0.0008 for 4 answers, $0.0008 of it new")
+    expect(first).to match(/^- Tokens: 4000 in, 800 out, 0\.2 s answering; the run took \d+\.\d s$/)
+    expect(first).to include("Cost: $0.0008 for 4 answers, $0.0008 of it new")
+    expect(first).to match(/^Run \S+: 7 samples from .*, in date order\.$/)
     expect(second).to include("Cost: $0.0008 for 4 answers, $0.0000 of it new")
   end
 
@@ -266,6 +356,15 @@ RSpec.describe Replay::FullRun do
     Email.create!(email_attributes)
 
     expect { run }.to raise_error(Replay::Error, /empty database/)
+  end
+
+  # Reused answers name Opportunities by id, as numbered from an empty database. SQLite gives the
+  # owner's samples ids from 1 again once the synthetic Emails are rolled back; a database that
+  # doesn't is refused rather than letting reused answers match the wrong Opportunity.
+  it "refuses a database whose Opportunity ids don't start at 1" do
+    Opportunity.create!(stage: "applied").destroy!
+
+    expect { run }.to raise_error(Replay::Error, /Opportunity ids/)
   end
 
   describe "changes since an earlier run" do

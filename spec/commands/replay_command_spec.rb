@@ -32,8 +32,9 @@ RSpec.describe "bin/rails replay" do
   end
 
   # The fixture folder holds a saved run with an answer recorded for every Email the prefilter
-  # passes. The test database has no LLM key, so a call fails and is counted. Without the first
-  # answer, g-3 is not from a known Contact and the prefilter stops it, so three calls fail.
+  # passes, the committed synthetic ones included. The test database has no LLM key, so a call
+  # fails and is counted. Without the first answer, g-3 is not from a known Contact and the
+  # prefilter stops it, so three calls fail.
   describe "a full run" do
     it "reports from the recorded answers, saves the run, and makes no LLM call the second time" do
       first, status = replay(@dir, "--model", "claude-haiku-5-5")
@@ -43,6 +44,10 @@ RSpec.describe "bin/rails replay" do
                                "Interview Emails: 3 caught, 0 missed", "Lookalikes: 3 stopped, 0 passed",
                                "Company: 3 of 3 right", "Threads on one Opportunity: 2 of 2",
                                "## Changes since run 20261208-090000-claude-haiku-5-5")
+      synthetic = first[/^# Synthetic Emails.*/m]
+      expect(synthetic).to include("made-up Emails from replay/synthetic,",
+                                   "LLM calls: 0 new, 11 reused, 0 failed", "Interview Emails: 10 caught, 0 missed",
+                                   "Lookalikes: 1 stopped, 0 passed", "synthetic/offer.eml")
 
       second, status = replay(@dir, "--model", "claude-haiku-5-5")
 

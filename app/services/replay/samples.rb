@@ -2,9 +2,10 @@ require "csv"
 require Rails.root.join("tools/sample_fetcher/lib/sample_fetcher/samples_dir").to_s
 
 module Replay
-  # The labelled sample set the sample fetcher writes: labels.csv and one .eml per row, in date
-  # order. A row's thread is its inbox's thread id from labels.csv, or else the thread root in the
-  # message's own headers.
+  # The owner's labelled samples, as the sample fetcher writes them: labels.csv and one .eml per
+  # row, in date order, with the owner's addresses, which mark their own sent mail. A row's thread
+  # is its inbox's thread id from labels.csv, or else the thread root in the message's own headers.
+  # SyntheticSamples is the committed set of made-up Emails in the same shape.
   class Samples
     include Enumerable
 
@@ -33,10 +34,21 @@ module Replay
       dir
     end
 
-    attr_reader :dir
+    # owner_addresses: normalized, as ContactAddress compares them.
+    attr_reader :dir, :owner_addresses
 
-    def initialize(dir)
+    def initialize(dir, owner_addresses:)
       @dir = dir
+      @owner_addresses = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
+    end
+
+    def synthetic? = false
+
+    # The folder as a report shows it: relative to the repository when inside it, so a report of
+    # the committed synthetic Emails reads the same in every checkout.
+    def shown_dir
+      path = Pathname(dir).expand_path
+      path.ascend.include?(Rails.root) ? path.relative_path_from(Rails.root).to_s : dir
     end
 
     def each(&)
@@ -63,11 +75,14 @@ module Replay
 
       source = File.binread(path).force_encoding(Encoding::UTF_8).scrub
       headers = EmailHeaders.new(source)
-      Sample.new(file: row["file"], inbox: row["inbox"].to_s, label: row["label"].to_s.strip.downcase,
+      Sample.new(file: shown_file(row["file"]), inbox: row["inbox"].to_s, label: row["label"].to_s.strip.downcase,
                  thread_key: row["thread"].to_s.strip.presence || headers.thread_root || row["file"],
                  source:, headers:, company: label(row, "company"), role: label(row, "role"),
                  stage: label(row, "stage"), labelled_thread: label(row, "thread"))
     end
+
+    # The name a sample is shown and saved under.
+    def shown_file(file) = file
 
     def label(row, column)
       row[column].to_s.strip.presence
