@@ -80,6 +80,27 @@ RSpec.describe "Opportunity page", type: :system do
     end
   end
 
+  it "keeps closed Follow-ups in the timeline, with the Email that closed one by itself" do
+    ask = Email.create!(email_attributes(subject: "Times for a call?", sent_at: Time.zone.local(2026, 12, 1, 9)))
+    reply = Email.create!(email_attributes(subject: "Re: Times for a call?", direction: :sent,
+                                           from_address: spec_inbox.address, sent_at: Time.zone.local(2026, 12, 2, 9)))
+    opportunity.emails << ask << reply
+    opportunity.follow_ups.create!(kind: :reply_owed, what: "Send times for a call", due_on: Date.new(2026, 12, 2),
+                                   source: :email, email: ask)
+               .close!(:done, reason: :reply_sent, email: reply, at: reply.sent_at)
+    opportunity.follow_ups.add_by_hand!(what: "Send portfolio", due_on: nil).not_needed!
+    opportunity.follow_ups.add_by_hand!(what: "Still to do", due_on: nil)
+
+    visit opportunity_path(opportunity)
+
+    within(".tl") do
+      expect(page).to have_css("li", text: "Reply owed: Send times for a call done closed by Re: Times for a call?")
+      expect(page).to have_link("Re: Times for a call?", href: "#email_#{reply.id}")
+      expect(page).to have_css("li", text: "Own: Send portfolio not needed")
+      expect(page).to have_no_text("Still to do")
+    end
+  end
+
   it "shows the Opportunity's Stage, Interviews, timeline and Company at a glance" do
     travel_to Time.zone.local(2026, 12, 8, 9) do
       harbor = Agency.create!(name: "Harborline Talent")

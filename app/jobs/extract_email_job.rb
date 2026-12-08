@@ -1,4 +1,5 @@
-# Runs the main extraction call for one Email and hands an answer to the applier.
+# Runs the main extraction call for one Email and hands an answer to the applier, then runs the
+# Follow-up rules, so a new Reply owed meets a reply the owner already sent.
 class ExtractEmailJob < ApplicationJob
   queue_as :default
 
@@ -6,6 +7,9 @@ class ExtractEmailJob < ApplicationJob
     return unless ExtractUnprocessedEmailsJob.waiting.exists?(email.id)
 
     extraction = ExtractionCall.main(email)
-    ExtractionApplier.call(extraction) if extraction.answered?
+    return unless extraction.answered?
+
+    ExtractionApplier.call(extraction)
+    FollowUpSweep.call
   end
 end

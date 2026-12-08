@@ -132,6 +132,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000043) do
     t.datetime "closed_at"
     t.string "closed_reason"
     t.integer "closed_by_email_id"
+    t.datetime "reopened_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["closed_by_email_id"], name: "index_follow_ups_on_closed_by_email_id"

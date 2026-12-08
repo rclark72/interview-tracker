@@ -3,8 +3,9 @@
 # 1. InboxSync stores the headers of new mail. The first run is the 2-month backfill.
 # 2. The Prefilter decides each new incoming Email, fetching a body only when its rules need one.
 # 3. Bodies are fetched for incoming Emails that passed, and for the owner's sent mail in threads
-#    linked to an Opportunity, so the thread summary can quote it. A sent message whose thread is
-#    linked only later is picked up by the next poll.
+#    linked to an Opportunity, so the thread summary can quote it, and for sent mail the narrow
+#    sent-mail call will read while a Deadline is open (SentMailDeadlines). A sent message that
+#    becomes related only later is picked up by the next poll.
 #
 # Extraction is not run here: SyncInboxesJob hands over once every Inbox is read.
 #
@@ -57,7 +58,7 @@ class InboxPoll
       next unless result.ok?
 
       Prefilter.call(undecided.to_a, connect: session)
-      EmailSources.fetch(needing_source.to_a, connect: session)
+      EmailSources.fetch(needing_source, connect: session)
     end
     return Result.new(status: :error, created: result.created, error: result.error) unless result.ok?
 
@@ -80,6 +81,7 @@ class InboxPoll
     linked_threads = @inbox.emails.joins(:opportunity_emails).select(:thread_key)
     sent_in_linked = @inbox.emails.sent.where(thread_key: linked_threads)
 
-    passed.or(sent_in_linked).where(raw_source: nil).order(:sent_at)
+    stored = passed.or(sent_in_linked).where(raw_source: nil).to_a
+    (stored + SentMailDeadlines.needing_source(@inbox)).uniq.sort_by(&:sent_at)
   end
 end

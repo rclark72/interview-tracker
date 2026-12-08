@@ -18,6 +18,8 @@ class CreateFollowUps < ActiveRecord::Migration[8.1]
       # Why it closed: by_hand, or the rule that closed it by itself.
       t.string :closed_reason
       t.references :closed_by_email, foreign_key: { to_table: :emails }
+      # When the owner last reopened it: what was seen before then doesn't close it again.
+      t.datetime :reopened_at
       t.timestamps
     end
     add_index :follow_ups, [ :opportunity_id, :state ]

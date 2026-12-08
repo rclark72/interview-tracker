@@ -53,7 +53,7 @@ class FollowUp < ApplicationRecord
     self
   end
 
-  def reopen!
-    update!(state: :open, closed_reason: nil, closed_by_email: nil, closed_at: nil)
+  def reopen!(at: Time.current)
+    update!(state: :open, closed_reason: nil, closed_by_email: nil, closed_at: nil, reopened_at: at)
   end
 end

@@ -10,6 +10,8 @@ class Interview < ApplicationRecord
   has_many :interview_contacts, dependent: :destroy
   has_many :contacts, through: :interview_contacts
   has_many :flags, as: :record, dependent: :destroy
+  # Its Prep and Thank-you.
+  has_many :follow_ups, dependent: :destroy
 
   enum :kind, KINDS, validate: true
   enum :status, STATUSES, validate: true
