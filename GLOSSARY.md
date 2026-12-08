@@ -31,8 +31,12 @@ _Avoid_: role (that is the **Role**).
 One conversation within an **Opportunity**, with a time, a kind (phone screen, technical, onsite, other), its **Contacts**, and a status (proposed, scheduled, cancelled, done). A proposed **Interview** has no time yet. A reschedule moves the same **Interview**.
 _Avoid_: using "interview" for the whole process; that is the **Opportunity**.
 
+**Inbox**:
+One email account the tracker reads, Gmail or Fastmail, with its address and its connection status (connected, failing, not set up). A failing **Inbox** is skipped until the owner fixes it.
+_Avoid_: account, mailbox (a mailbox is a folder inside an **Inbox**).
+
 **Email**:
-A message from one of the owner's inboxes. It relates to any number of **Opportunities**, including none.
+A message from one of the owner's **Inboxes**. It relates to any number of **Opportunities**, including none.
 
 **Lookalike**:
 An **Email** that resembles interview mail but relates to no **Opportunity**, such as a job alert, a newsletter or an agency mailshot. It is kept as checked, with the reason.
@@ -77,4 +81,4 @@ A proposal that two **Opportunities** are the same, for the owner to merge or di
 
 **Review list**:
 Where the owner sees every open **Flag**, **Suggested change** and **Merge suggestion**.
-_Avoid_: queue, inbox (the **Email** inboxes are different).
+_Avoid_: queue, inbox (an **Inbox** is an email account).
