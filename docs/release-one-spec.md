@@ -358,31 +358,33 @@ Source: [Replay and evaluation tool](https://github.com/rclark72/interview-track
 ## 14. Build slices
 
 Each slice is one implementation issue, sized for one agent session. "Needs" lists the slices
-that must merge first. The issues carry the detail; this list is the order.
+that must merge first, also wired as GitHub issue dependencies. The owner chose extraction first
+(2026-12-08): the pipeline and replay land before the tracker UI. The issues carry the detail;
+this list is the order.
 
 | # | Slice | Needs |
 |---|---|---|
-| S1 | Rails app skeleton | none |
-| S2 | Per-branch dev environment (`bin/branch`) | S1 |
-| S3 | Domain records and Stage rules | S1 |
-| S4 | Inboxes, IMAP adapter and Email storage | S3 |
-| S5 | Settings page and encrypted secrets | S4 |
-| S6 | Backfill, polling and Sync now | S5, S7 |
-| S7 | Prefilter and Filtered emails | S4 |
-| S8 | Email preparation and thread summary | S4 |
-| S9 | Calendar invite reading | S4 |
-| S10 | LLM adapter, matching shortlist and extraction call | S5, S8, S9 |
-| S11 | Applying results: fields, locks, Suggested changes, Flags, Stages | S10 |
-| S12 | Applying results: Contacts, Interviews and Merge suggestions | S11 |
-| S13 | Replay: prefilter-only mode | S7 |
-| S14 | Replay: full run, scoring, reuse and cost | S12, S13 |
-| S15 | Synthetic replay cases | S14 |
-| S16 | Pick the LLM and prompt | S15 |
-| S17 | Follow-ups | S12 |
-| S18 | Quiet period and Ghosted | S17 |
-| S19 | Home: week strip and Stage board | S3 |
-| S20 | Opportunity page and field locking | S19 |
-| S21 | Review list drawer | S11, S20 |
-| S22 | Hand merges | S21 |
-| S23 | Filtered emails page and send-on | S7, S19 |
-| S24 | Follow-ups and Waiting on them in the UI | S18, S20 |
+| S1 | [Rails app skeleton](https://github.com/rclark72/interview-tracker/issues/27) | none |
+| S2 | [Per-branch dev environment (`bin/branch`)](https://github.com/rclark72/interview-tracker/issues/28) | S1 |
+| S3 | [Domain records and Stage rules](https://github.com/rclark72/interview-tracker/issues/29) | S1 |
+| S4 | [Inboxes, IMAP adapter and Email storage](https://github.com/rclark72/interview-tracker/issues/30) | S3 |
+| S5 | [Settings page and encrypted secrets](https://github.com/rclark72/interview-tracker/issues/31) | S4 |
+| S6 | [Backfill, polling and Sync now](https://github.com/rclark72/interview-tracker/issues/32) | S5, S7 |
+| S7 | [Prefilter and Filtered emails](https://github.com/rclark72/interview-tracker/issues/33) | S4 |
+| S8 | [Email preparation and thread summary](https://github.com/rclark72/interview-tracker/issues/34) | S4 |
+| S9 | [Calendar invite reading](https://github.com/rclark72/interview-tracker/issues/35) | S4 |
+| S10 | [LLM adapter, matching shortlist and extraction call](https://github.com/rclark72/interview-tracker/issues/36) | S5, S8, S9 |
+| S11 | [Applying results: fields, locks, Suggested changes, Flags, Stages](https://github.com/rclark72/interview-tracker/issues/37) | S10 |
+| S12 | [Applying results: Contacts, Interviews and Merge suggestions](https://github.com/rclark72/interview-tracker/issues/38) | S11 |
+| S13 | [Replay: prefilter-only mode](https://github.com/rclark72/interview-tracker/issues/39) | S7 |
+| S14 | [Replay: full run, scoring, reuse and cost](https://github.com/rclark72/interview-tracker/issues/40) | S12, S13 |
+| S15 | [Synthetic replay cases](https://github.com/rclark72/interview-tracker/issues/41) | S14 |
+| S16 | [Pick the LLM and prompt](https://github.com/rclark72/interview-tracker/issues/42) | S15 |
+| S17 | [Follow-ups](https://github.com/rclark72/interview-tracker/issues/43) | S12 |
+| S18 | [Quiet period and Ghosted](https://github.com/rclark72/interview-tracker/issues/44) | S17 |
+| S19 | [Home: week strip and Stage board](https://github.com/rclark72/interview-tracker/issues/45) | S3 |
+| S20 | [Opportunity page and field locking](https://github.com/rclark72/interview-tracker/issues/46) | S19 |
+| S21 | [Review list drawer](https://github.com/rclark72/interview-tracker/issues/47) | S11, S20 |
+| S22 | [Hand merges](https://github.com/rclark72/interview-tracker/issues/48) | S21 |
+| S23 | [Filtered emails page and send-on](https://github.com/rclark72/interview-tracker/issues/49) | S7, S19 |
+| S24 | [Follow-ups and Waiting on them in the UI](https://github.com/rclark72/interview-tracker/issues/50) | S18, S20 |
