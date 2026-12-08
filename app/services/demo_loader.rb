@@ -405,7 +405,7 @@ class DemoLoader
   end
 
   def company(name, *domains, notes: nil)
-    Company.new(name:, notes:, without_profile_lookup: true).tap { |company| domains.each { company.add_domain(_1) } }.tap(&:save!)
+    Company.new(name:, notes:).tap { |company| domains.each { company.add_domain(_1) } }.tap(&:save!)
   end
 
   def agency(name, *domains)

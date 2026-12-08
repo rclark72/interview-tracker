@@ -10,7 +10,7 @@ RSpec.describe LookUpCompanyProfileJob do
 
     expect(company.profile.reload).to have_attributes(status: "failed")
     expect(company.profile.failure_reason).to include("No LLM key is saved yet")
-    expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(1) # only the one from create
+    expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
   end
 
   it "tries a failed call again later" do

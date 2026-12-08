@@ -11,11 +11,22 @@ RSpec.describe CompanyProfile do
     enqueued_jobs.select { _1["job_class"] == "LookUpCompanyProfileJob" }
   end
 
+  # Lookups run once an LLM key is saved.
+  before { Setting.current.update!(anthropic_api_key: "sk-ant-spec") }
+
   it "is looked up when a Company is made" do
     company = Company.create!(name: "Northwind Freight")
 
     expect(company.profile).to be_looking_up
     expect(lookups.size).to eq(1)
+  end
+
+  it "is not looked up when a Company is made before an LLM key is saved" do
+    Setting.current.update!(anthropic_api_key: nil)
+    company = Company.create!(name: "Northwind Freight")
+
+    expect(company.profile).to be_nil
+    expect(lookups).to be_empty
   end
 
   it "is looked up again when a Company known only by name is renamed, not when it has a domain" do
