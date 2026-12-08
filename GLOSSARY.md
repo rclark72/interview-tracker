@@ -28,7 +28,7 @@ A **Contact**'s part in one **Opportunity**: recruiter, hiring manager or interv
 _Avoid_: role (that is the **Role**).
 
 **Interview**:
-One conversation within an **Opportunity**, with a time, a kind (phone screen, technical, onsite, other), its **Contacts**, and a status (proposed, scheduled, cancelled, done). A proposed **Interview** has no time yet. A reschedule moves the same **Interview**.
+One conversation within an **Opportunity**, with a time, a kind (phone screen, technical, onsite, other), its **Contacts**, and a status (proposed, scheduled, cancelled, done). A proposed **Interview** has no time yet. A reschedule moves the same **Interview**. A scheduled **Interview** is done once its time has passed.
 _Avoid_: using "interview" for the whole process; that is the **Opportunity**.
 
 **Inbox**:

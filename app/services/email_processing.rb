@@ -5,10 +5,12 @@
 # process: an incoming Email gets the main extraction call and its answer applied; one of the
 # owner's sent messages gets the narrow sent-mail call for each Opportunity it may close Deadlines
 # on (SentMailDeadlines). Then the Follow-up rules run, so a new Reply owed meets a reply already
-# sent. An Email that is not waiting is left alone.
+# sent. An Email that is not waiting is left alone. The Opportunities it landed on have their
+# duplicate Interviews folded (InterviewDuplicates).
 #
-# tick: the Follow-up rules, then the Quiet period. A Quiet period can only be known to have run
-# out up to the oldest incoming Email still waiting, as that Email may restart it.
+# tick: scheduled Interviews whose time has passed become done, then the Follow-up rules, then the
+# Quiet period. Both Interviews and the Quiet period are only known up to the oldest incoming
+# Email still waiting, as that Email may move the Interview or restart the Quiet period.
 #
 # calls makes the LLM calls and stores them as Extractions: ExtractionCall in the app, the
 # recorded or live answers in Replay. Waiting means no answer yet from calls' model and the
@@ -38,13 +40,16 @@ class EmailProcessing
 
   def process(email, now: Time.current)
     processed = email.sent? ? process_sent(email) : process_incoming(email)
+    processed.landed.each { InterviewDuplicates.collapse!(_1) }
     FollowUpSweep.call(now:) unless processed.extractions.empty?
     processed
   end
 
   def tick(now: Time.current)
+    read_up_to = [ now, oldest_waiting_at ].compact.min
+    Interview.finish_past!(now: read_up_to)
     FollowUpSweep.call(now:)
-    StageChanges.sweep_quiet_periods!(now: [ now, oldest_waiting_at ].compact.min)
+    StageChanges.sweep_quiet_periods!(now: read_up_to)
   end
 
   private

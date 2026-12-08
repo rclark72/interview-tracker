@@ -5,8 +5,9 @@
 # Two Interviews are the same when:
 # - they carry the same calendar invite UID. The one with the latest SEQUENCE wins, since it holds
 #   the latest reschedule or cancellation.
-# - one has no invite UID and both are of the same kind and start at the same time. The one with
-#   an invite wins, else the older one.
+# - one has no invite UID and both start at the same time, of the same kind or with one of kind
+#   "other" (what a reading that can't tell the kind gives). The one with an invite wins, else the
+#   older one, and it takes the other's kind if its own is "other".
 #
 # The kept Interview takes the other's Contacts, Flags and notes. The other's Prep or Thank-you
 # goes when the kept one has its own of that kind, and moves to it otherwise.
@@ -38,13 +39,23 @@ class InterviewDuplicates
 
   def fold_same_time
     timed = interviews.select { _1.starts_at && !_1.cancelled? }
-    timed.group_by { [ _1.kind, _1.starts_at ] }.values.flat_map do |group|
-      without_invite = group.reject { _1.calendar_uid.present? }
-      next [] if without_invite.empty? || group.size < 2
+    timed.group_by(&:starts_at).values.flat_map do |at_once|
+      kinds = at_once.map(&:kind).uniq - [ "other" ]
+      # "other" ones join the one kind there is; beside several kinds they are left alone.
+      next fold_group(at_once) if kinds.size <= 1
 
-      keeper = group.find { _1.calendar_uid.present? } || group.first
-      (without_invite - [ keeper ]).each { fold(_1, into: keeper) }
+      kinds.flat_map { |kind| fold_group(at_once.select { _1.kind == kind }) }
     end
+  end
+
+  def fold_group(group)
+    without_invite = group.reject { _1.calendar_uid.present? }
+    return [] if without_invite.empty? || group.size < 2
+
+    keeper = group.find { _1.calendar_uid.present? } || group.min_by(&:id)
+    folding = without_invite - [ keeper ]
+    folding.each { fold(_1, into: keeper) }
+    folding
   end
 
   def fold_same_invite
@@ -67,8 +78,9 @@ class InterviewDuplicates
         follow_up.update!(interview: keeper)
       end
     end
-    notes = [ keeper.notes, other.notes ].compact_blank.uniq.join("\n\n").presence
-    keeper.update!(notes:) if notes != keeper.notes
+    keeper.kind = other.kind if keeper.other?
+    keeper.notes = [ keeper.notes, other.notes ].compact_blank.uniq.join("\n\n").presence
+    keeper.save! if keeper.changed?
     other.reload.destroy!
     other
   end

@@ -63,3 +63,24 @@ RSpec.describe InterviewDuplicates do
     expect(opportunity.reload.interviews.map(&:starts_at)).to eq([ friday ])
   end
 end
+
+RSpec.describe InterviewDuplicates, "with a reading that couldn't tell the kind" do
+  let(:opportunity) { Opportunity.start!(stage: "interviewing", company: Company.create!(name: "Brightway")) }
+  let(:friday) { Time.utc(2026, 11, 20, 18) }
+
+  it "folds an Interview of kind other into the one at the same time, and takes the kind" do
+    invite = opportunity.interviews.create!(kind: :other, status: :scheduled, starts_at: friday, calendar_uid: "a", calendar_sequence: 1)
+    from_text = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: friday)
+
+    expect(described_class.collapse!(opportunity)).to eq([ from_text ])
+    expect(invite.reload.kind).to eq("technical")
+  end
+
+  it "leaves an Interview of kind other alone beside two other kinds at that time" do
+    opportunity.interviews.create!(kind: :phone_screen, status: :scheduled, starts_at: friday)
+    opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: friday)
+    opportunity.interviews.create!(kind: :other, status: :scheduled, starts_at: friday)
+
+    expect(described_class.collapse!(opportunity)).to be_empty
+  end
+end

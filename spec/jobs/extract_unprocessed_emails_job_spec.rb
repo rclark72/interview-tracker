@@ -42,3 +42,9 @@ RSpec.describe ExtractEmailJob do
     expect(email.reload).to have_attributes(processing_state: "checked", relevant: false)
   end
 end
+
+RSpec.describe ExtractEmailJob, "queue" do
+  it "runs on the extraction queue, which Sidekiq works one Email at a time" do
+    expect(described_class.new.queue_name).to eq("extraction")
+  end
+end

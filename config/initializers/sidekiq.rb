@@ -5,6 +5,13 @@ redis_url = ENV.fetch("REDIS_URL") { "redis://127.0.0.1:#{ENV.fetch("REDIS_PORT"
 Sidekiq.configure_server do |config|
   config.redis = { url: redis_url }
 
+  # Extraction runs one Email at a time, in the order queued (see ExtractEmailJob). App classes
+  # aren't loaded yet here, so the queue is named rather than read from the job.
+  config.capsule("extraction") do |capsule|
+    capsule.concurrency = 1
+    capsule.queues = %w[extraction]
+  end
+
   # The 15-minute poll lives in the Sidekiq process, so it runs only while the app does.
   schedule = nil
   config.on(:startup) do

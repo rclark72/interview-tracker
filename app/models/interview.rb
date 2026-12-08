@@ -26,6 +26,14 @@ class Interview < ApplicationRecord
   scope :open_status, -> { where(status: %w[proposed scheduled]) }
   scope :upcoming, -> { scheduled.where(starts_at: Time.current..).order(:starts_at) }
 
+  # A scheduled Interview whose end has passed took place: it is done. An invite or Email that
+  # moves it later schedules it again.
+  def self.finish_past!(now: Time.current)
+    scheduled.where(starts_at: ..now).find_each do |interview|
+      interview.update!(status: :done) if (interview.ends_at || interview.starts_at + DEFAULT_DURATION) <= now
+    end
+  end
+
   # The start time in the zone it was given in.
   def local_starts_at
     return unless starts_at

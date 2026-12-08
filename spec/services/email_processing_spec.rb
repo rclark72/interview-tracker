@@ -59,6 +59,20 @@ RSpec.describe EmailProcessing do
       expect(email.reload).to have_attributes(processing_state: "checked", relevant: false)
     end
 
+    it "folds duplicate Interviews on the Opportunities the answer landed on" do
+      opportunity = Opportunity.start!(stage: :interviewing, company: acme)
+      at = Time.utc(2026, 11, 20, 18)
+      opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: at, calendar_uid: "a", calendar_sequence: 0)
+      opportunity.interviews.create!(kind: :other, status: :scheduled, starts_at: at)
+      email = waiting_email
+      allow(ExtractionApplier).to receive(:call).and_return([ opportunity ])
+      stub_anthropic(anthropic_body(lookalike))
+
+      processing.process(email)
+
+      expect(opportunity.interviews.reload.map(&:calendar_uid)).to eq([ "a" ])
+    end
+
     it "applies nothing when the call fails" do
       stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(status: 401, body: "{}")
       email = waiting_email
@@ -146,6 +160,19 @@ RSpec.describe EmailProcessing do
       travel_to(start + 1.day) { processing.tick }
 
       expect(opportunity.follow_ups.sole).to have_attributes(kind: "prep", interview:)
+    end
+
+    it "marks a scheduled Interview done once it has ended, only up to the oldest Email still waiting" do
+      opportunity = applied_opportunity
+      held = opportunity.interviews.create!(kind: :phone_screen, status: :scheduled, starts_at: start + 1.day,
+                                            duration_minutes: 30)
+      later = opportunity.interviews.create!(kind: :technical, status: :scheduled, starts_at: start + 5.days)
+      waiting_email(sent_at: start + 3.days)
+
+      travel_to(start + 10.days) { processing.tick }
+
+      expect(held.reload.status).to eq("done")
+      expect(later.reload.status).to eq("scheduled")
     end
   end
 end
