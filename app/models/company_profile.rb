@@ -3,7 +3,10 @@
 # The owner can't edit it, only say it is the wrong company and give the right website.
 class CompanyProfile < ApplicationRecord
   # skipped: not looked up, because the LLM key in use is known not to search the web (a Gemini
-  # key without billing). Looked up once the key can search.
+  # key without billing). Looked up once the key can search. Only a Gemini key is ever found
+  # unable to search (LlmClient::Failed.kind_of), so the reason reads "...your Gemini key" as the
+  # onboarding spec words it; the provider is named rather than written in, as the key test's
+  # can't-search copy is for every provider.
   STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed", skipped: "skipped" }.freeze
   SKIPPED_REASON = "Company profile needs billing on your %<provider>s key.".freeze
   # Failed because of the LLM key, with the key's fix text headline (LlmKeyStatus::KEY_FAILURE_HEADLINES).
