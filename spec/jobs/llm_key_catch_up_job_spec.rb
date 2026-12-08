@@ -28,4 +28,19 @@ RSpec.describe LlmKeyCatchUpJob do
     expect(refused.profile.reload).to be_looking_up
     expect(CompanyProfile.not_found.count).to eq(1)
   end
+
+  it "looks up every Company without a profile once the key in use can search, the skipped ones too" do
+    refused = company_with_profile("Refused", :failed, key_failure: "wrong_key")
+    skipped = company_with_profile("Skipped", :skipped, failure_reason: "Company profile needs billing on your Gemini key.")
+    company_with_profile("Unknown", :not_found)
+    company_with_profile("Found", :found, summary: "Ships freight.")
+    missing = Company.create!(name: "No profile")
+    llm_setting.llm_key_tested!(test_result(:works))
+    clear_enqueued_jobs
+
+    described_class.perform_now
+
+    expect(looked_up).to contain_exactly(refused, skipped, missing)
+    expect(missing.reload.profile).to be_looking_up
+  end
 end
