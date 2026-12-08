@@ -97,6 +97,24 @@ RSpec.describe "Settings", type: :request do
     expect(response.body).not_to include("refused the login")
   end
 
+  it "shows a failing LLM key's banner, with the key test's fix text, until Test again passes" do
+    Setting.create!(anthropic_api_key: "sk-ant-empty").llm_key_failing!("anthropic", :no_credits)
+
+    get root_path
+    banner = Nokogiri::HTML(response.body).at_css(".banner-alert")
+    expect(banner.text.squish).to eq(
+      "Reading mail is paused: the Anthropic key isn't working. " \
+      "This key has no credits. Anthropic needs prepaid credit before it answers. Buy the $5 minimum, then Test again. " \
+      "Open Billing Emails wait until you save a new key or Test again passes. Fix it in Settings"
+    )
+    expect(banner.at_css("a[href='https://platform.claude.com/settings/billing']")).to be_present
+    expect(banner.at_css("a[href='#{settings_path(anchor: 'llm')}']")).to be_present
+
+    post test_settings_llm_path(provider: "anthropic")
+    get root_path
+    expect(response.body).not_to include("Reading mail is paused")
+  end
+
   it "marks the Inbox failing when Test connection is refused, and clears it when it succeeds" do
     inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "revoked")
     refusing = FakeImap.new(refuse_login: "[AUTHENTICATIONFAILED] Invalid credentials")

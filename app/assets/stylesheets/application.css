@@ -161,7 +161,7 @@ button.val:hover { background: var(--bg); }
 .lock { display: inline-flex; align-items: center; gap: 3px; color: var(--lock); background: var(--lockbg); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 600; border: 0; min-height: 0; }
 .sug { background: var(--hotbg); border-radius: 6px; padding: 4px 8px; margin-top: 4px; font-size: 12px; }
 .sug button.link { color: var(--ink); font-size: 12px; }
-/* Banners above every page: what's left to set up, and Inboxes whose login was refused. */
+/* Banners above every page: what's left to set up, Inboxes whose login was refused, a failing LLM key. */
 .banner { padding: 8px max(2vw, 14px); border-bottom: 1px solid var(--line); font-size: 13px; }
 .banner a { color: inherit; }
 .banner-alert { background: var(--hotbg); color: var(--hot); }
