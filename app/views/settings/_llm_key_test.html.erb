@@ -17,13 +17,8 @@
     <span class="sm">You can carry on: Companies will show without a profile until billing is on.</span>
   <% when :search_failed %>
     <b>Works for reading your mail.</b> The web search test failed (<%= reason %>); Company profiles will retry later.
-  <% when :wrong_key %>
-    <b><%= name %> doesn't recognise this key.</b> Check you copied all of it, or create a new one.
-    <%= llm_key_test_link(provider, :keys) %><br>
-    <%= saved_anyway %>
-  <% when :no_credits %>
-    <b>This key has no credits.</b> <%= name %> needs prepaid credit before it answers. Buy the $5 minimum, then Test again.
-    <%= llm_key_test_link(provider, :billing) %><br>
+  <% when :wrong_key, :no_credits %>
+    <%= render "settings/llm_key_fix", provider:, failure: result.outcome %><br>
     <%= saved_anyway %>
   <% when :rate_limited %>
     <b><%= name %> is busy right now.</b> The key looks fine; it hit a rate limit. Test again in a minute.<br>

@@ -29,6 +29,19 @@ RSpec.describe ExtractUnprocessedEmailsJob do
 
     expect(enqueued_jobs).to be_empty
   end
+
+  it "leaves Emails waiting while the key in use is failing, until a key is saved" do
+    setting = llm_setting
+    setting.llm_key_failing!("anthropic", :no_credits)
+    email = waiting_email
+
+    described_class.perform_now
+    expect(enqueued_jobs).to be_empty
+
+    setting.update!(anthropic_api_key: "sk-ant-topped-up")
+    described_class.perform_now
+    expect(queued).to contain_exactly(email)
+  end
 end
 
 RSpec.describe ExtractEmailJob do
@@ -40,6 +53,20 @@ RSpec.describe ExtractEmailJob do
     described_class.perform_now(email)
 
     expect(email.reload).to have_attributes(processing_state: "checked", relevant: false)
+  end
+
+  it "pauses once the key runs out of credits: Emails already queued make no LLM call and stay unprocessed" do
+    llm_setting
+    refusal = stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(anthropic_no_credits)
+    raw_source = file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")
+    first, second = 2.times.map { Email.create!(email_attributes(raw_source:)) }
+
+    described_class.perform_now(first)
+    described_class.perform_now(second)
+
+    expect(refusal).to have_been_requested.once
+    expect([ first.reload, second.reload ]).to all(be_unprocessed)
+    expect(EmailProcessing.new.waiting).to include(first, second)
   end
 end
 

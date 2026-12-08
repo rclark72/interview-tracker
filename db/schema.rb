@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000058) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -60,6 +60,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
     t.datetime "looked_up_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "key_failure"
     t.index ["company_id"], name: "index_company_profiles_on_company_id", unique: true
   end
 
@@ -137,6 +138,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
     t.integer "duration_ms"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "key_failure"
     t.index ["email_id", "kind", "model", "prompt_version"], name: "idx_on_email_id_kind_model_prompt_version_8b74e3b26b"
     t.index ["email_id"], name: "index_extractions_on_email_id"
     t.index ["opportunity_id"], name: "index_extractions_on_opportunity_id"
@@ -339,6 +341,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
     t.string "setup_step"
     t.datetime "setup_finished_at"
     t.boolean "demo_loaded", default: false, null: false
+    t.string "anthropic_key_failure"
+    t.string "anthropic_key_can_search"
+    t.string "openai_key_failure"
+    t.string "openai_key_can_search"
+    t.string "gemini_key_failure"
+    t.string "gemini_key_can_search"
   end
 
   create_table "stage_changes", force: :cascade do |t|

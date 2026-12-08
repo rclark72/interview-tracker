@@ -65,7 +65,7 @@ class CompanyProfileLookup
   end
 
   def call(company)
-    profile = company.profile || company.build_profile
+    profile = CompanyProfile.of(company)
     anchor = anchor_for(company, profile)
     answer = @client.call(instructions: INSTRUCTIONS, input: input(company, anchor), schema: SCHEMA,
                           web_searches: WEB_SEARCHES).parsed

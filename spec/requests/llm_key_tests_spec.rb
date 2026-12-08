@@ -142,4 +142,32 @@ RSpec.describe "LLM key tests in Settings", type: :request do
 
     expect(Nokogiri::HTML(response.body).at_css("button[formaction^='#{test_settings_llm_path}']")).to be_nil
   end
+
+  describe "the key's status" do
+    it "is failing when the test of a saved key finds a wrong key or no credits" do
+      stub_test(:no_credits)
+
+      patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-empty" } }
+
+      expect(Setting.current).to have_attributes(llm_key_failing?: true, llm_key_failure: :no_credits)
+    end
+
+    it "is working again, and known to search or not, when Test again passes" do
+      Setting.create!(gemini_api_key: "gem-saved", llm_model: "gemini-3.5-flash-lite").llm_key_failing!("gemini", :wrong_key)
+      stub_test(:cant_search)
+
+      post test_settings_llm_path(provider: "gemini")
+
+      expect(Setting.current).to have_attributes(llm_key_status: :working, llm_key_can_search: :no)
+    end
+
+    it "stays failing when Test again is rate limited" do
+      Setting.create!(anthropic_api_key: "sk-ant-saved").llm_key_failing!("anthropic", :no_credits)
+      stub_test(:rate_limited)
+
+      post test_settings_llm_path(provider: "anthropic")
+
+      expect(Setting.current.llm_key_failure).to eq(:no_credits)
+    end
+  end
 end
