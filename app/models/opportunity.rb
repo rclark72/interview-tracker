@@ -109,6 +109,17 @@ class Opportunity < ApplicationRecord
     company&.name
   end
 
+  # What the owner calls it: the Company, or the Agency while the Company is still unknown.
+  def display_name
+    company_name || agency&.name || "Unknown company"
+  end
+
+  # The soonest scheduled Interview still ahead. Reads loaded Interviews when they are loaded.
+  def next_interview
+    now = Time.current
+    interviews.select { _1.scheduled? && _1.starts_at >= now }.min_by(&:starts_at)
+  end
+
   private
 
   def record_stage_change!(to, cause:, at:, email: nil)
