@@ -1,7 +1,8 @@
-# The app's single row of settings: one LLM API key per provider, kept encrypted, the model in
-# use, the Quiet period of each Stage past Prospect, and the time zone pages show times in. Saved
-# keys are never shown again, only replaced.
+# The app's single row of settings: one LLM API key per provider, kept encrypted, with its status
+# (LlmKeyStatus), the model in use, the Quiet period of each Stage past Prospect, and the time zone
+# pages show times in. Saved keys are never shown again, only replaced.
 class Setting < ApplicationRecord
+  include LlmKeyStatus
   include SetupProgress
 
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
@@ -61,6 +62,13 @@ class Setting < ApplicationRecord
 
   # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.
   def llm_ready? = llm_key_saved?
+
+  # While the key in use is failing, extraction is paused: no LLM calls, and Emails wait as
+  # unprocessed until a key is saved or a test passes (onboarding spec, section 7).
+  def extraction_paused? = llm_key_failing?
+
+  # Whether Emails are extracted now: the key in use is saved and not failing.
+  def extraction_runs? = llm_ready? && !extraction_paused?
 
   private
 

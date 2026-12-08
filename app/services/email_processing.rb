@@ -14,7 +14,8 @@
 #
 # calls makes the LLM calls and stores them as Extractions: ExtractionCall in the app, the
 # recorded or live answers in Replay. Waiting means no answer yet from calls' model and the
-# current prompt, and fewer than MAX_FAILURES failed calls.
+# current prompt, and fewer than MAX_FAILURES failed calls. A call that failed because of the LLM
+# key doesn't count: the Email waits until the key is fixed.
 class EmailProcessing
   MAX_FAILURES = 3
 
@@ -61,7 +62,7 @@ class EmailProcessing
 
   def waiting_incoming
     current = Extraction.main.where(model: @calls.model, prompt_version: Extraction::Prompt::VERSION)
-    gave_up = current.where.not(error: nil).group(:email_id).having("COUNT(*) >= ?", MAX_FAILURES).select(:email_id)
+    gave_up = current.counted_failures.group(:email_id).having("COUNT(*) >= ?", MAX_FAILURES).select(:email_id)
 
     Email.incoming.unprocessed.where.not(raw_source: nil)
          .where.not(id: current.answered.select(:email_id))

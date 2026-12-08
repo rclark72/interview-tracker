@@ -31,8 +31,9 @@ class Company < ApplicationRecord
     look_up_profile_later if domains.empty? && saved_change_to_name?
   end
 
+  # Held back, with no LLM call, while the key in use is failing or known not to search
+  # (CompanyProfile.held_back!). Returns the profile; looking_up? tells whether a lookup was queued.
   def look_up_profile_later
-    CompanyProfile.looking_up!(self)
-    LookUpCompanyProfileJob.perform_later(self)
+    CompanyProfile.held_back!(self) || CompanyProfile.looking_up!(self).tap { LookUpCompanyProfileJob.perform_later(self) }
   end
 end

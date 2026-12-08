@@ -1,0 +1,2 @@
+<%# A Company profile not looked up because the LLM key in use can't search: says why, with a link to the key. %>
+<p class="sm mute"><%= profile.failure_reason %> <%= link_to "Go to the key", settings_path(anchor: "llm") %></p>

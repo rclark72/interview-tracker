@@ -5,12 +5,17 @@
 # Emails are queued oldest first, so each one is read after the mail before it has been applied:
 # a reschedule finds the Interview its first invite made, and a reply finds the Opportunity its
 # thread started. Run side by side, they each started their own.
+#
+# Does nothing while extraction is paused (Setting#extraction_paused?): once one call finds the key
+# wrong or out of credits, the Emails queued behind it make no LLM call and stay waiting.
 class ExtractEmailJob < ApplicationJob
   QUEUE = "extraction"
 
   queue_as QUEUE
 
   def perform(email)
+    return if Setting.current.extraction_paused?
+
     EmailProcessing.new.process(email)
   end
 end

@@ -6,6 +6,14 @@
     <%= link_to "Fix it in Settings", settings_path(anchor: "inbox-#{inbox.id}") %>
   </div>
 <% end %>
+<% if (setting = setting_with_failing_llm_key) %>
+  <div class="banner banner-alert" role="alert">
+    <strong>Reading mail is paused: the <%= Setting::LLM_PROVIDERS.fetch(setting.llm_provider) %> key isn't working.</strong>
+    <%= render "settings/llm_key_fix", provider: setting.llm_provider, failure: setting.llm_key_failure %>
+    Emails wait until you save a new key or Test again passes.
+    <%= link_to "Fix it in Settings", settings_path(anchor: "llm") %>
+  </div>
+<% end %>
 <%= render "layouts/setup_banners" %>
 <% prompting = Inbox.awaiting_senders_prompt.order(:address).to_a %>
 <% if prompting.any? && controller_name != "filtered_emails" %>

@@ -99,6 +99,20 @@ RSpec.describe "Finishing setup", type: :request do
     expect(banners).to include("Finish setting up: 2 of 6 steps left (next: Company logos). Resume or try it with demo data.")
   end
 
+  it "ends the Backfill banner once the mail is read while the LLM key in use is failing" do
+    inbox = connected_inbox
+    post setup_finish_path
+    Setting.current.update!(anthropic_api_key: "sk-ant-empty")
+    Setting.current.llm_key_failing!("anthropic", :no_credits)
+    Email.create!(email_attributes(inbox:, sent_at: 1.day.ago, raw_source: "Subject: Interview\r\n\r\nCan we talk?"))
+    inbox.update!(backfilled_at: Time.current)
+
+    get root_path
+
+    expect(banners.grep(/Reading the last two months/)).to be_empty
+    expect(banners.grep(/Reading mail is paused/).size).to eq(1)
+  end
+
   it "tells the owner Sync now reads nothing until setup finishes" do
     connected_inbox
     Setting.current.finish_setup_later!

@@ -18,6 +18,17 @@ RSpec.describe "The Company profile", type: :request do
     expect(company.profile.reload).to be_looking_up
   end
 
+  it "isn't looked up again while the LLM key in use is failing, but waits for the key to be fixed" do
+    llm_setting.llm_key_failing!("anthropic", :no_credits)
+    clear_enqueued_jobs
+
+    post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(LookUpCompanyProfileJob).not_to have_been_enqueued
+    expect(CompanyProfile.failed_because_of_key).to eq([ company.profile ])
+    expect(company.profile.summary).to eq("A namesake")
+  end
+
   it "is cleared and looked up from the right website when it is the wrong company" do
     clear_enqueued_jobs
 
@@ -60,6 +71,33 @@ RSpec.describe "The Company profile", type: :request do
     patch settings_brandfetch_path, params: { setting: { brandfetch_client_id: " id-123 " } }
 
     expect(Setting.current.brandfetch_client_id).to eq("id-123")
+  end
+end
+
+RSpec.describe "A Company profile while the LLM key in use can't search", type: :request do
+  include ActiveJob::TestHelper
+
+  before do
+    Setting.current.update!(llm_model: "gemini-3.5-flash-lite", gemini_api_key: "gem-spec")
+    Setting.current.llm_key_cant_search!("gemini")
+  end
+
+  it "says it needs billing on the key, links to the key, and isn't looked up on request" do
+    company = Company.create!(name: "Northwind")
+    opportunity = Opportunity.start!(stage: "applied", company:)
+    clear_enqueued_jobs
+
+    post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(LookUpCompanyProfileJob).not_to have_been_enqueued
+    expect(flash[:notice]).to eq("Company profile needs billing on your Gemini key.")
+
+    get opportunity_path(opportunity)
+
+    panel = Nokogiri::HTML(response.body).at_css("#company-profile")
+    expect(panel.text.squish).to include("Company profile needs billing on your Gemini key.")
+    expect(panel.at_css(%(a[href="#{settings_path(anchor: 'llm')}"]))).to be_present
+    expect(panel.text).not_to include("Looking up")
   end
 end
 

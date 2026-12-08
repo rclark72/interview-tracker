@@ -34,16 +34,6 @@ class LlmKeyTest
   SEARCH_INSTRUCTIONS = "This is a test of web search. Search the web once for the Wikipedia home page, " \
                         "then answer with ok: true.".freeze
 
-  # Error codes that mean no prepaid credit, besides any 402 (Anthropic billing_error, Gemini
-  # payment_required). OpenAI says so as a 429: read error.code, though error.type can still be
-  # insufficient_quota. https://developers.openai.com/api/docs/guides/error-codes
-  NO_CREDIT_CODES = { "openai" => %w[credit_balance_exhausted insufficient_quota] }.freeze
-  # A free Gemini key has no search grounding (https://aistudio.google.com/docs/pricing). Google
-  # refuses a project without billing as 400 failed_precondition or 403 PERMISSION_DENIED
-  # (https://ai.google.dev/gemini-api/docs/api-errors, .../troubleshooting). How a free key's
-  # search is refused isn't documented; a 429 against a free-tier quota of 0 is assumed.
-  GEMINI_BILLING_CODES = %w[failed_precondition permission_denied].freeze
-  GEMINI_FREE_TIER_QUOTA = /free[_ ]tier|limit: 0\b/i
   REASON_LENGTH = 160
 
   def self.call(provider, **options)
@@ -79,38 +69,15 @@ class LlmKeyTest
     yield
     nil
   rescue LlmClient::Failed => failure
-    { error: failure.cause || failure, search: }
+    { failure:, search: }
   end
 
-  def outcome(provider, error:, search:)
-    outcome, reason =
-      case error
-      when RubyLLM::ConnectionError, Faraday::ConnectionFailed, Faraday::TimeoutError then :no_network
-      when RubyLLM::UnauthorizedError then :wrong_key
-      else
-        if no_credits?(provider, error) then :no_credits
-        elsif search && provider == "gemini" && gemini_search_needs_billing?(error) then :cant_search
-        elsif error.is_a?(RubyLLM::RateLimitError) then :rate_limited
-        else [ search ? :search_failed : :failed, reason(error) ]
-        end
-      end
-    Result.new(provider:, outcome:, reason:)
+  # The client says what kind of failure it was; a failure of another kind is kept with its reason.
+  def outcome(provider, failure:, search:)
+    return Result.new(provider:, outcome: failure.kind) unless failure.kind == :failed
+
+    Result.new(provider:, outcome: search ? :search_failed : :failed, reason: reason(failure.cause || failure))
   end
 
-  def no_credits?(provider, error)
-    error.is_a?(RubyLLM::PaymentRequiredError) || NO_CREDIT_CODES.fetch(provider, []).include?(error_code(error))
-  end
-
-  def gemini_search_needs_billing?(error)
-    GEMINI_BILLING_CODES.include?(error_code(error)) ||
-      (error.is_a?(RubyLLM::RateLimitError) && reason(error).match?(GEMINI_FREE_TIER_QUOTA))
-  end
-
-  # RubyLLM's errors carry the provider's code; a Faraday error has none.
-  def error_code(error) = error.try(:error_code).to_s.downcase
-
-  def reason(error)
-    text = error.try(:provider_message).presence
-    (text.is_a?(String) ? text : error.message).to_s.squish.truncate(REASON_LENGTH)
-  end
+  def reason(error) = LlmClient::Failed.message_of(error).truncate(REASON_LENGTH)
 end

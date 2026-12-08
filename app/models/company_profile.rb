@@ -2,7 +2,15 @@
 # with the sources and when it was looked up (docs/adr/0001-company-profiles-from-the-web.md).
 # The owner can't edit it, only say it is the wrong company and give the right website.
 class CompanyProfile < ApplicationRecord
-  STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed" }.freeze
+  # skipped: not looked up, because the LLM key in use is known not to search the web (a Gemini
+  # key without billing). Looked up once the key can search. Only a Gemini key is ever found
+  # unable to search (LlmClient::Failed.kind_of), so the reason reads "...your Gemini key" as the
+  # onboarding spec words it; the provider is named rather than written in, as the key test's
+  # can't-search copy is for every provider.
+  STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed", skipped: "skipped" }.freeze
+  SKIPPED_REASON = "Company profile needs billing on your %<provider>s key.".freeze
+  # Failed because of the LLM key, with the key's fix text headline (LlmKeyStatus::KEY_FAILURE_HEADLINES).
+  KEY_FAILURE_REASON = "Looked up once the %<provider>s key is fixed. %<headline>s".freeze
   # What the lookup was anchored on: the website the owner gave, the Company's email domain, or
   # its name alone.
   LOOKED_UP_BY = { website: "website", domain: "domain", name: "name" }.freeze
@@ -22,8 +30,13 @@ class CompanyProfile < ApplicationRecord
 
   normalizes :given_website, with: ->(website) { website.strip.presence }
 
+  validates :key_failure, inclusion: { in: LlmClient::Failed::KEY_FAILURES.map(&:to_s), allow_nil: true }
   validates :brand_colour, format: { with: /\A#\h{6}\z/, allow_nil: true }
   validates :given_website, format: { with: %r{\A(https?://)?[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?\z}i, allow_nil: true }
+
+  # Lookups that failed because of the LLM key (wrong key or no credits, as key_failure), to try
+  # again once it is fixed. A lookup that found nothing reliable is not one of them.
+  scope :failed_because_of_key, -> { failed.where.not(key_failure: nil) }
 
   # The host of a website, without "www.", or nil.
   def self.host_of(website)
@@ -35,11 +48,48 @@ class CompanyProfile < ApplicationRecord
     nil
   end
 
+  # The Company's profile, built if it has none yet.
+  def self.of(company) = company.profile || company.build_profile
+
   # Marks the profile as being looked up, keeping what it showed until the new answer lands.
   def self.looking_up!(company)
-    (company.profile || company.build_profile).tap do |profile|
-      profile.update!(status: :looking_up, failure_reason: nil)
+    of(company).tap do |profile|
+      profile.update!(status: :looking_up, failure_reason: nil, key_failure: nil)
     end
+  end
+
+  # Not looked up, because provider's key, the one in use, can't search. What the profile showed stays.
+  def self.skipped!(company, provider)
+    of(company).tap do |profile|
+      profile.update!(status: :skipped, key_failure: nil,
+                      failure_reason: format(SKIPPED_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider)))
+    end
+  end
+
+  # Holds a lookup back, with no LLM call, while the key in use can't make it (onboarding spec,
+  # section 7): failed because of the key while it is failing, to be tried again once it passes;
+  # skipped while it is known not to search. Returns the profile when held back, else nil.
+  def self.held_back!(company, setting = Setting.current)
+    if setting.llm_key_failing?
+      key_failed!(company, setting.llm_provider, setting.llm_key_failure)
+    elsif setting.llm_key_cant_search?
+      skipped!(company, setting.llm_provider)
+    end
+  end
+
+  # The lookup failed, for reason; key_failure says when the LLM key is to blame. What the profile
+  # showed stays.
+  def self.failed!(company, reason, key_failure: nil)
+    of(company).tap do |profile|
+      profile.update!(status: :failed, failure_reason: reason, key_failure:, looked_up_at: Time.current)
+    end
+  end
+
+  # Failed because provider's key is: failure is :wrong_key or :no_credits. Tried again once the
+  # key passes (failed_because_of_key).
+  def self.key_failed!(company, provider, failure)
+    headline = Setting.llm_key_failure_headline(provider, failure)
+    failed!(company, format(KEY_FAILURE_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider), headline:), key_failure: failure)
   end
 
   # Every Company with no Company profile yet: those made before profiles existed.
