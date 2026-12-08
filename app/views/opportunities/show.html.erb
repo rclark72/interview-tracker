@@ -42,7 +42,14 @@
 
 <div class="doss">
   <div>
-    <%# The review items, What's next and Follow-ups join this column with their own slices. %>
+    <% review = ReviewList.new.for(o) %>
+    <% unless review.empty? %>
+      <section class="panel pad" aria-labelledby="review-heading">
+        <h2 id="review-heading">Review <span class="mute"><%= review.count %></span></h2>
+        <%= render "review/list", items: review, from: "opportunity", prefix: "page" %>
+      </section>
+    <% end %>
+    <%# What's next and Follow-ups join this column with their own slices. %>
     <section class="panel pad" aria-labelledby="interviews-heading">
       <h2 id="interviews-heading">Interviews</h2>
       <% if o.interviews.any? %>
@@ -83,7 +90,7 @@
       <h2 id="timeline-heading">Timeline</h2>
       <ul class="tl">
         <% OpportunityTimeline.new(o).entries.each do |entry| %>
-          <li>
+          <li id="<%= dom_id(entry.item) if entry.kind == :email %>">
             <span class="mute sm"><%= entry.at.strftime("%-d %b") %></span>
             <span class="dot <%= entry.kind %>"></span>
             <div><%= render "timeline_#{entry.kind}", item: entry.item %></div>

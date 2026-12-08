@@ -1,0 +1,70 @@
+<%# The open review items, grouped. from: "review_list" when shown in the drawer, so answering one keeps it open. %>
+<% if items.empty? %>
+  <p class="mute">All clear.</p>
+<% end %>
+
+<% if items.flags.any? %>
+  <section class="rv-group" aria-labelledby="<%= prefix %>-flags">
+    <h3 id="<%= prefix %>-flags">Flags <span class="mute"><%= items.flags.size %></span></h3>
+    <p class="sm mute">These changes already took effect. Confirm or undo.</p>
+    <% items.flags.each do |flag| %>
+      <% opportunity = flag.opportunity %>
+      <div class="ri" id="<%= prefix %>-<%= dom_id(flag) %>">
+        <div class="sm mute">
+          <% if opportunity %><%= link_to opportunity_label(opportunity), opportunity %> · <% end %>
+          <%= source_email_link(flag.email, opportunity) %>
+        </div>
+        <div><b><%= flag_change(flag) %></b> <span class="badge"><%= flag_reason(flag) %></span></div>
+        <div class="row">
+          <%= button_to "Confirm", flag_path(flag), method: :patch, params: { decision: "confirm", from: }, class: "pri" %>
+          <%= button_to "Undo", flag_path(flag), method: :patch, params: { decision: "undo", from: } %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+<% end %>
+
+<% if items.suggested_changes.any? %>
+  <section class="rv-group" aria-labelledby="<%= prefix %>-suggested">
+    <h3 id="<%= prefix %>-suggested">Suggested changes <span class="mute"><%= items.suggested_changes.size %></span></h3>
+    <% items.suggested_changes.each do |change| %>
+      <% opportunity = change.record if change.record.is_a?(Opportunity) %>
+      <div class="ri" id="<%= prefix %>-<%= dom_id(change) %>">
+        <div class="sm mute">
+          <% if opportunity %><%= link_to opportunity_label(opportunity), opportunity %> · <% end %>
+          <%= source_email_link(change.email, opportunity) %>
+        </div>
+        <div>
+          <%= field_label(change.field_name) %>:
+          <s><%= change.record[change.field_name].presence || "empty" %></s> → <b><%= change.proposed_value %></b>
+          <% if change.record.locked_field?(change.field_name) %><span class="lock">locked</span><% end %>
+        </div>
+        <div class="row">
+          <%= button_to "Use it", suggested_change_path(change), method: :patch, params: { decision: "use", from: }, class: "pri" %>
+          <%= button_to "Keep mine", suggested_change_path(change), method: :patch, params: { decision: "keep", from: } %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+<% end %>
+
+<% if items.merge_suggestions.any? %>
+  <section class="rv-group" aria-labelledby="<%= prefix %>-merges">
+    <h3 id="<%= prefix %>-merges">Merge suggestions <span class="mute"><%= items.merge_suggestions.size %></span></h3>
+    <% items.merge_suggestions.each do |suggestion| %>
+      <div class="ri" id="<%= prefix %>-<%= dom_id(suggestion) %>">
+        <div class="sm mute">
+          <%= link_to opportunity_label(suggestion.opportunity), suggestion.opportunity %>
+          and <%= link_to opportunity_label(suggestion.other_opportunity), suggestion.other_opportunity %>
+          <% if suggestion.email %> · <%= source_email_link(suggestion.email, (suggestion.opportunities & suggestion.email.opportunities).first || suggestion.opportunity) %><% end %>
+        </div>
+        <div><%= suggestion.reason %></div>
+        <div class="row">
+          <%# The merge picker arrives with the hand merges slice. %>
+          <button type="button" class="pri" disabled title="Hand merges arrive in a later build">Merge…</button>
+          <%= button_to "Not the same", merge_suggestion_path(suggestion), method: :patch, params: { decision: "not_same", from: } %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+<% end %>
