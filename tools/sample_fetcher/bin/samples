@@ -1,6 +1,13 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2")
+  abort <<~TEXT
+    This tool needs Ruby 3.2 or newer; this is Ruby #{RUBY_VERSION} (#{RbConfig.ruby}).
+    With asdf: asdf plugin add ruby; asdf install ruby 3.3.6   (the repo's .tool-versions pins 3.3.6)
+  TEXT
+end
+
 require "optparse"
 require_relative "../lib/sample_fetcher"
 
@@ -25,8 +32,8 @@ begin
 
   dir = SampleFetcher.samples_dir
   case ARGV.first
-  when "list" then SampleFetcher.list(accounts:, dir:, days: opts[:days], force: opts[:force])
-  when "fetch" then SampleFetcher.fetch(accounts:, dir:)
+  when "list" then SampleFetcher.list(accounts: accounts, dir: dir, days: opts[:days], force: opts[:force])
+  when "fetch" then SampleFetcher.fetch(accounts: accounts, dir: dir)
   else abort parser.banner
   end
 rescue SampleFetcher::Error => e

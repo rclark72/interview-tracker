@@ -12,14 +12,21 @@ move, delete or mark anything as read. A spec checks that.
 1. Create an app password:
    - Gmail: Google Account → Security → 2-Step Verification → App passwords. IMAP must be on in Gmail settings.
    - Fastmail: Settings → Privacy & Security → Manage app passwords → New, access "Mail (IMAP/POP/SMTP)".
-2. Install gems:
+2. Use Ruby 3.3.6, pinned in the repo's `.tool-versions` (macOS's built-in Ruby is too old):
+
+   ```sh
+   asdf plugin add ruby   # once
+   asdf install           # from the repo root
+   ```
+
+3. Install gems:
 
    ```sh
    cd tools/sample_fetcher
    bundle install
    ```
 
-3. Export credentials in your shell (don't save them in the repo):
+4. Export credentials in your shell (don't save them in the repo):
 
    ```sh
    export GMAIL_ADDRESS=you@gmail.com GMAIL_APP_PASSWORD='xxxx xxxx xxxx xxxx'
