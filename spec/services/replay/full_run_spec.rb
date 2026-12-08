@@ -41,8 +41,8 @@ RSpec.describe Replay::FullRun do
       "match" => { "id" => match, "confidence" => "high" },
       "company" => { "name" => company, "domain" => company && "#{company.downcase}.example" },
       "agency" => { "name" => nil, "domain" => nil },
-      "role" => { "title" => role, "level" => nil, "location" => nil, "remote" => nil, "employment_type" => nil,
-                  "compensation" => nil, "posting_link" => nil, "other_details" => nil },
+      "role" => { "title" => role.to_s, "level" => "", "location" => "", "remote" => "", "employment_type" => nil,
+                  "compensation" => "", "posting_link" => "", "other_details" => "" },
       "stage_change" => stage && { "stage" => stage, "supporting_sentence" => "It says so.", "confidence" => "high" },
       "participants" => participants, "interviews" => interviews, "follow_ups" => [], "completed_follow_ups" => []
     }

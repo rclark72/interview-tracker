@@ -92,7 +92,7 @@ class ExtractionApplier
     company_was_blank = opportunity.company_id.nil?
     fill(opportunity, "company_id", company&.id)
     fill(opportunity, "agency_id", agency&.id)
-    ROLE_FIELDS.each { |key, field| fill(opportunity, field, entry.dig("role", key)) }
+    ROLE_FIELDS.each { |key, field| fill(opportunity, field, entry.dig("role", key).presence) }
     move_stage(opportunity, entry["stage_change"]) unless @started.include?(opportunity.id)
     apply_people(opportunity, entry, claim_invites:)
     FollowUps.new(opportunity, email: @email).apply!(asks: entry["follow_ups"], completed: entry["completed_follow_ups"])
