@@ -114,6 +114,10 @@ class Inbox < ApplicationRecord
     awaiting_senders_prompt.update_all(filtered_senders_prompted_at: Time.current)
   end
 
+  # The Inboxes Settings and the banners show. While the Demo runs, an Inbox with no mail read,
+  # left from an unfinished setup, is hidden (onboarding spec, section 8).
+  def self.shown = Setting.current.demo_loaded? ? with_mail_read : all
+
   # The one the setup checklist's First Inbox step shows.
   def self.last_added = order(:id).last
 
@@ -121,8 +125,9 @@ class Inbox < ApplicationRecord
   def self.last_connected = connected.order(:id).last
 
   # The Inboxes a poll reads now, in order: none until setup finishes, as no mail is read before
-  # Start reading my mail (onboarding spec, section 6), then the pollable ones.
-  def self.to_poll = Setting.current.setup_finished? ? pollable.order(:id) : none
+  # Start reading my mail (onboarding spec, section 6), nor while the Demo runs (section 8), then
+  # the pollable ones.
+  def self.to_poll = Setting.current.reads_mail? ? pollable.order(:id) : none
 
   def provider_name = PROVIDER_NAMES.fetch(provider)
 

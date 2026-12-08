@@ -8,6 +8,7 @@
 #
 # Does nothing while extraction is paused (Setting#extraction_paused?): once one call finds the key
 # wrong or out of credits, the Emails queued behind it make no LLM call and stay waiting.
+# Nothing is extracted while the Demo runs either.
 class ExtractEmailJob < ApplicationJob
   QUEUE = "extraction"
 

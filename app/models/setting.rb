@@ -64,11 +64,15 @@ class Setting < ApplicationRecord
   def llm_ready? = llm_key_saved?
 
   # While the key in use is failing, extraction is paused: no LLM calls, and Emails wait as
-  # unprocessed until a key is saved or a test passes (onboarding spec, section 7).
-  def extraction_paused? = llm_key_failing?
+  # unprocessed until a key is saved or a test passes (onboarding spec, section 7). Nothing is
+  # extracted while the Demo runs (section 8).
+  def extraction_paused? = llm_key_failing? || demo_loaded?
 
-  # Whether Emails are extracted now: the key in use is saved and not failing.
+  # Whether Emails are extracted now: the key in use is saved and not failing, outside the Demo.
   def extraction_runs? = llm_ready? && !extraction_paused?
+
+  # The key in use is saved and not failing, so Company profiles can be looked up, in the Demo too.
+  def llm_key_works? = llm_ready? && !llm_key_failing?
 
   private
 

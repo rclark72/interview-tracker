@@ -216,4 +216,13 @@ RSpec.describe SyncInboxesJob do
 
     expect(imap.commands).to include(:examine)
   end
+
+  it "reads nothing while the Demo runs" do
+    Setting.current.update!(demo_loaded: true)
+
+    described_class.perform_now
+
+    expect(Imap::Session).not_to have_received(:open)
+    expect(ExtractUnprocessedEmailsJob).not_to have_been_enqueued
+  end
 end

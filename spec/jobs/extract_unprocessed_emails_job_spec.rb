@@ -42,6 +42,15 @@ RSpec.describe ExtractUnprocessedEmailsJob do
     described_class.perform_now
     expect(queued).to contain_exactly(email)
   end
+
+  it "leaves Emails waiting while the Demo runs, even with a key saved" do
+    llm_setting.update!(demo_loaded: true)
+    waiting_email
+
+    described_class.perform_now
+
+    expect(enqueued_jobs).to be_empty
+  end
 end
 
 RSpec.describe ExtractEmailJob do
@@ -67,6 +76,16 @@ RSpec.describe ExtractEmailJob do
     expect(refusal).to have_been_requested.once
     expect([ first.reload, second.reload ]).to all(be_unprocessed)
     expect(EmailProcessing.new.waiting).to include(first, second)
+  end
+
+  it "makes no LLM call while the Demo runs, even with a key saved" do
+    llm_setting.update!(demo_loaded: true)
+    email = Email.create!(email_attributes(raw_source: file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")))
+
+    described_class.perform_now(email)
+
+    expect(a_request(:any, //)).not_to have_been_made
+    expect(email.reload).to be_unprocessed
   end
 end
 

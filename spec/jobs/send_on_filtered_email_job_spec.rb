@@ -52,4 +52,15 @@ RSpec.describe SendOnFilteredEmailJob do
 
     expect(enqueued_jobs).to be_empty
   end
+
+  it "fetches nothing and sends nothing on while the Demo runs" do
+    llm_setting.update!(demo_loaded: true)
+    allow(Imap::Session).to receive(:open)
+
+    described_class.perform_now(email)
+
+    expect(Imap::Session).not_to have_received(:open)
+    expect(email.reload).to have_attributes(processing_state: "filtered", prefilter_rule: "no_match")
+    expect(enqueued_jobs).to be_empty
+  end
 end

@@ -111,7 +111,7 @@ module LlmKeyStatus
     provider_was = self.class::LLM_MODELS.dig(llm_model_previously_was, :provider)
     return false unless saved_change_to_llm_model? && provider_was != llm_provider
 
-    extraction_runs? && !saved_change_to_attribute?(self.class::KEY_COLUMNS.fetch(llm_provider))
+    llm_key_works? && !saved_change_to_attribute?(self.class::KEY_COLUMNS.fetch(llm_provider))
   end
 
   def reset_key_statuses

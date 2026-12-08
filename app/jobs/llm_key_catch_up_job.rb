@@ -4,13 +4,15 @@
 # search, every Company without a profile is looked up too, the skipped ones included.
 # It is queued once for each test the key in use passes (Setting#llm_key_tested!), not as soon as
 # a key is saved, so a new key that turns out to have no credits catches up on nothing. The key is
-# checked again when it runs: one that failed again since catches up on nothing either.
+# checked again when it runs: one that failed again since catches up on nothing either. In the
+# Demo only the lookups run, so saving a key looks up every demo Company once (onboarding spec,
+# section 8); its Emails are never extracted.
 class LlmKeyCatchUpJob < ApplicationJob
   queue_as :default
 
   def perform
     setting = Setting.current
-    return unless setting.extraction_runs?
+    return unless setting.llm_key_works?
 
     ExtractUnprocessedEmailsJob.perform_later
     companies_to_look_up(setting).find_each(&:look_up_profile_later)

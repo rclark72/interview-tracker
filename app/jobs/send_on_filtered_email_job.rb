@@ -7,7 +7,8 @@ class SendOnFilteredEmailJob < ApplicationJob
   queue_as :default
 
   def perform(email, sources: EmailSources.new)
-    return unless email.filtered?
+    # Nothing syncs in the Demo, whose Inbox is made up (onboarding spec, section 8).
+    return if Setting.current.demo_loaded? || !email.filtered?
 
     stopped_by = email.prefilter_rule
     email.update!(processing_state: :unprocessed, prefilter_rule: RULE)
