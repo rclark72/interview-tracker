@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe InterviewDuplicates do
-  let(:opportunity) { Opportunity.start!(stage: "interviewing", company: Company.create!(name: "Providi")) }
+  let(:opportunity) { Opportunity.start!(stage: "interviewing", company: Company.create!(name: "Lakeshore Clinic")) }
   let(:uid) { "040000008200E00074C5B7101A82E008" }
   let(:wednesday) { Time.utc(2026, 12, 9, 21) }
   let(:friday) { Time.utc(2026, 12, 11, 20) }
@@ -23,10 +23,10 @@ RSpec.describe InterviewDuplicates do
   end
 
   it "moves the folded Interview's Contacts, Flags and notes, and drops its duplicate Prep" do
-    caleb = Contact.create!(name: "Caleb Anthony")
+    dana = Contact.create!(name: "Dana Reyes")
     kept = interview(starts_at: friday, calendar_uid: uid, calendar_sequence: 2)
     other = interview(starts_at: wednesday, calendar_uid: uid, calendar_sequence: 1, notes: "Systems design")
-    other.interview_contacts.create!(contact: caleb)
+    other.interview_contacts.create!(contact: dana)
     flag = Flag.create!(record: other, change_kind: "created", reason: "low_confidence",
                          email: Email.create!(email_attributes))
     kept_prep = opportunity.follow_ups.create!(kind: :prep, source: :interview, interview: kept, what: "Prepare")
@@ -35,7 +35,7 @@ RSpec.describe InterviewDuplicates do
     described_class.collapse!(opportunity)
 
     kept.reload
-    expect(kept.contacts).to eq([ caleb ])
+    expect(kept.contacts).to eq([ dana ])
     expect(kept.notes).to eq("Systems design")
     expect(flag.reload.record).to eq(kept)
     expect(opportunity.follow_ups.prep).to eq([ kept_prep ])
@@ -65,7 +65,7 @@ RSpec.describe InterviewDuplicates do
 end
 
 RSpec.describe InterviewDuplicates, "with a reading that couldn't tell the kind" do
-  let(:opportunity) { Opportunity.start!(stage: "interviewing", company: Company.create!(name: "Brightway")) }
+  let(:opportunity) { Opportunity.start!(stage: "interviewing", company: Company.create!(name: "Cedar Mutual")) }
   let(:friday) { Time.utc(2026, 11, 20, 18) }
 
   it "folds an Interview of kind other into the one at the same time, and takes the kind" do
@@ -85,22 +85,22 @@ RSpec.describe InterviewDuplicates, "with a reading that couldn't tell the kind"
   end
 end
 
-# EquipmentShare: the invite was read first and had already moved the screen, then LinkedIn
+# The invite was read first and had already moved the screen, then LinkedIn
 # messages about the old time and the reschedule came in on Opportunities merged in later.
 RSpec.describe InterviewDuplicates, "with a rescheduled Interview" do
-  let(:opportunity) { Opportunity.start!(stage: "screening", company: Company.create!(name: "EquipmentShare")) }
-  let(:teddy) { Contact.create!(name: "Theodore Picciocca") }
+  let(:opportunity) { Opportunity.start!(stage: "screening", company: Company.create!(name: "Pinecrest Rentals")) }
+  let(:pat) { Contact.create!(name: "Pat Morrow") }
   let(:friday) { Time.utc(2026, 12, 4, 18) }
   let(:tuesday) { Time.utc(2026, 12, 8, 18) }
   let!(:screen) do
     opportunity.interviews.create!(kind: :phone_screen, status: :scheduled, starts_at: friday,
                                    calendar_uid: "uid@google.com", calendar_sequence: 0).tap do
       _1.update!(starts_at: tuesday, calendar_sequence: 2)
-      _1.interview_contacts.create!(contact: teddy)
+      _1.interview_contacts.create!(contact: pat)
     end
   end
 
-  def proposed(kind: :other, contact: teddy)
+  def proposed(kind: :other, contact: pat)
     opportunity.interviews.create!(kind:, status: :proposed).tap { _1.interview_contacts.create!(contact:) if contact }
   end
 
@@ -131,7 +131,7 @@ RSpec.describe InterviewDuplicates, "with a rescheduled Interview" do
 
   it "leaves a proposed one alone when two Interviews could be it" do
     opportunity.interviews.create!(kind: :phone_screen, status: :scheduled, starts_at: Time.utc(2026, 12, 20, 18))
-                .interview_contacts.create!(contact: teddy)
+                .interview_contacts.create!(contact: pat)
     reschedule = proposed
 
     expect(described_class.collapse!(opportunity)).to be_empty
@@ -148,8 +148,8 @@ RSpec.describe InterviewDuplicates, "with a rescheduled Interview" do
 
     back = opportunity.interviews.reload.find(notes.id)
     expect(back).to have_attributes(status: "proposed", notes: "Bring questions")
-    expect(back.contacts).to contain_exactly(teddy, sam)
-    expect(screen.reload.contacts).to eq([ teddy ])
+    expect(back.contacts).to contain_exactly(pat, sam)
+    expect(screen.reload.contacts).to eq([ pat ])
     expect(screen.notes).to be_nil
     expect(described_class.collapse!(opportunity)).to be_empty
   end
