@@ -3,13 +3,28 @@
 A single-user, locally run Rails app that reads the owner's inboxes, finds interview-related
 email and tracks Opportunities. The build follows [docs/release-one-spec.md](docs/release-one-spec.md).
 
-## Setup
+## Getting started
 
-Needs Ruby (version in `.tool-versions`), SQLite and Redis.
+macOS or Linux.
 
 ```sh
-bin/setup   # installs gems, writes encryption keys once, prepares the database, then runs bin/dev
-bin/dev     # starts web (PORT, default 3000), Sidekiq and Redis (REDIS_PORT, default 6379)
+git clone https://github.com/rclark72/interview-tracker.git
+cd interview-tracker
+bin/setup
+```
+
+Then open http://localhost:3000 to set up your tracker; `bin/setup` prints the address once the
+app is running.
+
+Before installing anything, `bin/setup` checks for Ruby (the exact version in `.tool-versions`,
+with psych, openssl and zlib), Redis 7.0 or later (Valkey too) with nothing else on its port, a C
+compiler and `make`, and that the web port is free. It lists every problem at once with the
+command that fixes it on your machine, for your version manager (mise, asdf, rbenv or chruby) and
+package manager, then stops; run it again once they are fixed. SQLite comes with the gem.
+
+```sh
+bin/setup --skip-server   # everything but starting the app
+bin/dev                   # starts web (PORT, default 3000), Sidekiq and Redis (REDIS_PORT, default 6379)
 ```
 
 `bin/setup` writes the Active Record encryption keys to
