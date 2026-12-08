@@ -2,6 +2,7 @@
 # folded, the step the owner is on open. The step's own controllers live in Setup.
 class SetupsController < ApplicationController
   skip_before_action :open_welcome_on_first_run
+  before_action :open_tracker_in_demo
 
   def show
     render_setup

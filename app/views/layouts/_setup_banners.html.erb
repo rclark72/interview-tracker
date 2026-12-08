@@ -1,12 +1,22 @@
 <%# The setup banners (onboarding spec, section 6): Finish setting up until setup finishes, then
-    the first Backfill while it runs, and a missing LLM key or Inbox password until one is saved. %>
+    the first Backfill while it runs, and a missing LLM key or Inbox password until one is saved.
+    While the Demo runs, its banner shows in their place, and can't be dismissed (section 8). %>
+<% if demo? %>
+  <div class="banner banner-setup banner-demo" role="status">
+    <strong>Demo: made-up data, nothing syncs.</strong>
+    <%= button_to "Reset demo", reset_demo_path, class: "link", form_class: "inline",
+          form: { data: { turbo_confirm: "Reset the Demo? Changes you made to it go, and it loads again dated from today." } } %>
+    <%= button_to "Set it up for real", demo_path, method: :delete, class: "link", form_class: "inline",
+          form: { data: { turbo_confirm: "Set it up for real? All demo data goes. Saved keys and passwords are kept." } } %>
+  </div>
+<% end %>
 <% if finish_setting_up_banner? %>
   <% left = Setting.current.setup_steps_left %>
   <div class="banner banner-setup" role="status">
     <strong>Finish setting up:</strong> <%= left.size %> of <%= Setting::SETUP_STEPS.size %> steps left
     (next: <%= Setting::SETUP_STEPS.fetch(left.first) %>).
-    <%= button_to "Resume", setup_path, method: :patch, params: { step: left.first }, class: "link", form_class: "inline" %>
-    or <%= render "layouts/demo_button", label: "try it with demo data", css: "link" %>.
+    <%= button_to "Resume", setup_path, method: :patch, params: { step: left.first }, class: "link", form_class: "inline" %><%=
+    render "layouts/demo_button", lead: " or ", label: "try it with demo data", css: "link" %>.
   </div>
 <% end %>
 <% FirstBackfill.running.each do |backfill| %>

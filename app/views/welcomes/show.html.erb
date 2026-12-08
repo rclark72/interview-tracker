@@ -26,8 +26,7 @@
   <div class="row setup-start">
     <%= link_to "Set it up for real", setup_path, class: "btn pri" %>
     <span class="mute">or</span>
-    <%# Shown now; #124 (Demo mode) wires it to the demo loader. %>
-    <button type="button" class="btn" disabled>Try it with demo data</button>
+    <%= render "layouts/demo_button", label: "Try it with demo data", css: "btn" %>
     <span class="mute sm">A made-up job search at real companies. Nothing reads your mail.</span>
   </div>
 </main>

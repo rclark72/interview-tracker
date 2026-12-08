@@ -3,14 +3,14 @@
 # every 15 minutes when SYNC_SCHEDULE is on (SyncSchedule) and on "Sync now".
 # Inboxes with no password, or whose login was refused, are skipped. The first poll of an Inbox
 # is its 2-month Backfill. Nothing is read until setup finishes (Inbox.to_poll): Start reading my
-# mail starts the first Backfill (onboarding spec, section 6).
+# mail starts the first Backfill (onboarding spec, section 6). Nothing is read in the Demo either.
 class SyncInboxesJob < ApplicationJob
   queue_as :default
   # The next poll is never more than 15 minutes away, so a failed one isn't retried.
   sidekiq_options retry: false
 
   def perform
-    return unless Setting.current.setup_finished?
+    return unless Setting.current.reads_mail?
 
     Inbox.to_poll.each do |inbox|
       InboxPoll.call(inbox)

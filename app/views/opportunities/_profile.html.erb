@@ -42,7 +42,9 @@
       { "name" => " by name only", "website" => " at #{profile.given_website}" }[profile.looked_up_by] %>.</p>
   <% end %>
   <div class="row">
-    <%= button_to "Look up again", company_profile_path(company), method: :post, class: "sm" %>
+    <%= outside_demo do %>
+      <%= button_to "Look up again", company_profile_path(company), method: :post, class: "sm" %>
+    <% end %>
   </div>
   <details class="sm">
     <summary>Wrong company?</summary>

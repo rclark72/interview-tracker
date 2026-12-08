@@ -28,6 +28,9 @@ module LlmKeyStatus
   end
 
   class_methods do
+    # Every provider's status columns.
+    def key_status_columns = self::LLM_PROVIDERS.keys.flat_map { [ :"#{_1}_key_failure", :"#{_1}_key_can_search" ] }
+
     def llm_key_failure_headline(provider, failure)
       format(KEY_FAILURE_HEADLINES.fetch(failure.to_sym), provider: self::LLM_PROVIDERS.fetch(provider))
     end
@@ -111,7 +114,7 @@ module LlmKeyStatus
     provider_was = self.class::LLM_MODELS.dig(llm_model_previously_was, :provider)
     return false unless saved_change_to_llm_model? && provider_was != llm_provider
 
-    extraction_runs? && !saved_change_to_attribute?(self.class::KEY_COLUMNS.fetch(llm_provider))
+    llm_key_works? && !saved_change_to_attribute?(self.class::KEY_COLUMNS.fetch(llm_provider))
   end
 
   def reset_key_statuses

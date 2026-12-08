@@ -34,7 +34,9 @@
   <% elsif email.filtered? %>
     <div class="row sm mute">
       Kept from the LLM: <%= filtered_rule_label(email.prefilter_rule) %>. Only its headers are stored.
-      <%= button_to "Check this email", send_on_filtered_email_path(email), class: "sm", form_class: "inline" %>
+      <%= outside_demo do %>
+        <%= button_to "Check this email", send_on_filtered_email_path(email), class: "sm", form_class: "inline" %>
+      <% end %>
     </div>
   <% else %>
     <p class="sm mute">Its text hasn't been fetched yet.</p>

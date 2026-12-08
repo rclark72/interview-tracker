@@ -33,7 +33,7 @@ RSpec.describe "Blocked Finish", type: :system do
       expect(page).to have_css("h2", text: "Finish")
       expect(page).to have_text("Finishing needs one connected Inbox. Without one there's nothing to read.")
       expect(page).to have_button("Add a different Inbox")
-      expect(page).to have_button("Try it with demo data meanwhile", disabled: true) # wired in #124
+      expect(page).to have_button("Try it with demo data meanwhile")
       expect(page).to have_text("Saved keys and passwords are kept either way.")
       expect(page).to have_no_button("Start reading my mail")
       click_button "Finish later"

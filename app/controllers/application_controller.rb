@@ -12,7 +12,26 @@ class ApplicationController < ActionController::Base
   # the setup pages themselves skip this.
   before_action :open_welcome_on_first_run
 
+  helper_method :demo?, :demo_offered?
+
   private
+
+  def demo? = Setting.current.demo_loaded?
+
+  # Try it with demo data: only on an empty tracker before setup finishes (Demo.offered?).
+  def demo_offered? = Demo.offered?
+
+  # The welcome and the checklist, while the Demo runs: setting up for real starts from the demo
+  # banner, which wipes the Demo first. Use as a before_action.
+  def open_tracker_in_demo
+    redirect_to root_path if demo?
+  end
+
+  # Test connection, Send on, Look up again and Add Inbox reach outside this computer, which the
+  # Demo never does (onboarding spec, section 8). Use as a before_action.
+  def not_available_in_demo
+    redirect_back_or_to root_path, status: :see_other, alert: "Not available in demo" if demo?
+  end
 
   def open_welcome_on_first_run
     redirect_to welcome_path if request.get? && Setting.current.first_run?

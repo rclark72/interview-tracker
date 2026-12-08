@@ -67,13 +67,13 @@ RSpec.describe "Finishing setup", type: :request do
   end
 
   it "counts steps left on the Finish setting up banner and shows it nowhere in setup itself" do
-    Opportunity.create!(stage: "applied") # not an empty tracker
+    Opportunity.create!(stage: "applied") # not an empty tracker, so no demo is offered
     Setting.current.complete_setup_step!("time_zone", "done")
     Setting.current.complete_setup_step!("mail", "done")
     Setting.current.complete_setup_step!("llm", "skipped")
 
     get root_path
-    expect(banners).to include("Finish setting up: 4 of 6 steps left (next: LLM key). Resume or try it with demo data.")
+    expect(banners).to include("Finish setting up: 4 of 6 steps left (next: LLM key). Resume.")
 
     get setup_path
     expect(banners.grep(/Finish setting up/)).to be_empty
@@ -88,7 +88,7 @@ RSpec.describe "Finishing setup", type: :request do
     setting.complete_setup_step!("llm", "done")
 
     get root_path
-    expect(banners).to include("Finish setting up: 3 of 6 steps left (next: First Inbox). Resume or try it with demo data.")
+    expect(banners).to include("Finish setting up: 3 of 6 steps left (next: First Inbox). Resume.")
 
     resume = page.at_css(".banner form:has(button:contains('Resume'))")
     patch resume["action"], params: resume.css("input[type=hidden]").to_h { [ _1["name"], _1["value"] ] }
@@ -96,7 +96,7 @@ RSpec.describe "Finishing setup", type: :request do
 
     connected_inbox("jordan@fastmail.example")
     get root_path
-    expect(banners).to include("Finish setting up: 2 of 6 steps left (next: Company logos). Resume or try it with demo data.")
+    expect(banners).to include("Finish setting up: 2 of 6 steps left (next: Company logos). Resume.")
   end
 
   it "ends the Backfill banner once the mail is read while the LLM key in use is failing" do

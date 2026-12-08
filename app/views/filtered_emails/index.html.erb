@@ -29,7 +29,9 @@
             <span class="subj"><%= email.subject.presence || "(no subject)" %></span>
             <span class="sm mute"><%= email.sent_at.strftime("%-d %b %Y, %-I:%M %p") %></span>
             <span class="rule sm"><%= filtered_rule_label(email.prefilter_rule) %></span>
-            <%= button_to "Check this email", send_on_filtered_email_path(email), class: "sm" %>
+            <%= outside_demo do %>
+              <%= button_to "Check this email", send_on_filtered_email_path(email), class: "sm" %>
+            <% end %>
           </li>
         <% end %>
       </ul>

@@ -92,8 +92,12 @@ class CompanyProfile < ApplicationRecord
     failed!(company, format(KEY_FAILURE_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider), headline:), key_failure: failure)
   end
 
-  # Every Company with no Company profile yet: those made before profiles existed.
+  # Every Company with no Company profile yet: those made before profiles existed. Only once an
+  # LLM key is saved, as lookups run only then (onboarding spec, section 8); until then the
+  # Companies show no profile, and a key's passing test looks them up (LlmKeyCatchUpJob).
   def self.look_up_missing_later
+    return unless Setting.current.llm_key_saved?
+
     Company.where.missing(:profile).find_each(&:look_up_profile_later)
   end
 
