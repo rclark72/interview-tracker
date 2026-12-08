@@ -80,7 +80,10 @@ class FakeImap
       since = Date.strptime(date, "%d-%b-%Y")
       messages.select { |m| m.internal_date.to_date >= since }.map(&:uid)
     in [ "UID", range ]
-      from = range.split(":").first.to_i
+      # Like Gmail and Fastmail, refuse a UID range that net-imap would send as a quoted string.
+      raise Net::IMAP::BadResponseError.new(response("BAD", "Could not parse command")) unless range.is_a?(Net::IMAP::SequenceSet)
+
+      from = range.min
       found = messages.select { |m| m.uid >= from }.map(&:uid)
       found.empty? ? messages.last(1).map(&:uid) : found
     in [ "HEADER", "MESSAGE-ID", id ]

@@ -61,7 +61,7 @@ RSpec.describe InboxSync do
       gmail_message("<two@acme>", id: 2)
 
       expect(sync(gmail).created).to eq(1)
-      expect(imap.calls).to include([ :uid_search, [ "UID", "2:*" ] ])
+      expect(imap.calls).to include([ :uid_search, [ "UID", Net::IMAP::SequenceSet["2:*"] ] ])
       expect(imap.calls.select { _1.first == :uid_fetch }.map(&:second)).to eq([ [ 2 ] ])
       expect(gmail.cursor_for(all_mail).last_uid).to eq(2)
     end
