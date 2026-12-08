@@ -24,6 +24,15 @@ RSpec.describe SendOnFilteredEmailJob do
     expect(enqueued_jobs).to be_empty
   end
 
+  it "leaves it waiting, unqueued, while the key in use is failing" do
+    llm_setting.llm_key_failing!("anthropic", :wrong_key)
+
+    described_class.perform_now(email, sources: sources { |emails| emails.each { _1.update!(raw_source: "Hi") } })
+
+    expect(email.reload).to be_unprocessed
+    expect(enqueued_jobs).to be_empty
+  end
+
   it "keeps it filtered, with its rule, when the message is gone from the server" do
     described_class.perform_now(email, sources: sources { |_emails| [] })
 
