@@ -90,13 +90,16 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 /* Opportunity page */
 .hero { padding: 18px max(2vw, 14px) 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 18%, var(--panel)), var(--panel)); border-bottom: 1px solid var(--line); }
 .hero .back { text-decoration: none; font-size: 20px; padding: 0 6px; }
-.stepper { display: flex; list-style: none; margin: 18px 0 6px; padding: 0 0 4px; overflow-x: auto; }
+.stepper { display: flex; list-style: none; margin: 12px 0 6px; padding: 6px 0 4px; overflow-x: auto; } /* top padding: overflow-x clips vertically too, so leave room for the now knob's halo */
 .step { flex: 1; min-width: 92px; position: relative; text-align: center; padding-top: 22px; }
 .step .bar { position: absolute; top: 8px; left: 0; right: 0; height: 4px; background: var(--line); }
 .step:first-child .bar { left: 50%; }
 .step:last-child .bar { right: 50%; }
-.step.past .bar, .step.now .bar { background: var(--brand); }
-.step.now .bar { right: 50%; }
+.step.past .bar { background: var(--brand); }
+/* The now step's bar runs on to the next step: filled up to the knob, line colour after it. */
+.step.now .bar { background: linear-gradient(90deg, var(--brand) 50%, var(--line) 50%); }
+.step.now:first-child .bar { background: var(--line); }
+.step.now:last-child .bar { background: var(--brand); }
 .step .knob { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); width: 16px; height: 16px; border-radius: 50%; background: var(--panel); border: 3px solid var(--line); }
 .step.past .knob { background: var(--brand); border-color: var(--brand); }
 .step.now .knob { border-color: var(--brand); width: 22px; height: 22px; top: -1px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 25%, transparent); }
