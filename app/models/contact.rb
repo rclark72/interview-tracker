@@ -1,0 +1,34 @@
+# A person the owner deals with. Known by email addresses, or by name alone until one is known.
+class Contact < ApplicationRecord
+  # The Company or Agency they work for, as last seen. A hint, it can change.
+  belongs_to :employer, polymorphic: true, optional: true
+
+  has_many :addresses, class_name: "ContactAddress", dependent: :destroy, autosave: true
+  has_many :participants, dependent: :destroy
+  has_many :opportunities, -> { distinct }, through: :participants
+  has_many :interview_contacts, dependent: :destroy
+  has_many :interviews, through: :interview_contacts
+
+  validates :employer_type, inclusion: { in: %w[Company Agency] }, allow_nil: true
+  validate :known_by_name_or_address
+
+  def self.for_address(address)
+    joins(:addresses).find_by(contact_addresses: { address: ContactAddress.normalize(address) })
+  end
+
+  def add_address(address)
+    addresses.build(address: address)
+  end
+
+  def display_name
+    name.presence || addresses.first&.address
+  end
+
+  private
+
+  def known_by_name_or_address
+    return if name.present? || addresses.any?
+
+    errors.add(:base, "needs a name or an email address")
+  end
+end

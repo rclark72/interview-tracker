@@ -1,0 +1,27 @@
+# Personal mail domains. A Contact may write from one, but it never identifies a Company or an
+# Agency. A domain matches itself and every subdomain.
+gmail.com
+googlemail.com
+outlook.com
+hotmail.com
+live.com
+msn.com
+yahoo.com
+ymail.com
+icloud.com
+me.com
+mac.com
+aol.com
+proton.me
+protonmail.com
+pm.me
+fastmail.com
+fastmail.fm
+hey.com
+gmx.com
+gmx.net
+mail.com
+zoho.com
+yandex.com
+tutanota.com
+hushmail.com
