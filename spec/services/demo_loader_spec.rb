@@ -33,6 +33,14 @@ RSpec.describe DemoLoader do
     end
   end
 
+  it "stores the text of every incoming and sent Email" do
+    load_demo
+
+    emails = Email.where.not(processing_state: :filtered)
+    expect(emails.sent).to exist
+    expect(emails.map { EmailReading.new(_1).text }).to all(be_present)
+  end
+
   it "stores no Company profiles and looks none up" do
     expect { load_demo }.not_to have_enqueued_job(LookUpCompanyProfileJob)
 
