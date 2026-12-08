@@ -69,6 +69,19 @@ Caddyfile and set `CADDYFILE` to its path.
 Without Caddy, `http://<name>.localhost:<port>` still works; `up` prints the port. Safari
 resolves `*.localhost` only from macOS 26, so on older macOS use Chrome or Firefox.
 
+## Replaying the sample set
+
+`bin/rails replay --prefilter-only` runs the prefilter rules over the labelled samples the
+[sample fetcher](tools/sample_fetcher/README.md) saved in `SAMPLES_DIR` (default
+`~/interview-tracker-samples`, refused if inside a git repository). It makes no LLM call and
+writes nothing. Samples go in date order, and an earlier labelled interview Email's sender and
+thread count as known, standing in for the Contacts and links extraction would have made.
+
+It prints a Markdown report: interview Emails stopped first, then Lookalikes that passed, a count
+per rule, and every Email with the rule that decided it. It exits 1 if any interview Email is
+stopped. The owner's own sent mail skips the rules, as in the app; it is recognised by the
+checkout's Inbox addresses, or by `GMAIL_ADDRESS` and `FASTMAIL_ADDRESS`.
+
 ## Specs
 
 ```sh

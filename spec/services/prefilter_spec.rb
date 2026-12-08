@@ -81,4 +81,18 @@ RSpec.describe Prefilter do
       expect(Prefilter.noise_senders).to all(match(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/))
     end
   end
+
+  describe ".text_of and .calendar_part?" do
+    it "reads only the text parts of a source, leaving out its headers" do
+      text = Prefilter.text_of(file_fixture("emails/plain.eml").read)
+
+      expect(text).to include("Could you do a call on Thursday")
+      expect(text).not_to include("Message-ID")
+    end
+
+    it "finds a calendar part in a fetched source" do
+      expect(Prefilter.calendar_part?(Mail.new(mail_with_calendar_part(ics)))).to be(true)
+      expect(Prefilter.calendar_part?(Mail.new(file_fixture("emails/plain.eml").read))).to be(false)
+    end
+  end
 end

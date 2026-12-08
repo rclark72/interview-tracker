@@ -76,20 +76,31 @@ class Prefilter
     source.to_s
   end
 
-  def self.decide(email, content:)
-    new(email, content).decide
+  # What the app already knows about a sender or thread: its Contacts, Companies and linked
+  # threads. Replay swaps in its own (Replay::PrefilterOnly) so it never reads the database.
+  module KnownFromDatabase
+    module_function
+
+    def contact?(address) = Contact.for_address(address).present?
+    def company?(domain) = Company.for_domain(domain).present?
+    def linked_thread?(email) = email.thread.joins(:opportunity_emails).exists?
   end
 
-  def initialize(email, content)
+  def self.decide(email, content:, known: KnownFromDatabase)
+    new(email, content, known).decide
+  end
+
+  def initialize(email, content, known)
     @email = email
     @content = content
+    @known = known
   end
 
   def decide
     return Decision.new(:pass, "ats_host") if ExcludedDomains.reason_for(@email.from_domain) == :ats
-    return Decision.new(:pass, "known_contact") if Contact.for_address(@email.from_address)
-    return Decision.new(:pass, "known_company") if Company.for_domain(@email.from_domain)
-    return Decision.new(:pass, "linked_thread") if @email.thread.joins(:opportunity_emails).exists?
+    return Decision.new(:pass, "known_contact") if @known.contact?(@email.from_address)
+    return Decision.new(:pass, "known_company") if @known.company?(@email.from_domain)
+    return Decision.new(:pass, "linked_thread") if @known.linked_thread?(@email)
     return Decision.new(:pass, "calendar_invite") if @content.calendar_invite?
     return Decision.new(:stop, "noise_list") if self.class.noise_senders.include?(@email.from_address)
     return Decision.new(:pass, "keyword") if keyword?(@email.subject) || keyword?(@content.text)
