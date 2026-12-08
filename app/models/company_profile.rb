@@ -6,7 +6,7 @@ class CompanyProfile < ApplicationRecord
   # key without billing). Looked up once the key can search.
   STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed", skipped: "skipped" }.freeze
   SKIPPED_REASON = "Company profile needs billing on your %<provider>s key.".freeze
-  # Failed because of the LLM key, with the key's fix text headline (Setting::KEY_FAILURE_HEADLINES).
+  # Failed because of the LLM key, with the key's fix text headline (LlmKeyStatus::KEY_FAILURE_HEADLINES).
   KEY_FAILURE_REASON = "Looked up once the %<provider>s key is fixed. %<headline>s".freeze
   # What the lookup was anchored on: the website the owner gave, the Company's email domain, or
   # its name alone.
