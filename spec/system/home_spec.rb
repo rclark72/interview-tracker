@@ -62,6 +62,7 @@ RSpec.describe "Home", type: :system do
     within("dialog[open]") { click_button "Withdrawn" }
 
     expect(column("Closed")).to have_css(".card", text: "Staff Engineer")
+    expect(page.evaluate_script("document.querySelector('dialog:modal') === null")).to be(true)
     expect(applied.reload.stage).to eq("withdrawn")
   end
 
