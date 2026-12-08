@@ -41,6 +41,12 @@ Rails.application.routes.draw do
     end
   end
 
+  # The Demo (onboarding spec, section 8): Try it with demo data (create), Reset demo, and Set it up
+  # for real (destroy), which wipes it and opens the checklist.
+  resource :demo, only: %i[create destroy] do
+    post :reset
+  end
+
   resources :opportunities, only: :show do
     scope module: :opportunities do
       resource :stage, only: :update

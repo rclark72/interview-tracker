@@ -17,6 +17,14 @@ Then open http://localhost:3000 to set up your tracker; `bin/setup` prints the a
 app is running. If something is missing, such as the Ruby in `.tool-versions` or Redis 7, it lists
 each problem with the command that fixes it on your machine and stops; run it again afterwards.
 
+On an empty tracker, **Try it with demo data** (on the welcome, the blocked Finish and the Finish
+setting up banner) loads the Demo instead: a made-up job search at real companies. Nothing syncs,
+no Email is extracted, and Test connection, Check this email, Look up again and Add Inbox are not
+available. Company logos and profiles are fetched only once their key is saved in Settings. The
+demo banner's **Reset demo** loads it again with fresh dates; **Set it up for real** wipes it and
+opens the checklist where you left it. Both keep the LLM keys, the Brandfetch client ID and an
+Inbox with no mail read. `bin/rails db:seed` loads the same Demo data without demo mode.
+
 ```sh
 bin/dev   # starts the app again later: web (PORT, default 3000), Sidekiq and Redis (REDIS_PORT, default 6379)
 ```

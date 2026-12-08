@@ -21,7 +21,7 @@ RSpec.describe "First run", type: :system do
 
     visit root_path
     expect(page).to have_css("h1", text: "Set up your tracker")
-    expect(page).to have_button("Try it with demo data", disabled: true)
+    expect(page).to have_button("Try it with demo data")
     click_link "Set it up for real"
 
     within(open_step) do

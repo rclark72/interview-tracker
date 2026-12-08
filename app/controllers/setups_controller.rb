@@ -2,6 +2,8 @@
 # folded, the step the owner is on open. The step's own controllers live in Setup.
 class SetupsController < ApplicationController
   skip_before_action :open_welcome_on_first_run
+  # Setting up for real starts from the demo banner, which wipes the Demo first.
+  before_action -> { redirect_to root_path if demo? }
 
   def show
     render_setup

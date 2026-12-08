@@ -4,7 +4,7 @@
 # encryption keys are lost.
 module BannersHelper
   def failing_inboxes
-    Inbox.reported_failing.order(:address)
+    Inbox.shown.reported_failing.order(:address)
   end
 
   # The Setting while the key in use is failing, or nil. Extraction is paused meanwhile

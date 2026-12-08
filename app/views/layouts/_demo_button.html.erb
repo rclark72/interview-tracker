@@ -1,3 +1,7 @@
-<%# Try it with demo data, in the Finish setting up banner and the blocked Finish. Shown now; #124
-    (Demo mode) wires it to the demo loader. Locals: label, css. %>
-<button type="button" class="<%= css %>" disabled><%= label %></button>
+<%# Try it with demo data, in the welcome, the blocked Finish and the Finish setting up banner,
+    only on an empty tracker (onboarding spec, section 8). Sends the browser's time zone, which the
+    demo is dated in. Locals: label, css. %>
+<% if Setting.tracker_empty? %><%=
+  form_with url: demo_path, class: "inline", data: { controller: "browser-time-zone" } do %><%=
+    hidden_field_tag :time_zone, nil, id: nil, data: { browser_time_zone_target: "field" } %><button class="<%= css %>"><%= label %></button><%
+  end %><% end %>
