@@ -36,8 +36,16 @@ One conversation within an **Opportunity**, with a time, a kind (phone screen, t
 _Avoid_: using "interview" for the whole process; that is the **Opportunity**.
 
 **Inbox**:
-One email account the tracker reads, Gmail or Fastmail, with its address and its connection status (connected, failing, not set up). A failing **Inbox** is skipped until the owner fixes it.
+One email account the tracker reads, Gmail or Fastmail, with its address and its connection status (connected, failing, not set up). The owner can have any number of **Inboxes**, several from the same provider, and add one at any time; each is known by its address. Its provider never changes, and neither does its address once mail has been read from it. A failing **Inbox** is skipped until the owner fixes it. An **Inbox** with no mail read from it can be removed; one with mail can only be **Paused**. Each **Inbox** has its own **Backfill**.
 _Avoid_: account, mailbox (a mailbox is a folder inside an **Inbox**).
+
+**Paused**:
+An **Inbox** the owner has stopped the tracker reading. Its **Emails** and **Conversations** stay on their **Opportunities**. The tracker still opens the full text of its stored **Emails** when needed, but reads no new mail. Being paused is the owner's choice, separate from the connection status, and a **Paused** **Inbox** is never reported as failing. When the owner resumes it, the mail that arrived meanwhile, at most two months of it, is read as a **Backfill**.
+_Avoid_: disconnected, removed, archived.
+
+**Backfill**:
+The first read of a newly added **Inbox**, going back two months, or the catch-up read when a **Paused** **Inbox** resumes. What it brings in is old news: **Follow-ups** from it that were long overdue close as not needed, and **Opportunities** it moves to Ghosted are not **Flagged**. After a newly added **Inbox**'s **Backfill** the owner is asked once to skim the senders of its **Filtered emails**.
+_Avoid_: import, initial sync.
 
 **Email**:
 A message from one of the owner's **Inboxes**. It relates to any number of **Opportunities**, including none.
@@ -68,7 +76,7 @@ A move of an **Opportunity** to a new **Stage**, with its date and the **Email**
 The **Stage** an **Opportunity** moves to when its **Quiet period** runs out. A Prospect never becomes Ghosted, because it waits on the owner, not the other side.
 
 **Quiet period**:
-How long an **Opportunity** at a given **Stage** can go without hearing from the other side before it becomes Ghosted. Each open **Stage** has its own. It starts again on any incoming **Email** related to the **Opportunity**, on a **Stage change** made by the owner, and when a scheduled **Interview** takes place. The owner's own sent mail does not restart it. It pauses while the owner has an open Reply owed or Deadline **Follow-up**, and starts again when the last one closes, unless it closed only because it was too old when the first backfill read it.
+How long an **Opportunity** at a given **Stage** can go without hearing from the other side before it becomes Ghosted. Each open **Stage** has its own. It starts again on any incoming **Email** related to the **Opportunity**, on a **Stage change** made by the owner, and when a scheduled **Interview** takes place. The owner's own sent mail does not restart it. It pauses while the owner has an open Reply owed or Deadline **Follow-up**, and starts again when the last one closes, unless it closed only because it was too old when its **Inbox**'s **Backfill** read it.
 _Avoid_: timeout, silence window.
 
 **Follow-up**:
