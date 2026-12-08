@@ -113,4 +113,20 @@ RSpec.describe "Review list", type: :system do
     end
     expect(page).to have_css("li#email_#{title_email.id}", text: "Updated job description")
   end
+
+  it "shows a move to Ghosted, which no Email caused, and undoes it by hand" do
+    spec_inbox.update!(backfilled_at: 30.days.ago)
+    quiet.stage_changes.update_all(changed_at: 20.days.ago)
+    QuietPeriodSweep.call
+
+    visit root_path(review: "open")
+    within(item("Stage moved from Screening to Ghosted")) do
+      expect(page).to have_text("the Quiet period ran out")
+      expect(page).to have_link("Northwind Freight · Data Engineer", href: opportunity_path(quiet))
+      click_button "Undo"
+    end
+
+    expect(page).to have_link("Review list 3")
+    expect(quiet.reload.stage).to eq("screening")
+  end
 end
