@@ -71,16 +71,41 @@ resolves `*.localhost` only from macOS 26, so on older macOS use Chrome or Firef
 
 ## Replaying the sample set
 
-`bin/rails replay --prefilter-only` runs the prefilter rules over the labelled samples the
-[sample fetcher](tools/sample_fetcher/README.md) saved in `SAMPLES_DIR` (default
-`~/interview-tracker-samples`, refused if inside a git repository). It makes no LLM call and
-writes nothing. Samples go in date order, and an earlier labelled interview Email's sender and
-thread count as known, standing in for the Contacts and links extraction would have made.
+`bin/rails replay` runs the app's own prefilter, preparation, extraction and applying code over
+the labelled samples the [sample fetcher](tools/sample_fetcher/README.md) saved in `SAMPLES_DIR`
+(default `~/interview-tracker-samples`, refused if inside a git repository). It reads the model
+in use and the LLM keys from the checkout's database, then feeds the samples in date order into
+an empty throwaway database, so the real one is never written.
 
-It prints a Markdown report: interview Emails stopped first, then Lookalikes that passed, a count
-per rule, and every Email with the rule that decided it. It exits 1 if any interview Email is
-stopped. The owner's own sent mail skips the rules, as in the app; it is recognised by the
-checkout's Inbox addresses, or by `GMAIL_ADDRESS` and `FASTMAIL_ADDRESS`.
+- `--model MODEL` uses another of the app's models for this run.
+- `--fresh` calls the LLM for every Email. Otherwise an answer saved by an earlier run is reused
+  when the model, prompt version and prepared text are unchanged, so re-scoring costs nothing.
+- `--since RUN` lists changes against that saved run (its id, or the start of one) instead of
+  the previous run.
+
+Each run is saved under `SAMPLES_DIR/replay-runs/`: a JSON file with the model, prompt version,
+every raw answer, tokens and time, and the Markdown report beside it. The report is also
+printed. At the top it lists the Emails whose result changed since the earlier run, then the
+counts: LLM calls (new, reused, failed), tokens, cost from the app's price table, interview
+Emails caught and missed, Lookalikes stopped and passed, LLM errors, and the company, Role and
+Stage scores. Missed interview Emails, passed Lookalikes and LLM errors are listed in that
+order, then extraction misses, labelled threads that split across Opportunities, the
+Opportunities made (Participants and Interviews shown, not scored), and every Email, with `cut`
+marking one cut to length before the LLM saw it.
+
+Known limits: Follow-ups are not shown yet, as they need Deadlines from the Follow-ups slice.
+A reused answer names Opportunities by the ids of the run that saved it; if earlier Emails now
+make different Opportunities, it can match the wrong one, so use `--fresh` after changing how
+Opportunities are made.
+
+`bin/rails replay --prefilter-only` runs only the prefilter rules. It makes no LLM call and
+writes nothing. An earlier labelled interview Email's sender and thread count as known, standing
+in for the Contacts and links extraction would have made. Its report lists interview Emails
+stopped first, then Lookalikes that passed, a count per rule, and every Email with the rule that
+decided it. It exits 1 if any interview Email is stopped.
+
+In both, the owner's own sent mail skips the rules and the LLM, as in the app; it is recognised
+by the checkout's Inbox addresses, or by `GMAIL_ADDRESS` and `FASTMAIL_ADDRESS`.
 
 ## Specs
 
