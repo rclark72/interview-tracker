@@ -239,7 +239,8 @@ RSpec.describe Replay::FullRun do
       expect(synthetic).to include("made-up", "Interview Emails: 1 caught, 0 missed", "Lookalikes: 1 stopped, 0 passed",
                                    "Company: 1 of 1 right", "Stage: 1 of 1 right", "LLM calls: 2 new, 0 reused, 0 failed",
                                    "#1 Brightwater", "synthetic/offer.eml", "synthetic/alert.eml")
-      expect(synthetic).not_to include("Startup", "gmail/g-1.eml")
+      expect(synthetic).not_to include("Startup", "gmail/g-1.eml", "the run took")
+      expect(synthetic).to include("- Tokens: 2000 in, 400 out, 0.1 s answering\n")
     end
 
     it "marks their results synthetic in the saved run" do
@@ -338,7 +339,9 @@ RSpec.describe Replay::FullRun do
     _, second = run
 
     # Claude Haiku 5.5: $0.10 in and $0.50 out per million tokens; 4 answers of 1,000 in and 200 out.
-    expect(first).to include("Tokens: 4000 in, 800 out, 0.2 s answering", "Cost: $0.0008 for 4 answers, $0.0008 of it new")
+    expect(first).to match(/^- Tokens: 4000 in, 800 out, 0\.2 s answering; the run took \d+\.\d s$/)
+    expect(first).to include("Cost: $0.0008 for 4 answers, $0.0008 of it new")
+    expect(first).to match(/^Run \S+: 7 samples from .*, in date order\.$/)
     expect(second).to include("Cost: $0.0008 for 4 answers, $0.0000 of it new")
   end
 

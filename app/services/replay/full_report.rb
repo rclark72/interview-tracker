@@ -21,7 +21,7 @@ module Replay
     end
 
     def to_s
-      parts = [ heading, changes, *Part.new(@samples, run: @run).sections ]
+      parts = [ heading, changes, *Part.new(@samples, run: @run, run_took: true).sections ]
       parts += [ synthetic_heading, *Part.new(@synthetic, run: @run, prefix: "Synthetic: ").sections ] if @synthetic
       parts.join("\n\n") + "\n"
     end
@@ -30,8 +30,7 @@ module Replay
 
     def heading
       "# Replay with #{@run.model}, prompt version #{@run.prompt_version}\n\n" \
-        "Run #{@run.id}: #{@samples.outcomes.size} samples from #{@samples.dir}, in date order, " \
-        "taking #{(@run.duration_ms / 1000.0).round(1)} s in all."
+        "Run #{@run.id}: #{@samples.outcomes.size} samples from #{@samples.dir}, in date order."
     end
 
     def synthetic_heading
@@ -54,15 +53,18 @@ module Replay
       section("Changes since run #{@previous.id}", table(%w[File Synthetic Before Now], rows))
     end
 
-    # The scored sections for one set of samples, their titles starting with prefix.
+    # The scored sections for one set of samples, their titles starting with prefix. run_took adds
+    # how long the whole run took, synthetic Emails included, to the tokens line: given for the
+    # owner's samples only, where it was before there were synthetic Emails.
     class Part
       include Markdown
 
-      def initialize(replayed, run:, prefix: "")
+      def initialize(replayed, run:, prefix: "", run_took: false)
         @outcomes = replayed.outcomes
         @opportunities = replayed.opportunities
         @run = run
         @prefix = prefix
+        @run_took = run_took
       end
 
       def sections
@@ -102,7 +104,8 @@ module Replay
         seconds = answered.sum { _1.duration_ms.to_i } / 1000.0
         in_tokens = answered.sum { _1.input_tokens.to_i }
         out_tokens = answered.sum { _1.output_tokens.to_i }
-        "- Tokens: #{in_tokens} in, #{out_tokens} out, #{seconds.round(1)} s answering"
+        took = "; the run took #{(@run.duration_ms / 1000.0).round(1)} s" if @run_took
+        "- Tokens: #{in_tokens} in, #{out_tokens} out, #{seconds.round(1)} s answering#{took}"
       end
 
       # What every answer would cost from the model's price, and what this run spent on new calls.
