@@ -24,6 +24,13 @@ Rails.application.routes.draw do
   resources :interviews, only: :show
   resources :companies, only: :update
 
+  resources :filtered_emails, only: :index do
+    # "Check this email": fetch its body and send it through extraction.
+    post :send_on, on: :member
+  end
+  # The once-only prompt to skim the filtered senders after the first backfill.
+  resource :filtered_senders_prompt, only: :destroy
+
   resource :settings, only: :show do
     # One Inbox per provider (gmail, fastmail), created the first time it's saved.
     resources :inboxes, only: :update, param: :provider, module: :settings do

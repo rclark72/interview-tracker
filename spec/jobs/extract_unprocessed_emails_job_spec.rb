@@ -22,7 +22,7 @@ RSpec.describe ExtractUnprocessedEmailsJob do
     waiting_email.tap { extraction(_1, answer: {}) }
     3.times.reduce(waiting_email) { |email, _| email.tap { extraction(_1, error: "bad answer") } }
     waiting_email(direction: :sent)
-    waiting_email(processing_state: :filtered)
+    Email.create!(email_attributes(processing_state: :filtered, prefilter_rule: "no_match"))
     waiting_email(processing_state: :checked, relevant: false)
     Email.create!(email_attributes)
 
