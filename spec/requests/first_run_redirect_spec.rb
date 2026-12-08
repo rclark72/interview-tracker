@@ -27,7 +27,7 @@ RSpec.describe "First-run redirect", type: :request do
   end
 
   it "leaves the tracker alone while the demo is loaded" do
-    Setting.current.update!(demo_loaded: true)
+    start_demo
 
     get root_path
 

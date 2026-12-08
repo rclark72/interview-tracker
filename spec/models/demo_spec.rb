@@ -13,6 +13,14 @@ RSpec.describe Demo do
       expect(Setting.current).to have_attributes(demo_loaded: true, time_zone: "Central Time (US & Canada)")
     end
 
+    it "puts aside the owner's time zone for the browser's, named as Rails names it" do
+      Setting.create!(time_zone: "Berlin")
+
+      travel_to(Time.utc(2027, 3, 10, 17, 30)) { Demo.start!(time_zone: "America/Boise", loader: ->(**) { }) }
+
+      expect(Setting.current).to have_attributes(time_zone: "Mountain Time (US & Canada)", time_zone_before_demo: "Berlin")
+    end
+
     it "is offered only on an empty tracker" do
       Opportunity.start!(role_title: "Staff Engineer")
 
@@ -20,6 +28,23 @@ RSpec.describe Demo do
 
       expect(Opportunity.count).to eq(1)
       expect(Setting.current.demo_loaded).to be(false)
+    end
+  end
+
+  describe "what runs while it does" do
+    it "stops reading mail, extraction, Send on, Test connection, Add Inbox and Look up again" do
+      expect(Demo::NOT_AVAILABLE).to all(satisfy { Demo.allows?(_1) })
+
+      start_demo
+
+      expect(Demo).to be_running
+      expect(Demo::NOT_AVAILABLE.select { Demo.allows?(_1) }).to be_empty
+      expect(Setting.current).not_to be_reads_mail
+      expect(EmailProcessing.runs?).to be(false)
+    end
+
+    it "names only what it stops, so Company profile lookups and key tests keep running" do
+      expect { Demo.allows?(:company_profile_lookup) }.to raise_error(ArgumentError)
     end
   end
 
@@ -34,7 +59,7 @@ RSpec.describe Demo do
       expect(Opportunity.count).to eq(opportunities)
       expect(Inbox.count).to eq(1)
       expect(Email.maximum(:sent_at)).to be > Time.utc(2027, 4, 1)
-      expect(Setting.current.demo_loaded).to be(true)
+      expect(Setting.current).to have_attributes(demo_loaded: true, time_zone: "Central Time (US & Canada)")
     end
   end
 

@@ -5,7 +5,8 @@ module Settings
   class InboxesController < SettingsController
     include InboxParams
 
-    before_action :not_available_in_demo, only: %i[create test]
+    not_available_in_demo :add_inbox, only: :create
+    not_available_in_demo :test_connection, only: :test
     before_action :set_inbox, except: :create
 
     def create
@@ -59,7 +60,7 @@ module Settings
     # Tests a newly saved password straight away, and shows its result with the notice. Not in the
     # Demo, which never reaches a mail server.
     def redirect_after_save(notice:)
-      if @inbox.saved_change_to_app_password? && @inbox.password_saved? && !demo?
+      if @inbox.saved_change_to_app_password? && @inbox.password_saved? && Demo.allows?(:test_connection)
         return redirect_with_key_test(InboxConnectionTest.call(@inbox), form: inbox_anchor(@inbox), notice:)
       end
 

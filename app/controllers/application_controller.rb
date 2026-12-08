@@ -14,9 +14,17 @@ class ApplicationController < ActionController::Base
 
   helper_method :demo?, :demo_offered?
 
+  # Refuses action, one of Demo::NOT_AVAILABLE, while the Demo runs (onboarding spec, section 8),
+  # as a before_action for the controller actions that would do it.
+  def self.not_available_in_demo(action, **)
+    before_action(**) do
+      redirect_back_or_to root_path, status: :see_other, alert: "Not available in demo" unless Demo.allows?(action)
+    end
+  end
+
   private
 
-  def demo? = Setting.current.demo_loaded?
+  def demo? = Demo.running?
 
   # Try it with demo data: only on an empty tracker before setup finishes (Demo.offered?).
   def demo_offered? = Demo.offered?
@@ -25,12 +33,6 @@ class ApplicationController < ActionController::Base
   # banner, which wipes the Demo first. Use as a before_action.
   def open_tracker_in_demo
     redirect_to root_path if demo?
-  end
-
-  # Test connection, Send on, Look up again and Add Inbox reach outside this computer, which the
-  # Demo never does (onboarding spec, section 8). Use as a before_action.
-  def not_available_in_demo
-    redirect_back_or_to root_path, status: :see_other, alert: "Not available in demo" if demo?
   end
 
   def open_welcome_on_first_run

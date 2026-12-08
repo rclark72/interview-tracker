@@ -9,7 +9,7 @@ class SendOnFilteredEmailJob < ApplicationJob
   def perform(email, sources: EmailSources.new)
     # Send on never runs in the Demo (onboarding spec, section 8): fetching the body would log in
     # to the made-up Inbox's mail server, and extracting it would call the LLM.
-    return if Setting.current.demo_loaded? || !email.filtered?
+    return unless Demo.allows?(:send_on) && email.filtered?
 
     stopped_by = email.prefilter_rule
     email.update!(processing_state: :unprocessed, prefilter_rule: RULE)
