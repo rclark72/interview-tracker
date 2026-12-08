@@ -60,7 +60,7 @@ module Replay
       Sample.new(file: row["file"], inbox: row["inbox"].to_s, label: row["label"].to_s.strip.downcase,
                  thread_key: row["thread"].to_s.strip.presence || headers.thread_root || row["file"],
                  source:, headers:, company: label(row, "company"), role: label(row, "role"),
-                 stage: label(row, "stage")&.downcase, labelled_thread: label(row, "thread"))
+                 stage: label(row, "stage"), labelled_thread: label(row, "thread"))
     end
 
     def label(row, column)

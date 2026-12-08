@@ -48,7 +48,7 @@ module Replay
       case field
       when "company" then company_words(expected) == company_words(got)
       when "role" then RoleTitle.similar?(expected, got)
-      else expected.to_s.casecmp?(got.to_s)
+      else expected == got
       end
     end
 

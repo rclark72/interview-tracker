@@ -120,6 +120,16 @@ RSpec.describe Replay::FullRun do
     expect(split).not_to include("t3")
   end
 
+  it "compares Stage exactly, as labelled" do
+    labels = File.join(@dir, "labels.csv")
+    File.write(labels, File.read(labels).sub("Startup,Engineer,screening,t1,First contact", "Startup,Engineer,Screening,t1,First contact"))
+
+    _, report = run
+
+    expect(report).to include("Stage: 2 of 3 right")
+    expect(report[/## Extraction misses.*?\n## /m]).to include("gmail/g-1.eml", "Screening")
+  end
+
   it "counts a missed interview Email as wrong on every labelled field" do
     _, report = run(ScriptedLlm.new(answers.merge("Quick update" => lookalike)))
 
