@@ -21,6 +21,8 @@ Rails.application.routes.draw do
       resource :company, only: :update
       # A hand merge: pick the other one, then pick between the fields that differ.
       resource :merge, only: %i[new create]
+      # "Not a job": removes an Opportunity that was never a real one.
+      resource :removal, only: :create
     end
   end
 

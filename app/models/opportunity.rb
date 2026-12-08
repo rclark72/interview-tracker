@@ -3,6 +3,9 @@
 class Opportunity < ApplicationRecord
   class StageNotAllowed < StandardError; end
 
+  # The reason a removed Opportunity's Emails keep as Lookalikes.
+  NOT_A_JOB = "Removed by hand: not a job opportunity."
+
   EMPLOYMENT_TYPES = { full_time: "full_time", contract: "contract", contract_to_hire: "contract_to_hire" }.freeze
 
   # The Role fields and the offer note: filled from Emails, and locked when the owner edits them.
@@ -113,6 +116,20 @@ class Opportunity < ApplicationRecord
     interviews.sort_by { [ _1.starts_at ? 0 : 1, _1.starts_at || _1.created_at, _1.id ] }
   end
 
+  # The owner removes an Opportunity that was never a real one, together with any merged into it.
+  # Its Emails that now relate to no Opportunity become Lookalikes, so they stay out of the tracker.
+  def remove_as_not_a_job!
+    transaction do
+      removed = merged_family
+      email_ids = OpportunityEmail.where(opportunity_id: removed.map(&:id)).pluck(:email_id).uniq
+      # Merged-away ones first, deepest first, so no merged_into points at a removed Opportunity.
+      removed.reverse_each(&:destroy!)
+      Email.checked.where(id: email_ids).where.missing(:opportunity_emails).find_each do |email|
+        email.update!(relevant: false, relevance_reason: NOT_A_JOB)
+      end
+    end
+  end
+
   # Stores a Stage change and moves to its Stage, closing every open Follow-up at a final one. Only
   # StageChanges calls this, inside the Opportunity's lock, having checked its rules.
   def record_stage_change!(to, cause:, at:, email: nil)
@@ -127,6 +144,13 @@ class Opportunity < ApplicationRecord
   end
 
   private
+
+  # Itself, then every Opportunity merged into it, directly or down a chain, parents before children.
+  def merged_family
+    family = [ self ]
+    family.each { |opportunity| family.concat(Opportunity.where(merged_into_id: opportunity.id).where.not(id: family.map(&:id)).to_a) }
+    family
+  end
 
   # Every open Follow-up closes when the Opportunity reaches a final Stage.
   def close_follow_ups!(email:, at:)
