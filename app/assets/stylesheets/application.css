@@ -290,3 +290,35 @@ dialog .mg { box-shadow: 0 24px 60px rgb(0 0 0 / .3); }
 .key-test-ok { background: var(--okbg); color: var(--ok); }
 .key-test-warn { background: var(--lockbg); color: var(--lock); }
 .key-test-bad { background: var(--hotbg); color: var(--hot); }
+
+/* First run: the welcome and the setup checklist (variant B of the first-run prototype). */
+.setup { max-width: 46rem; margin: 0 auto; padding: 18px 16px 90px; }
+.setup-intro p { margin: 0 0 12px; }
+.setup-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.setup-step { padding: 10px 14px; }
+.setup-head { gap: 10px; }
+.setup-head h2 { font-size: 15px; margin: 0; }
+.setup-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); font-weight: 600; font-size: 12px; flex: none; }
+.setup-step.setup-done .setup-n { background: var(--ok); border-color: var(--ok); color: #fff; }
+.setup-step.setup-done, .setup-step.setup-skipped { background: transparent; }
+.setup-step.setup-not-yet { opacity: .65; }
+.setup-step.setup-now { border: 2px solid var(--ink); padding: 14px 18px; }
+.setup-step.setup-now .setup-n { background: var(--ink); color: var(--bg); }
+.setup-step.setup-now h2 { font-size: 18px; }
+.setup-body { padding: 8px 0 0 34px; }
+.setup-pill { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--mute); border: 1px solid var(--line); }
+.setup-help { background: light-dark(#e3edf2, #0f2530); border-radius: 8px; padding: 8px 12px; margin: 4px 0 14px; }
+.setup-help summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.setup-help-steps { margin: 6px 0 8px; padding-left: 20px; display: grid; gap: 6px; }
+.setup-help-steps a { white-space: nowrap; font-weight: 600; }
+.setup-choice { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.setup-choice legend { font-size: 13px; margin-bottom: 4px; }
+.setup-opt { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; text-decoration: none; display: grid; text-align: left; background: var(--panel); color: inherit; min-height: 0; }
+.setup-opt.on { border-color: var(--ink); outline: 1px solid var(--ink); }
+.setup-facts p { margin: 0 0 8px; }
+.setup-cost { border-collapse: collapse; margin: 6px 0 10px; font-size: 13px; }
+.setup-cost caption { text-align: left; font-size: 12px; color: var(--mute); padding-bottom: 4px; }
+.setup-cost th { text-align: left; font-weight: 500; padding: 4px 16px 4px 0; border-top: 1px solid var(--line); }
+.setup-cost td { padding: 4px 0; border-top: 1px solid var(--line); font-weight: 600; }
+.setup-nav { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.setup-start { margin-top: 18px; }

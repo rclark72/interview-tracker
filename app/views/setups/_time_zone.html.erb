@@ -1,0 +1,12 @@
+<%# Preselected from the browser until the step is done, and saved on Continue. Locals: setting. %>
+<%= form_with model: setting, url: continue_setup_step_path("time_zone"), method: :post, id: "setup-time-zone-form",
+              data: { controller: "browser-time-zone",
+                      browser_time_zone_preselect_value: setting.setup_step_state("time_zone") != "done" } do |form| %>
+  <div class="field">
+    <%= form.label :time_zone, "Show times in" %>
+    <%= form.select :time_zone,
+          ActiveSupport::TimeZone.all.map { [ _1.to_s, _1.name, { data: { tzinfo: _1.tzinfo.name } } ] },
+          {}, data: { browser_time_zone_target: "select" } %>
+  </div>
+<% end %>
+<p class="mute sm">Picked from your browser. Interviews set in another zone are shown in this one.</p>

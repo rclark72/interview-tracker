@@ -1,6 +1,7 @@
 <%# Shown before an Inbox's fields: the provider's warning, when an account may not be able to
     connect at all (stronger for a Gmail Inbox at work or school), then its app-password page and
-    note (Proton's Bridge, Other IMAP server). Locals: provider, inbox (nil while adding one). %>
+    note (Proton's Bridge, Other IMAP server). Locals: provider, inbox (nil while adding one),
+    warning_only (the setup checklist has its own help). %>
 <% config = Inbox::PROVIDERS.fetch(provider) %>
 <% if config[:warning] %>
   <p class="provider-warning sm">
@@ -8,7 +9,7 @@
     <%= config[:warning] %>
   </p>
 <% end %>
-<% if config[:app_password_url] || config[:note] %>
+<% if (config[:app_password_url] || config[:note]) && !local_assigns[:warning_only] %>
   <p class="mute sm">
     <%= config[:note] %>
     <% if config[:app_password_url] %>
