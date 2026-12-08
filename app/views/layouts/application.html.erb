@@ -27,5 +27,13 @@
   <body>
     <%= render "layouts/banners" %>
     <%= yield %>
+
+    <%# The hand merge dialog: links aimed at its frame open a merge over the current page. %>
+    <% unless content_for?(:no_merge_dialog) %>
+      <dialog class="mg-dialog" aria-labelledby="merge-title" data-controller="merge-dialog"
+              data-action="turbo:frame-load->merge-dialog#open close->merge-dialog#clear click->merge-dialog#backdrop">
+        <turbo-frame id="merge_dialog" data-merge-dialog-target="frame"></turbo-frame>
+      </dialog>
+    <% end %>
   </body>
 </html>

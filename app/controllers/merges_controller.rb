@@ -1,20 +1,23 @@
 # Hand merges (release one spec, section 12), one nested controller per kind: Opportunities,
-# Companies and Contacts. The record in the address is the one kept. Without an other_id it
-# lists what it could merge with; with one it shows the picker: only the fields that differ, a
-# radio each. Subclasses name the records that can merge in merge_scope.
+# Companies and Contacts. Without an other_id it shows cards to pick the other record from; with
+# one it compares the two side by side, a row for each field that differs. Opened from a link
+# into the merge dialog it renders inside the dialog's frame; visited directly it is a page.
+# Subclasses name the records that can merge in merge_scope.
 class MergesController < ApplicationController
   before_action :find_records
 
   def new
-    @candidates = candidates unless @other
+    @groups = picker_groups unless @other
+    @return_to = return_to || (referer_path if turbo_frame_request?)
   end
 
   def create
     return head(:unprocessable_entity) unless @merge
 
-    picks = params.fetch(:picks, {}).permit(*@merge.kind.fields).to_h
+    pickable = @merge.differences.select(&:pickable?).map(&:field)
+    picks = params.fetch(:picks, {}).permit(*pickable).to_h
     kept = @merge.merge!(picks)
-    redirect_to after_merge_path(kept), notice: "Merged."
+    redirect_to return_to || after_merge_path(kept), notice: "Merged."
   rescue ActiveRecord::RecordInvalid => error
     redirect_to url_for(other_id: @other.id, from: params[:from], action: :new), alert: error.record.errors.full_messages.to_sentence
   end
@@ -24,13 +27,28 @@ class MergesController < ApplicationController
   def find_records
     @record = merge_scope.find(params[:"#{merge_scope.model_name.singular}_id"])
     @other = merge_scope.where.not(id: @record.id).find(params[:other_id]) if params[:other_id].present?
-    @merge = HandMerge.new(@record, @other) if @other
+    @merge = HandMerge.between(@record, @other) if @other
   rescue HandMerge::NotMergeable => error
     redirect_to after_merge_path(@record), alert: error.message
   end
 
-  def candidates
-    merge_scope.where.not(id: @record.id).order(:name)
+  # [title, records] pairs for the picker, leaving out empty groups.
+  def picker_groups
+    [ [ nil, merge_scope.where.not(id: @record.id).order(:name).to_a ] ].reject { _2.empty? }
+  end
+
+  # Where the page the dialog was opened over lives, to go back to after merging. Only a path on
+  # this site.
+  def return_to
+    path = params[:return_to].to_s
+    path if path.start_with?("/") && !path.start_with?("//")
+  end
+
+  def referer_path
+    uri = URI.parse(request.referer.to_s)
+    uri.request_uri if uri.host == request.host
+  rescue URI::InvalidURIError
+    nil
   end
 
   # Back to the Opportunity the merge was started from, if any.
