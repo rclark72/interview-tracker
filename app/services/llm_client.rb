@@ -6,14 +6,72 @@ require "ruby_llm"
 class LlmClient
   class NotSetUp < StandardError; end
 
-  # A call that reached the provider but failed, with how long it took.
+  # A call that failed, with how long it took, the provider it was sent to and what kind of
+  # failure it was (Failed.kind_of). The provider's own error is kept as #cause.
   class Failed < StandardError
-    attr_reader :duration_ms
+    # Every kind of failure. A wrong key or no credits are the key's fault (KEY_FAILURES); the
+    # owner has to fix the key. The rest may pass on their own.
+    KINDS = %i[wrong_key no_credits cant_search rate_limited no_network failed].freeze
+    KEY_FAILURES = %i[wrong_key no_credits].freeze
 
-    def initialize(message, duration_ms:)
+    # Error codes that mean no prepaid credit, besides any 402 (Anthropic billing_error, Gemini
+    # payment_required). OpenAI says so as a 429: read error.code, though error.type can still be
+    # insufficient_quota. https://developers.openai.com/api/docs/guides/error-codes
+    NO_CREDIT_CODES = { "openai" => %w[credit_balance_exhausted insufficient_quota] }.freeze
+    # A free Gemini key has no search grounding (https://aistudio.google.com/docs/pricing). Google
+    # refuses a project without billing as 400 failed_precondition or 403 PERMISSION_DENIED
+    # (https://ai.google.dev/gemini-api/docs/api-errors, .../troubleshooting). How a free key's
+    # search is refused isn't documented; a 429 against a free-tier quota of 0 is assumed.
+    GEMINI_BILLING_CODES = %w[failed_precondition permission_denied].freeze
+    GEMINI_FREE_TIER_QUOTA = /free[_ ]tier|limit: 0\b/i
+
+    attr_reader :duration_ms, :provider, :kind
+
+    # What kind of failure a provider's error is. search: the call was allowed to search the web,
+    # so a Gemini billing refusal means the key can't search rather than that it failed.
+    def self.kind_of(error, provider:, search: false)
+      case error
+      when RubyLLM::ConnectionError, Faraday::ConnectionFailed, Faraday::TimeoutError then :no_network
+      when RubyLLM::UnauthorizedError then :wrong_key
+      else
+        if no_credits?(error, provider) then :no_credits
+        elsif search && provider == "gemini" && gemini_search_needs_billing?(error) then :cant_search
+        elsif error.is_a?(RubyLLM::RateLimitError) then :rate_limited
+        else :failed
+        end
+      end
+    end
+
+    def self.no_credits?(error, provider)
+      error.is_a?(RubyLLM::PaymentRequiredError) || NO_CREDIT_CODES.fetch(provider, []).include?(error_code(error))
+    end
+
+    def self.gemini_search_needs_billing?(error)
+      GEMINI_BILLING_CODES.include?(error_code(error)) ||
+        (error.is_a?(RubyLLM::RateLimitError) && message_of(error).match?(GEMINI_FREE_TIER_QUOTA))
+    end
+
+    # RubyLLM's errors carry the provider's code; a Faraday error has none.
+    def self.error_code(error) = error.try(:error_code).to_s.downcase
+
+    # The provider's own message when it gave one, else the error's.
+    def self.message_of(error)
+      text = error.try(:provider_message).presence
+      (text.is_a?(String) ? text : error.message).to_s.squish
+    end
+    private_class_method :no_credits?, :gemini_search_needs_billing?, :error_code
+
+    def initialize(message, duration_ms:, provider: nil, kind: :failed)
+      raise ArgumentError, "unknown LLM failure kind #{kind}" unless KINDS.include?(kind)
+
       super(message)
       @duration_ms = duration_ms
+      @provider = provider
+      @kind = kind
     end
+
+    # :wrong_key or :no_credits when the key is to blame, else nil.
+    def key_failure = (kind if KEY_FAILURES.include?(kind))
   end
 
   Answer = Data.define(:provider, :model, :content, :parsed, :input_tokens, :output_tokens, :duration_ms)
@@ -48,7 +106,8 @@ class LlmClient
     Answer.new(provider:, model:, content: message.content.to_s, parsed: parse(message),
                input_tokens: message.tokens&.input, output_tokens: message.tokens&.output, duration_ms:)
   rescue RubyLLM::Error, Faraday::Error => error
-    raise Failed.new("#{error.class}: #{error.message}", duration_ms: started && elapsed_ms(started))
+    raise Failed.new("#{error.class}: #{error.message}", duration_ms: started && elapsed_ms(started), provider:,
+                     kind: Failed.kind_of(error, provider:, search: web_searches.present?))
   end
 
   private
