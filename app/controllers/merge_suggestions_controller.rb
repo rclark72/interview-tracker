@@ -1,5 +1,5 @@
-# The owner's answer to a Merge suggestion. Merging opens the hand merge picker, which arrives with
-# its own slice; "Not the same" keeps them apart.
+# The owner's answer to a Merge suggestion. "Merge…" opens the hand merge picker (MergesController);
+# "Not the same" keeps them apart.
 class MergeSuggestionsController < ApplicationController
   include ReviewRedirect
 

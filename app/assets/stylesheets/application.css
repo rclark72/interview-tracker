@@ -170,7 +170,7 @@ button.val:hover { background: var(--bg); }
 a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
 a.btn:hover { border-color: var(--mute); }
 a.btn.hot { background: var(--hot); color: #fff; border-color: var(--hot); }
-button.pri { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button.pri, a.btn.pri { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 dialog.drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max-height: none; width: min(520px, 100%); background: var(--panel); color: var(--ink); border: 0; border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgb(0 0 0 / .15); overflow: auto; padding: 18px; z-index: 30; }
 .rv-group { margin-top: 14px; }
 .rv-group h3 { margin-bottom: 4px; }
@@ -190,3 +190,11 @@ dialog.drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max
 .filtered .rule { padding: 1px 6px; border-radius: 4px; background: var(--bg); }
 .filtered form { margin: 0; }
 form.inline { display: inline; }
+
+/* Hand merges */
+.card.merge-target { outline: 2px dashed var(--hot); outline-offset: 2px; }
+.merge { padding: 14px max(2vw, 14px); max-width: 720px; display: grid; gap: 12px; }
+.merge .pick { display: grid; gap: 6px; }
+.merge .pick legend { font-weight: 600; padding: 0 4px; }
+.merge .pick label { display: flex; gap: 8px; align-items: baseline; }
+.merge .picks li { padding: 4px 0; }

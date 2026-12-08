@@ -60,8 +60,7 @@
         </div>
         <div><%= suggestion.reason %></div>
         <div class="row">
-          <%# The merge picker arrives with the hand merges slice. %>
-          <button type="button" class="pri" disabled title="Hand merges arrive in a later build">Merge…</button>
+          <%= link_to "Merge…", new_opportunity_merge_path(suggestion.opportunity, other_id: suggestion.other_opportunity_id), class: "btn pri" %>
           <%= button_to "Not the same", merge_suggestion_path(suggestion), method: :patch, params: { decision: "not_same", from: } %>
         </div>
       </div>

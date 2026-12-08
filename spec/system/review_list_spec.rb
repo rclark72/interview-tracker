@@ -73,7 +73,7 @@ RSpec.describe "Review list", type: :system do
       within(item("Same Company and similar Role titles")) do
         expect(page).to have_link("Northwind Freight · Head of Platform", href: opportunity_path(platform))
           .and have_link("Northwind Freight · Platform Engineering Lead", href: opportunity_path(duplicate))
-          .and have_button("Merge…", disabled: true)
+          .and have_link("Merge…", href: new_opportunity_merge_path(platform, other_id: duplicate.id))
         click_button "Not the same"
       end
     end

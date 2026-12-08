@@ -119,6 +119,17 @@ class Opportunity < ApplicationRecord
     StageChange.where(opportunity: self, to_stage: Stage::GHOSTED).order(:id).last&.from_stage
   end
 
+  # The Opportunity a hand merge kept, following the chain of merges, or itself when not merged.
+  def kept_opportunity
+    seen = []
+    opportunity = self
+    while opportunity.merged_into && !seen.include?(opportunity.id)
+      seen << opportunity.id
+      opportunity = opportunity.merged_into
+    end
+    opportunity
+  end
+
   def company_name
     company&.name
   end

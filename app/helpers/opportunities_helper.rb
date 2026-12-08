@@ -2,7 +2,8 @@ module OpportunitiesHelper
   FIELD_LABELS = {
     "role_title" => "Title", "role_level" => "Level", "role_location" => "Location", "role_remote" => "Remote",
     "role_employment_type" => "Employment type", "role_compensation" => "Compensation",
-    "role_posting_url" => "Posting link", "role_other_details" => "Other details", "offer_note" => "Offer note"
+    "role_posting_url" => "Posting link", "role_other_details" => "Other details", "offer_note" => "Offer note",
+    "prep_notes" => "Prep notes", "employer" => "Works for"
   }.freeze
   LONG_FIELDS = %w[role_other_details offer_note].freeze
 
@@ -33,10 +34,18 @@ module OpportunitiesHelper
   end
 
   def field_display(opportunity, field)
-    value = opportunity.public_send(field)
+    value_display(field, opportunity.public_send(field))
+  end
+
+  # A field's value as the owner reads it; a record by its name.
+  def value_display(field, value)
     return tag.span("empty", class: "empty") if value.blank?
 
-    field.to_s == "role_employment_type" ? value.humanize : value
+    case field.to_s
+    when "role_employment_type" then value.humanize
+    when "stage" then stage_label(value)
+    else value.respond_to?(:name) ? value.name : value
+    end
   end
 
   # The input shown when a field is clicked: a select for employment type, a text area for long

@@ -17,6 +17,8 @@ Rails.application.routes.draw do
       resources :fields, only: :update, param: :name
       resources :locks, only: :destroy, param: :name
       resource :prep_notes, only: :update
+      # A hand merge: pick the other one, then pick between the fields that differ.
+      resource :merge, only: %i[new create]
     end
   end
 
@@ -28,7 +30,12 @@ Rails.application.routes.draw do
   resources :suggested_changes, only: :update
   resources :merge_suggestions, only: :update
   resources :interviews, only: :show
-  resources :companies, only: :update
+  resources :companies, only: :update do
+    resource :merge, only: %i[new create], module: :companies
+  end
+  resources :contacts, only: [] do
+    resource :merge, only: %i[new create], module: :contacts
+  end
 
   resources :filtered_emails, only: :index do
     # "Check this email": fetch its body and send it through extraction.

@@ -14,7 +14,8 @@
 <% if opportunity.participants.any? %>
   <ul class="plain">
     <% opportunity.participants.includes(:contact).each do |participant| %>
-      <li><%= participant.contact.display_name %> <span class="sm mute"><%= participant.part.humanize %></span></li>
+      <li><%= participant.contact.display_name %> <span class="sm mute"><%= participant.part.humanize %></span>
+        <%= link_to "Merge…", new_contact_merge_path(participant.contact, from: opportunity.id), class: "sm" %></li>
     <% end %>
   </ul>
 <% else %>
@@ -33,6 +34,7 @@
 <% end %>
 
 <% if company %>
+  <p><%= link_to "Merge with another Company…", new_company_merge_path(company, from: opportunity.id), class: "sm" %></p>
   <%= form_with url: company_path(company), method: :patch, class: "notes" do %>
     <%= label_tag "company_notes", "Your notes on #{company.name}", class: "sm mute" %>
     <%= text_area_tag :notes, company.notes, id: "company_notes", rows: 3 %>
