@@ -28,8 +28,15 @@ class Preflight
     other: "Install the build environment in https://github.com/rbenv/ruby-build/wiki#suggested-build-environment"
   }.freeze
 
+  REDIS_APT_REPOSITORY =
+    "sudo apt-get install lsb-release curl gpg && " \
+    "curl -fsSL https://packages.redis.io/gpg | sudo gpg --dearmor -o /usr/share/keyrings/redis-archive-keyring.gpg && " \
+    'echo "deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb $(lsb_release -cs) main" ' \
+    "| sudo tee /etc/apt/sources.list.d/redis.list && sudo apt-get update && " \
+    "sudo apt-get install redis && sudo systemctl disable --now redis-server".freeze
+
   def problems
-    ruby_problems
+    ruby_problems + redis_problems
   end
 
   def wanted_ruby
@@ -48,6 +55,54 @@ class Preflight
                     "Then reinstall Ruby #{wanted_ruby} with your version manager.") ]
     else
       []
+    end
+  end
+
+  # Debian and Ubuntu start a system Redis the Procfile's own would clash with.
+  # Fedora 41 and later ship Valkey, with Redis's command names in a compat package.
+  def redis_problems
+    problems = []
+    if !command?("redis-server")
+      problems << Problem.new("Redis is not installed (redis-server is not on PATH).", redis_install)
+    else
+      version = @run.call("redis-server --version").to_s[/v=(\d+(?:\.\d+)*)/, 1]
+      if version.nil? || Gem::Version.new(version) < Gem::Version.new("7.0")
+        problems << Problem.new("Redis 7.0 or later is needed (Sidekiq 8 requires it); this is Redis #{version || 'of an unknown version'}.",
+                                redis_install)
+      end
+      problems << Problem.new("redis-cli is not on PATH.", redis_install) unless command?("redis-cli")
+    end
+    port = Integer(@env.fetch("REDIS_PORT", "6379"))
+    unless @port_free.call(port)
+      problems << Problem.new("Something is already answering on port #{port}, Redis's port (REDIS_PORT).",
+                              stop_redis, "Or use another port: REDIS_PORT=#{port + 1} bin/setup")
+    end
+    problems
+  end
+
+  def redis_install
+    case platform
+    when :mac then "brew install redis"
+    when :fedora then "sudo dnf install valkey valkey-compat-redis"
+    when :debian
+      old_debian? ? REDIS_APT_REPOSITORY : "sudo apt install redis-server && sudo systemctl disable --now redis-server"
+    else "Install Redis 7.0 or later: https://redis.io/docs/latest/operate/oss_and_stack/install/"
+    end
+  end
+
+  # Ubuntu before 24.04 and Debian before 12 package a Redis older than 7.0.
+  def old_debian?
+    return false unless os_release["VERSION_ID"] # Debian testing and sid
+
+    version = os_release["VERSION_ID"].to_f
+    os_release["ID"] == "ubuntu" ? version < 24 : os_release["ID"] == "debian" && version < 12
+  end
+
+  def stop_redis
+    case platform
+    when :mac then "brew services stop redis"
+    when :fedora then "sudo systemctl disable --now valkey"
+    else "sudo systemctl disable --now redis-server"
     end
   end
 

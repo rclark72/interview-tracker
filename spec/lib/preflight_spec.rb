@@ -111,4 +111,74 @@ RSpec.describe Preflight do
       end
     end
   end
+
+  describe "Redis" do
+    let(:jammy) { %(NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="22.04"\n) }
+    let(:fedora) { %(NAME="Fedora Linux"\nID=fedora\nVERSION_ID=42\n) }
+
+    it "needs 7.0 or later, from Redis's own APT repository on Ubuntu 22.04" do
+      outputs["cat /etc/os-release"] = jammy
+      outputs["redis-server --version"] = "Redis server v=6.0.16 sha=00000000:0 malloc=jemalloc-5.2.1 bits=64 build=a3fdef44459b3ad6\n"
+
+      problem = preflight.problems.sole
+      expect(problem.title).to eq("Redis 7.0 or later is needed (Sidekiq 8 requires it); this is Redis 6.0.16.")
+      expect(problem.fix).to start_with("sudo apt-get install lsb-release curl gpg && ")
+        .and include("https://packages.redis.io/deb $(lsb_release -cs) main")
+        .and end_with("sudo apt-get install redis && sudo systemctl disable --now redis-server")
+    end
+
+    {
+      "Ubuntu 24.04" => [ {}, "sudo apt install redis-server && sudo systemctl disable --now redis-server" ],
+      "macOS" => [ { "uname -s" => "Darwin\n" }, "brew install redis" ],
+      "Fedora" => [ { "cat /etc/os-release" => %(ID=fedora\nVERSION_ID=42\n) },
+                    "sudo dnf install valkey valkey-compat-redis" ]
+    }.each do |machine, (commands, fix)|
+      it "names the install command for #{machine} when it is missing" do
+        outputs.merge!(commands).merge!("command -v redis-server" => nil, "redis-server --version" => nil)
+
+        expect(preflight.problems.sole).to have_attributes(title: "Redis is not installed (redis-server is not on PATH).",
+                                                           fix: fix)
+      end
+    end
+
+    it "needs redis-cli too" do
+      outputs["command -v redis-cli"] = nil
+
+      expect(preflight.problems.sole).to have_attributes(title: "redis-cli is not on PATH.",
+                                                         fix: "sudo apt install redis-server && sudo systemctl disable --now redis-server")
+    end
+
+    it "accepts Fedora's Valkey under Redis's names" do
+      outputs["cat /etc/os-release"] = fedora
+      outputs["redis-server --version"] = "Valkey server v=8.0.2 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=bcd1a9ae5de4c946\n"
+
+      expect(preflight.problems).to be_empty
+    end
+
+    context "with something already on REDIS_PORT" do
+      let(:busy_ports) { [ 6379 ] }
+
+      it "names the system Redis service to stop, or another port" do
+        expect(preflight.problems.sole).to have_attributes(
+          title: "Something is already answering on port 6379, Redis's port (REDIS_PORT).",
+          fix: "sudo systemctl disable --now redis-server",
+          note: "Or use another port: REDIS_PORT=6380 bin/setup"
+        )
+      end
+
+      it "stops Valkey on Fedora and Homebrew's service on macOS" do
+        outputs["cat /etc/os-release"] = fedora
+        expect(preflight.problems.sole.fix).to eq("sudo systemctl disable --now valkey")
+
+        outputs["uname -s"] = "Darwin\n"
+        expect(preflight.problems.sole.fix).to eq("brew services stop redis")
+      end
+
+      it "checks REDIS_PORT when it is set" do
+        env["REDIS_PORT"] = "6390"
+
+        expect(preflight.problems).to be_empty
+      end
+    end
+  end
 end
