@@ -8,7 +8,8 @@ RSpec.describe "The Demo's network use" do
 
   before do
     stub_request(:any, //).to_return(status: 503)
-    Demo.start!(time_zone: "America/Chicago")
+    # Jobs queued while it loads run too.
+    perform_enqueued_jobs { expect(Demo.start!(time_zone: "America/Chicago")).to be(true) }
   end
 
   def requests = WebMock::RequestRegistry.instance.requested_signatures.hash.keys
