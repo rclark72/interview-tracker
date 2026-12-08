@@ -35,6 +35,8 @@ class Setting < ApplicationRecord
 
   # A new key clears what was known about the old one.
   before_save :reset_key_statuses
+  # The key in use passing again (onboarding spec, section 7) catches up on what waited for it.
+  after_update_commit -> { LlmKeyCatchUpJob.perform_later }, if: :llm_key_passed_again?
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
   validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
@@ -124,6 +126,14 @@ class Setting < ApplicationRecord
   end
 
   private
+
+  # The key in use stopped failing (a new key, or a test that reads mail), or a test found it can
+  # search. Rechecked when the catch-up runs, so a key that fails again straight away does no harm.
+  def llm_key_passed_again?
+    failure_was, failure = saved_changes[KEY_FAILURE_COLUMNS.fetch(llm_provider).to_s]
+    _, can_search = saved_changes[KEY_CAN_SEARCH_COLUMNS.fetch(llm_provider).to_s]
+    (failure_was.present? && failure.nil?) || can_search == "yes"
+  end
 
   def reset_key_statuses
     KEY_COLUMNS.each do |provider, column|

@@ -136,6 +136,47 @@ RSpec.describe Setting do
       expect(Setting.current).to have_attributes(llm_key_status: :failing, llm_key_failure: :no_credits)
     end
 
+    describe "passing again" do
+      include ActiveJob::TestHelper
+
+      def caught_up = enqueued_jobs.count { _1["job_class"] == "LlmKeyCatchUpJob" }
+
+      it "catches up once the failing key in use is replaced or passes a test" do
+        setting = llm_setting
+        setting.llm_key_failing!("anthropic", :no_credits)
+        expect(caught_up).to eq(0)
+
+        setting.update!(anthropic_api_key: "sk-ant-topped-up")
+        expect(caught_up).to eq(1)
+
+        Setting.current.llm_key_failing!("anthropic", :wrong_key)
+        Setting.current.llm_key_tested!(test_result(:search_failed))
+        expect(caught_up).to eq(2)
+      end
+
+      it "catches up once a test finds the key in use can search" do
+        setting = llm_setting
+        setting.llm_key_tested!(test_result(:cant_search))
+        expect(caught_up).to eq(0)
+
+        setting.llm_key_tested!(test_result(:works))
+        expect(caught_up).to eq(1)
+      end
+
+      it "doesn't catch up when nothing passed again, or another provider's key did" do
+        setting = llm_setting
+        setting.llm_key_tested!(test_result(:works))
+        clear_enqueued_jobs
+
+        setting.llm_key_tested!(test_result(:works))
+        setting.update!(screening_quiet_days: 21)
+        setting.llm_key_failing!("openai", :wrong_key)
+        setting.llm_key_tested!(test_result(:works, provider: "openai"))
+
+        expect(caught_up).to eq(0)
+      end
+    end
+
     it "is read without decrypting the key, so banners still render if the encryption keys were lost" do
       llm_setting.llm_key_failing!("anthropic", :wrong_key)
       Setting.connection.execute("UPDATE settings SET anthropic_api_key = 'not encrypted with these keys'")
