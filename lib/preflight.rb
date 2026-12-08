@@ -1,4 +1,7 @@
 require "open3"
+require "rbconfig"
+require "shellwords"
+require "socket"
 
 # What bin/setup checks before it installs anything: the exact Ruby, Redis,
 # a C compiler and free ports. Every problem comes back at once, each with the
@@ -9,7 +12,7 @@ require "open3"
 class Preflight
   Problem = Struct.new(:title, :fix, :note)
 
-  LIBRARIES = %(ruby -e 'require "psych"; require "openssl"; require "zlib"').freeze
+  NEW_SHELL = "Then open a new shell.".freeze
 
   # The packages Ruby needs at build time to have psych, openssl and zlib.
   RUBY_BUILD_PACKAGES = {
@@ -35,7 +38,6 @@ class Preflight
   }.freeze
 
   def self.answering?(port)
-    require "socket"
     Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
     true
   rescue SystemCallError, SocketError
@@ -44,8 +46,12 @@ class Preflight
 
   # check_web_port is false when bin/setup won't start the server. Redis's
   # port is checked either way: bin/dev starts its own Redis there.
-  def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, port_free: nil, check_web_port: true)
+  # ruby and ruby_version are the interpreter running bin/setup, which
+  # bin/setup found on PATH, as bin/rails and bundle will.
+  def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, ruby: RbConfig.ruby, port_free: nil,
+                 check_web_port: true)
     @root = root
+    @ruby = ruby
     @run = run || method(:shell)
     @env = env
     @ruby_version = ruby_version
@@ -81,7 +87,7 @@ class Preflight
     if @ruby_version != wanted_ruby
       fix, note = ruby_fix
       [ Problem.new("Ruby #{wanted_ruby} is needed; this is Ruby #{@ruby_version}.", fix, note) ]
-    elsif @run.call(LIBRARIES).nil?
+    elsif @run.call(%(#{Shellwords.escape(@ruby)} -e 'require "psych"; require "openssl"; require "zlib"')).nil?
       [ Problem.new("Ruby #{wanted_ruby} was built without psych, openssl or zlib.", RUBY_BUILD_PACKAGES[platform],
                     "Then reinstall Ruby #{wanted_ruby} with your version manager.") ]
     else
@@ -151,8 +157,6 @@ class Preflight
     [ Problem.new("Something is already answering on port #{port}, the web port (PORT).", nil,
                   "Stop it, or use another port: PORT=#{port + 1} bin/setup") ]
   end
-
-  NEW_SHELL = "Then open a new shell.".freeze
 
   # The install command for the version manager found, and whether a new shell
   # is needed before it switches Ruby. rbenv and chruby don't read

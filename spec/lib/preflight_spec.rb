@@ -16,7 +16,7 @@ RSpec.describe Preflight do
       "uname -s" => "Linux\n",
       "cat /etc/os-release" => %(NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="24.04"\n),
       "command -v mise" => "/home/owner/.local/bin/mise\n",
-      %(ruby -e 'require "psych"; require "openssl"; require "zlib"') => "",
+      %(/home/owner/.local/share/mise/installs/ruby/3.3.14/bin/ruby -e 'require "psych"; require "openssl"; require "zlib"') => "",
       "command -v redis-server" => "/usr/bin/redis-server\n",
       "command -v redis-cli" => "/usr/bin/redis-cli\n",
       "redis-server --version" => "Redis server v=7.0.15 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=d064f9f48c901a92\n",
@@ -28,11 +28,14 @@ RSpec.describe Preflight do
   end
   let(:env) { { "HOME" => @root, "MISE_SHELL" => "bash" } }
   let(:ruby_version) { "3.3.14" }
+  # The interpreter running bin/setup, whose RUBY_VERSION is checked: the
+  # libraries are checked in the same one, not whichever ruby PATH finds.
+  let(:ruby) { "/home/owner/.local/share/mise/installs/ruby/3.3.14/bin/ruby" }
   let(:busy_ports) { [] }
 
   def preflight(**options)
     run = ->(command) { outputs[command] }
-    described_class.new(root: @root, run: run, env: env, ruby_version: ruby_version,
+    described_class.new(root: @root, run: run, env: env, ruby_version: ruby_version, ruby: ruby,
                         port_free: ->(port) { !busy_ports.include?(port) }, **options)
   end
 
@@ -103,7 +106,7 @@ RSpec.describe Preflight do
       let(:ruby_version) { "3.3.14" }
 
       it "needs psych, openssl and zlib to load, and names this distribution's build packages" do
-        outputs[%(ruby -e 'require "psych"; require "openssl"; require "zlib"')] = nil
+        outputs[%(/home/owner/.local/share/mise/installs/ruby/3.3.14/bin/ruby -e 'require "psych"; require "openssl"; require "zlib"')] = nil
 
         expect(preflight.problems.sole).to have_attributes(
           title: "Ruby 3.3.14 was built without psych, openssl or zlib.",
