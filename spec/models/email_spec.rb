@@ -2,8 +2,7 @@ require "rails_helper"
 
 RSpec.describe Email do
   def build(**attributes)
-    Email.new(message_id: "<a@b>", from_address: "Jo@Acme.example", sent_at: Time.current,
-              direction: :incoming, **attributes)
+    Email.new(email_attributes(message_id: "<a@b>", from_address: "Jo@Acme.example", **attributes))
   end
 
   it "is unique by Message-ID and normalizes the sender" do

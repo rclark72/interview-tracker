@@ -4,7 +4,7 @@ RSpec.describe Opportunity do
   let(:now) { Time.zone.parse("2026-11-02 10:00") }
 
   def email(at: now, message_id: SecureRandom.uuid)
-    Email.create!(message_id:, from_address: "jo@acme.example", sent_at: at, direction: :incoming)
+    Email.create!(email_attributes(message_id:, sent_at: at))
   end
 
   def start(stage)

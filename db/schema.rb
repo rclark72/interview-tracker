@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000002) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -61,8 +61,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.text "relevance_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "inbox_id", null: false
+    t.string "mailbox", null: false
+    t.bigint "uidvalidity", null: false
+    t.bigint "uid", null: false
+    t.string "thread_key", null: false
+    t.boolean "bulk", default: false, null: false
+    t.text "raw_source"
     t.index ["gm_thrid"], name: "index_emails_on_gm_thrid"
+    t.index ["inbox_id", "gm_msgid"], name: "index_emails_on_inbox_id_and_gm_msgid", unique: true, where: "gm_msgid IS NOT NULL"
+    t.index ["inbox_id", "thread_key"], name: "index_emails_on_inbox_id_and_thread_key"
+    t.index ["inbox_id"], name: "index_emails_on_inbox_id"
     t.index ["message_id"], name: "index_emails_on_message_id", unique: true
+  end
+
+  create_table "inboxes", force: :cascade do |t|
+    t.string "provider", null: false
+    t.string "address", null: false
+    t.text "app_password"
+    t.string "status", default: "not_set_up", null: false
+    t.text "last_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["address"], name: "index_inboxes_on_address", unique: true
   end
 
   create_table "interview_contacts", force: :cascade do |t|
@@ -88,6 +109,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.datetime "updated_at", null: false
     t.index ["opportunity_id"], name: "index_interviews_on_opportunity_id"
     t.index ["starts_at"], name: "index_interviews_on_starts_at"
+  end
+
+  create_table "mailbox_cursors", force: :cascade do |t|
+    t.integer "inbox_id", null: false
+    t.string "mailbox", null: false
+    t.bigint "uidvalidity", null: false
+    t.bigint "last_uid", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inbox_id", "mailbox"], name: "index_mailbox_cursors_on_inbox_id_and_mailbox", unique: true
+    t.index ["inbox_id"], name: "index_mailbox_cursors_on_inbox_id"
   end
 
   create_table "opportunities", force: :cascade do |t|
@@ -158,9 +190,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   end
 
   add_foreign_key "contact_addresses", "contacts"
+  add_foreign_key "emails", "inboxes"
   add_foreign_key "interview_contacts", "contacts"
   add_foreign_key "interview_contacts", "interviews"
   add_foreign_key "interviews", "opportunities"
+  add_foreign_key "mailbox_cursors", "inboxes"
   add_foreign_key "opportunities", "agencies"
   add_foreign_key "opportunities", "companies"
   add_foreign_key "opportunities", "opportunities", column: "merged_into_id"

@@ -1,10 +1,12 @@
-# A message from one of the owner's Inboxes. Relates to any number of Opportunities, including
-# none. The Inbox link, raw source and prepared text arrive with the slices that read and
-# prepare mail.
+# A message from one of the owner's Inboxes, stored by InboxSync with its headers; the raw
+# source arrives on request (EmailSources). Relates to any number of Opportunities, including
+# none. Emails of one conversation share a thread_key: Gmail's thread id, Fastmail's THREADID,
+# or else the first Message-ID in References. Prepared text arrives with a later slice.
 class Email < ApplicationRecord
   DIRECTIONS = { incoming: "incoming", sent: "sent" }.freeze
   PROCESSING_STATES = { unprocessed: "unprocessed", checked: "checked", filtered: "filtered" }.freeze
 
+  belongs_to :inbox
   has_many :opportunity_emails, dependent: :destroy
   has_many :opportunities, through: :opportunity_emails
   has_many :stage_changes, dependent: :nullify
@@ -15,8 +17,13 @@ class Email < ApplicationRecord
   normalizes :from_address, with: ->(address) { ContactAddress.normalize(address) }
 
   validates :message_id, presence: true, uniqueness: true
-  validates :from_address, :sent_at, presence: true
+  validates :from_address, :sent_at, :mailbox, :uidvalidity, :uid, :thread_key, presence: true
   validates :relevant, inclusion: { in: [ true, false ] }, if: :checked?
+
+  # Every Email of this one's thread in the same Inbox, oldest first, this one included.
+  def thread
+    Email.where(inbox_id:, thread_key:).order(:sent_at)
+  end
 
   # A checked Email that relates to no Opportunity.
   def lookalike?

@@ -20,6 +20,10 @@ gem "stimulus-rails"
 gem "jbuilder"
 # Background jobs, backed by Redis [https://sidekiq.org]
 gem "sidekiq", "~> 8.0"
+# Reads the Inboxes over IMAP (read-only)
+gem "net-imap", "~> 0.6"
+# Parses message headers and, later, MIME bodies
+gem "mail", "~> 2.9"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
