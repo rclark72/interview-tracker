@@ -9,40 +9,87 @@
  * Consider organizing styles into separate files for maintainability.
  */
 
+/* A quiet, dense work tool: ice ground, ink text, one hot pink for "needs you". */
 :root {
-  --ink: #1d1d1f;
-  --muted: #6b6b70;
-  --line: #e2e2e6;
-  --alert: #b42318;
-  --alert-bg: #fdecea;
-  --setup-bg: #fff6db;
-  --ok: #157347;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: var(--ink);
+  color-scheme: light dark;
+  --bg: light-dark(#eef4f7, #0b1d26);
+  --panel: light-dark(#fff, #102834);
+  --ink: light-dark(#06222e, #e4eff3);
+  --mute: light-dark(#5a7380, #8fa8b4);
+  --line: light-dark(#d5e2e8, #1f3d4b);
+  --hot: #ff2e7e;
+  --hotbg: light-dark(#ffe3ee, #4a1027);
+  --ok: light-dark(#0b7a4b, #5fd6a0);
+  --okbg: light-dark(#dcf5e9, #0f3a2a);
 }
 
-body { margin: 0; }
-main { max-width: 52rem; margin: 0 auto; padding: 1.5rem; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; }
+h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; font-weight: 600; line-height: 1.1; margin: 0; }
+h1 { font-size: 22px; }
+h2 { font-size: 18px; }
+h3 { font-size: 14px; }
+button, input[type=submit] { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
+button:hover { border-color: var(--mute); }
+button:disabled { cursor: default; opacity: .6; border-color: var(--line); }
+button:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
 
-.app-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--line); }
-.app-header a { color: inherit; text-decoration: none; }
-.app-header__name { font-weight: 600; }
+.mute { color: var(--mute); }
+.sm { font-size: 12px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.nowrap { flex-wrap: nowrap; }
+.grow { flex: 1; }
+.panel { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
 
-.banner, .flash { padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--line); }
-.banner--alert { background: var(--alert-bg); color: var(--alert); }
-.banner--setup { background: var(--setup-bg); }
-.banner__detail { display: block; font-size: 0.875rem; margin: 0.25rem 0; }
-.flash--notice { color: var(--ok); }
-.flash--alert { color: var(--alert); }
+.top { display: flex; align-items: center; gap: 14px; padding: 12px max(2vw, 14px); border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.flash { margin: 0; font-size: 13px; padding: 4px 10px; border-radius: 6px; background: var(--okbg); color: var(--ok); }
+.flash-alert { background: var(--hotbg); color: var(--hot); }
 
-.hint { color: var(--muted); }
-.settings-card { border: 1px solid var(--line); border-radius: 0.5rem; padding: 1rem 1.25rem; margin-bottom: 1rem; }
-.settings-card h3 { display: flex; gap: 0.75rem; align-items: center; margin-top: 0; }
-.field { display: grid; gap: 0.25rem; margin-bottom: 0.75rem; }
-.field input, .field select { padding: 0.4rem 0.5rem; font: inherit; max-width: 28rem; }
-.actions { display: flex; gap: 0.5rem; }
-.form-errors { color: var(--alert); }
+.week { display: grid; grid-template-columns: repeat(8, minmax(110px, 1fr)); gap: 6px; padding: 14px max(2vw, 14px); overflow-x: auto; }
+.wk-d { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 90px; }
+.wk-d.today { outline: 2px solid var(--ink); }
+.wk-d.latecol { background: var(--hotbg); border-color: transparent; }
+.wk-h { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.wk-i { font-size: 11px; line-height: 1.3; padding: 4px 5px; border-radius: 5px; margin-bottom: 4px; background: var(--bg); border-left: 3px solid var(--ink); }
+.wk-i.int { border-left-color: var(--ok); background: var(--okbg); }
 
-.status { font-size: 0.75rem; font-weight: 500; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--line); }
-.status--connected { background: #e3f4ea; color: var(--ok); }
-.status--failing { background: var(--alert-bg); color: var(--alert); }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 10px; padding: 0 max(2vw, 14px) 14px; overflow-x: auto; align-items: start; }
+.col { background: light-dark(#e3edf2, #0f2530); border-radius: 10px; padding: 8px; min-height: 200px; }
+.col.over { outline: 2px dashed var(--hot); }
+.col h3 { display: flex; justify-content: space-between; padding: 2px 4px 8px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; cursor: grab; }
+.card .co { font-weight: 600; }
+.card .ag { font-size: 12px; color: var(--mute); }
+.card .role { margin-top: 4px; }
+.mono { display: inline-grid; place-items: center; border-radius: 22%; color: #fff; font-family: "Space Grotesk", Inter, sans-serif; font-weight: 600; flex: none; }
+.nl { font-size: 12px; margin-top: 4px; padding: 2px 6px; border-radius: 4px; }
+.nl.int { background: var(--okbg); color: var(--ok); }
+
+.st { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.st-rejected { background: #f1dede; color: #7a2a2a; }
+.st-withdrawn { background: #e7e7e7; color: #444; }
+.st-ghosted { background: #ece6f5; color: #5a4a78; }
+
+dialog.panel { padding: 18px; width: min(460px, 90vw); }
+dialog.panel h2 { margin-bottom: 4px; }
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+
+/* Banners above every page: what's left to set up, and Inboxes whose login was refused. */
+.banner { padding: 8px max(2vw, 14px); border-bottom: 1px solid var(--line); font-size: 13px; }
+.banner a { color: inherit; }
+.banner-alert { background: var(--hotbg); color: var(--hot); }
+.banner-setup { background: var(--panel); }
+.banner-detail { display: block; font-size: 12px; margin: 2px 0; }
+
+/* Settings */
+.top a { color: inherit; }
+.settings { max-width: 52rem; padding: 14px max(2vw, 14px); display: grid; gap: 18px; }
+.settings h2 { margin-bottom: 6px; }
+.settings-card { padding: 14px 16px; margin-top: 10px; }
+.settings-card h3 { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.field { display: grid; gap: 4px; margin-bottom: 10px; }
+.field input, .field select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; max-width: 28rem; }
+.form-errors { color: var(--hot); margin: 0 0 10px; }
+.status { font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--line); }
+.status-connected { background: var(--okbg); color: var(--ok); }
+.status-failing { background: var(--hotbg); color: var(--hot); }

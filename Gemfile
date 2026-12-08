@@ -53,6 +53,10 @@ end
 group :test do
   # Blocks real network access in specs
   gem "webmock"
+
+  # Drive headless Chrome for system specs, with no chromedriver
+  gem "capybara"
+  gem "cuprite"
 end
 
 group :development do
@@ -62,3 +66,5 @@ group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
 end
+
+gem "icalendar", "~> 2.14"

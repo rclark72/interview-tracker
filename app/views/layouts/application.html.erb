@@ -9,6 +9,7 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
+    <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
     <%= yield :head %>
 
     <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
@@ -24,16 +25,7 @@
   </head>
 
   <body>
-    <header class="app-header">
-      <%= link_to "Interview Tracker", root_path, class: "app-header__name" %>
-      <nav><%= link_to "Settings", settings_path %></nav>
-    </header>
     <%= render "layouts/banners" %>
-    <% flash.each do |kind, message| %>
-      <div class="flash flash--<%= kind %>" role="status"><%= message %></div>
-    <% end %>
-    <main>
-      <%= yield %>
-    </main>
+    <%= yield %>
   </body>
 </html>

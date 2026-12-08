@@ -1,3 +1,61 @@
-<% content_for :title, "Interview Tracker" %>
-<h1>Interview Tracker</h1>
-<p>The tracker's week strip and Stage board come in a later build slice.</p>
+<% content_for :title, "Interview tracker" %>
+
+<header class="top">
+  <h1>Interview tracker</h1>
+  <%# The Review list drawer and its count arrive with the review slices. %>
+  <button type="button" disabled title="The Review list arrives in a later build">Review list <b>0</b></button>
+  <span class="grow"></span>
+  <% if notice || alert %>
+    <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
+  <% end %>
+  <%# Polling and Sync now arrive with the backfill and polling slice. %>
+  <button type="button" disabled title="Sync now arrives with inbox polling">Sync now</button>
+  <%= link_to "Settings", settings_path %>
+</header>
+
+<section class="week" aria-label="This week">
+  <div class="wk-d latecol">
+    <div class="wk-h">Overdue</div>
+    <span class="sm mute">none</span>
+  </div>
+  <% @week.days.each do |day| %>
+    <div class="wk-d <%= "today" if day.today? %>">
+      <div class="wk-h"><%= week_day_label(day) %></div>
+      <% day.interviews.each do |interview| %>
+        <div class="wk-i int">
+          <b><%= interview.opportunity.display_name %></b><br>
+          <%= interview.starts_at.strftime("%H:%M") %> · <%= interview.kind.humanize %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<section class="board" aria-label="Opportunities by Stage" data-controller="board">
+  <% @board.columns.each do |column| %>
+    <div class="col" data-board-stage-param="<%= column.stage %>"
+         data-action="dragover->board#over dragleave->board#leave drop->board#drop">
+      <h3><%= stage_label(column.stage) %> <span class="mute"><%= column.opportunities.size %></span></h3>
+      <% column.opportunities.each do |opportunity| %>
+        <%= render "card", opportunity:, closed: column.closed? %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= form_with url: "", method: :patch, data: { board_target: "form" }, hidden: true do %>
+    <input type="hidden" name="stage" data-board-target="stage">
+  <% end %>
+
+  <dialog class="panel" data-board-target="dialog" aria-labelledby="close-title">
+    <h2 id="close-title">Close <span data-board-target="name"></span></h2>
+    <p class="mute">Which final Stage?</p>
+    <%= form_with url: "", method: :patch, data: { board_target: "closeForm" } do %>
+      <div class="row">
+        <% (Stage::FINAL + [ Stage::GHOSTED ]).each do |stage| %>
+          <button name="stage" value="<%= stage %>"><%= stage_label(stage) %></button>
+        <% end %>
+        <button type="button" data-action="board#cancel" autofocus>Cancel</button>
+      </div>
+    <% end %>
+  </dialog>
+</section>
