@@ -25,7 +25,7 @@
   </head>
 
   <body>
-    <%= render "layouts/banners" %>
+    <%= render "layouts/banners" unless content_for?(:no_banners) %>
     <%= yield %>
 
     <%# The hand merge dialog: links aimed at its frame open a merge over the current page. %>

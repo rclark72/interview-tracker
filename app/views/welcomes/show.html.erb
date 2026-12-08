@@ -1,2 +1,34 @@
+<%# The welcome, before setup starts. Copy from the prototype on claude/project-thread-3qgtab
+    (variant B) with #113's changes (onboarding spec, section 4). %>
 <% content_for :title, "Set up your tracker · Interview Tracker" %>
-<h1>Set up your tracker</h1>
+<% content_for :no_banners, true %>
+<header class="top">
+  <h1>Set up your tracker</h1>
+</header>
+<main class="setup">
+  <div class="setup-intro">
+    <p>This tracker reads your job-search mail and keeps every Opportunity, Interview and Follow-up on one board,
+      on this computer. Setting it up takes about 10 minutes.</p>
+    <p>You'll need an app password for your mail and an LLM key with about $5 of prepaid credit.</p>
+  </div>
+
+  <ol class="plain setup-list">
+    <% Setting::SETUP_STEPS.each_with_index do |(step, title), index| %>
+      <li class="setup-step setup-not-yet panel">
+        <div class="row nowrap setup-head">
+          <span class="setup-n"><%= index + 1 %></span>
+          <h2><%= title %></h2>
+          <% if Setting::SKIPPABLE_SETUP_STEPS.include?(step) %><span class="mute sm">optional</span><% end %>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+
+  <div class="row setup-start">
+    <%= link_to "Set it up for real", setup_path, class: "btn pri" %>
+    <span class="mute">or</span>
+    <%# Shown now; #124 (Demo mode) wires it to the demo loader. %>
+    <button type="button" class="btn" disabled>Try it with demo data</button>
+    <span class="mute sm">A made-up job search at real companies. Nothing reads your mail.</span>
+  </div>
+</main>

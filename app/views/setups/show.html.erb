@@ -1,0 +1,43 @@
+<%# The setup checklist, variant B of the prototype on claude/project-thread-3qgtab (onboarding
+    spec, section 4): every step on one page, done ones folded with Change, skipped ones with a
+    Skipped pill and Set up, later ones dimmed, and the step the owner is on open. %>
+<% content_for :title, "Set up your tracker · Interview Tracker" %>
+<% content_for :no_banners, true %>
+<header class="top">
+  <h1>Set up your tracker</h1>
+  <span class="mute"><%= @setting.setup_steps_done %> of <%= Setting::SETUP_STEPS.size - 1 %> done</span>
+  <span class="grow"></span>
+  <% if notice || alert %>
+    <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
+  <% end %>
+  <%# #123 makes Finish later leave first run and show the Finish setting up banner. %>
+  <%= link_to "Finish later", root_path %>
+</header>
+<main class="setup">
+  <ol class="plain setup-list">
+    <% Setting::SETUP_STEPS.each do |step, title| %>
+      <% status = setup_step_status(@setting, step) %>
+      <li id="setup-<%= step.dasherize %>" class="setup-step setup-<%= status.dasherize %> panel">
+        <div class="row nowrap setup-head">
+          <span class="setup-n"><%= status == "done" ? "✓" : setup_step_number(step) %></span>
+          <h2><%= title %></h2>
+          <% if Setting::SKIPPABLE_SETUP_STEPS.include?(step) && status != "now" %><span class="mute sm">optional</span><% end %>
+          <span class="grow"></span>
+          <% if status == "done" %><span class="mute sm"><%= setup_step_summary(@setting, step) %></span><% end %>
+          <% if status == "skipped" %><span class="setup-pill">Skipped</span><% end %>
+          <% if %w[done skipped].include?(status) %>
+            <%= button_to status == "skipped" ? "Set up" : "Change", setup_path, method: :patch, params: { step: },
+                  class: "link sm", form_class: "inline" %>
+          <% end %>
+        </div>
+        <% if status == "now" %>
+          <div class="setup-body">
+            <% if (intro = setup_intro(step)) %><p class="mute"><%= intro %></p><% end %>
+            <%= render "setups/#{step}", setting: @setting %>
+            <%= render "setups/nav", step: %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</main>

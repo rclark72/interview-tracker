@@ -13,6 +13,18 @@ Rails.application.routes.draw do
 
   # First run (onboarding spec, sections 3 and 4): the welcome, then the setup checklist.
   resource :welcome, only: :show
+  # The checklist shows the step the owner is on; update opens another (Back, Change, Set up).
+  resource :setup, only: %i[show update] do
+    scope module: :setup do
+      # Continue (Got it on the mail step) marks a step done; Skip for now marks it skipped.
+      resources :steps, only: [] do
+        member do
+          post :continue
+          post :skip
+        end
+      end
+    end
+  end
 
   resources :opportunities, only: :show do
     scope module: :opportunities do

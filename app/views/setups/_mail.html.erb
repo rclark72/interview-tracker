@@ -1,0 +1,16 @@
+<%# What happens to the owner's mail and what it costs: the prototype's three facts, with #113's
+    figures. They are measured, not computed: the first Backfill of a real inbox
+    (https://github.com/rclark72/interview-tracker/issues/107) and Company profile lookups
+    (https://github.com/rclark72/interview-tracker/issues/112). Locals: setting. %>
+<div class="setup-facts">
+  <p><b>Your mail is only read.</b> Each Inbox is read over IMAP with an app password. Nothing is ever changed, moved or sent.</p>
+  <p><b>First, the last two months.</b> A filter on this computer sets aside about 4 in 10 emails, like newsletters and receipts, without sending them anywhere.</p>
+  <p><b>The rest go to the LLM you pick next</b>, on your own key, to spot job-search mail. That provider sees those emails.</p>
+</div>
+<p class="mute sm">Logos, if you add them, load from Brandfetch, which sees which Companies you open.</p>
+<table class="setup-cost">
+  <caption>What reading two months of mail cost on a real inbox of 2,500 emails</caption>
+  <tr><th>Claude Haiku 5.5 or GPT-6 Luna</th><td>about $1.60</td></tr>
+  <tr><th>Gemini Flash-Lite</th><td>about $3</td></tr>
+  <tr><th>After that</th><td>about 40¢ per 1,000 new emails, plus about 2¢ per new Company</td></tr>
+</table>
