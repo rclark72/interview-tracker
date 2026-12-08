@@ -1,4 +1,6 @@
 #!/usr/bin/env ruby
 APP_PATH = File.expand_path("../config/application", __dir__)
 require_relative "../config/boot"
+# Lets Rails find the app's own commands in lib/commands, such as `bin/rails replay`.
+$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 require "rails/commands"
