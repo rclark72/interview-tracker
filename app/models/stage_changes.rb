@@ -7,11 +7,12 @@
 #   forward of that one; any related Email reopens it, naming a Stage or not.
 # - by_hand!: the owner can move it anywhere, out of a final Stage too. Undoing a Flag is one.
 # - sweep_quiet_periods!: every Opportunity whose Quiet period ran out by now becomes Ghosted,
-#   dated when it ran out, with a Flag for the owner to confirm or undo. Moves made during the
-#   first backfill are not Flagged: those whose Quiet period ran out on or before the moment the
-#   first Inbox to finish its backfill finished it, or while no Inbox has finished one. They come
-#   from old mail the owner already knows went quiet. An Inbox added later doesn't move that
-#   moment. now must be no later than the oldest Email still waiting for extraction, as that Email
+#   dated when it ran out, with a Flag for the owner to confirm or undo. Moves made by a Backfill
+#   are not Flagged: those whose Quiet period ran out on or before the moment the first Inbox to
+#   finish its Backfill finished it, or while no Inbox has finished one; and, for each later
+#   Backfill (an Inbox added later, or a Paused one resumed), those that ran out before it finished
+#   on an Opportunity with mail it read. They come from old mail the owner already knows went
+#   quiet. now must be no later than the oldest Email still waiting for extraction, as that Email
 #   may restart a clock: EmailProcessing#tick sees to it. Safe to run any number of times.
 module StageChanges
   # What reading a Stage from an Email did: moved (to a Stage it named), reopened (from Ghosted to
@@ -62,14 +63,28 @@ module StageChanges
 
   def sweep_quiet_periods!(now:, setting: Setting.current)
     first_backfill_finished_at = Inbox.minimum(:backfilled_at)
+    inboxes = Inbox.all.to_a
     Opportunity.unmerged.where(stage: Stage::CAN_GO_QUIET).find_each do |opportunity|
       clock = QuietPeriod.new(opportunity, setting:)
       next unless clock.run_out?(now)
 
       ApplicationRecord.transaction do
         change = ghost!(opportunity, at: clock.runs_out_at)
-        flag_ghosted(opportunity, change) unless first_backfill_finished_at.nil? || change.changed_at <= first_backfill_finished_at
+        next if first_backfill_finished_at.nil? || change.changed_at <= first_backfill_finished_at
+        next if moved_by_backfill?(opportunity, change, inboxes)
+
+        flag_ghosted(opportunity, change)
       end
+    end
+  end
+
+  # Whether the move came from another Inbox's Backfill: its Quiet period ran out before that
+  # Backfill finished, or while it runs, and the Opportunity has mail that Backfill read.
+  def moved_by_backfill?(opportunity, change, inboxes)
+    inboxes.any? do |inbox|
+      next false unless inbox.backfilled_at.nil? || change.changed_at <= inbox.backfilled_at
+
+      opportunity.emails.where(inbox:).any? { inbox.backfilled_email?(_1) }
     end
   end
 

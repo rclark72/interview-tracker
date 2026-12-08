@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000049) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000050) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -191,6 +191,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000049) do
     t.datetime "updated_at", null: false
     t.datetime "backfilled_at"
     t.datetime "syncing_since"
+    t.datetime "paused_at"
+    t.datetime "backfill_from"
+    t.datetime "filtered_senders_prompted_at"
     t.index ["address"], name: "index_inboxes_on_address", unique: true
   end
 
@@ -317,7 +320,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000049) do
     t.string "llm_model", default: "claude-haiku-5-5", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.datetime "filtered_senders_prompted_at"
     t.integer "applied_quiet_days", default: 30, null: false
     t.integer "screening_quiet_days", default: 14, null: false
     t.integer "interviewing_quiet_days", default: 14, null: false

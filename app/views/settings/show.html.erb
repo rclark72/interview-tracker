@@ -16,35 +16,79 @@
     Saved passwords are never shown again; type a new one to replace it.</p>
 
   <% @inboxes.each do |inbox| %>
-    <%= form_with model: inbox, url: settings_inbox_path(inbox.provider), method: :patch,
-                  id: "inbox-#{inbox.provider}", class: "settings-card panel" do |form| %>
+    <div id="inbox-<%= inbox.id %>" class="settings-card panel">
+    <%= form_with model: inbox, url: settings_inbox_path(inbox), method: :patch do |form| %>
       <h3>
-        <%= inbox.provider_name %>
-        <span class="status status-<%= inbox.status %>"><%= inbox.persisted? ? inbox.status.humanize : "Not set up" %></span>
+        <%= inbox.address_was.presence || inbox.address %>
+        <span class="provider-tag"><%= inbox.provider_name %></span>
+        <% if inbox.paused? %>
+          <span class="status status-paused">Paused</span>
+        <% else %>
+          <span class="status status-<%= inbox.status %>"><%= inbox.status.humanize %></span>
+        <% end %>
       </h3>
 
       <% if inbox.errors.any? %>
         <ul class="form-errors"><% inbox.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
       <% end %>
-      <% if inbox.failing? && inbox.last_error.present? %>
+      <% if inbox.paused? %>
+        <p class="mute">Paused: no new mail is read. Its mail stays on your Opportunities.</p>
+      <% elsif inbox.failing? && inbox.last_error.present? %>
         <p class="form-errors">Last error: <%= inbox.last_error %></p>
       <% end %>
 
       <div class="field">
-        <%= form.label :address %>
-        <%= form.email_field :address, autocomplete: "off", required: true %>
+        <%= form.label :address, for: "inbox_#{inbox.id}_address" %>
+        <%= form.email_field :address, id: "inbox_#{inbox.id}_address", autocomplete: "off", required: true %>
       </div>
       <div class="field">
-        <%= form.label :app_password, "App password" %>
-        <%= form.password_field :app_password, autocomplete: "new-password",
+        <%= form.label :app_password, "App password", for: "inbox_#{inbox.id}_app_password" %>
+        <%= form.password_field :app_password, id: "inbox_#{inbox.id}_app_password", autocomplete: "new-password",
               placeholder: inbox.password_saved? ? "Saved. Type a new one to replace it." : "Not saved yet" %>
       </div>
       <div class="row">
         <%= form.submit "Save" %>
-        <%= form.button "Test connection", formaction: test_settings_inbox_path(inbox.provider), formmethod: :post,
-              name: nil, data: { turbo_submits_with: "Testing…" } %>
+        <%# The button's _method comes after the form's hidden one, so the test is a POST. %>
+        <%= form.button "Test connection", formaction: test_settings_inbox_path(inbox),
+              name: "_method", value: "post", data: { turbo_submits_with: "Testing…" } %>
       </div>
     <% end %>
+    <div class="row inbox-actions">
+      <% if inbox.removable? %>
+        <%= button_to "Remove", settings_inbox_path(inbox), method: :delete, class: "link", form_class: "inline" %>
+      <% elsif inbox.paused? %>
+        <%= button_to "Resume", resume_settings_inbox_path(inbox), form_class: "inline" %>
+      <% else %>
+        <%= button_to "Pause", pause_settings_inbox_path(inbox), class: "link", form_class: "inline" %>
+        <span class="mute sm">Stops reading new mail. Its mail stays on your Opportunities.</span>
+      <% end %>
+    </div>
+    </div>
+  <% end %>
+
+  <%= form_with model: @new_inbox, url: settings_inboxes_path, method: :post,
+                id: "new-inbox", class: "settings-card panel" do |form| %>
+    <h3>Add an Inbox</h3>
+
+    <% if @new_inbox.errors.any? %>
+      <ul class="form-errors"><% @new_inbox.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+    <% end %>
+
+    <div class="field">
+      <%= form.label :provider, for: "new_inbox_provider" %>
+      <%= form.select :provider, Inbox::PROVIDER_NAMES.invert, {}, id: "new_inbox_provider" %>
+    </div>
+    <div class="field">
+      <%= form.label :address, for: "new_inbox_address" %>
+      <%= form.email_field :address, id: "new_inbox_address", autocomplete: "off", required: true %>
+    </div>
+    <div class="field">
+      <%= form.label :app_password, "App password", for: "new_inbox_app_password" %>
+      <%= form.password_field :app_password, id: "new_inbox_app_password", autocomplete: "new-password" %>
+    </div>
+    <div class="row">
+      <%= form.submit "Add Inbox" %>
+    </div>
   <% end %>
 </section>
 

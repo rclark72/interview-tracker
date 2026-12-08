@@ -47,13 +47,17 @@ Rails.application.routes.draw do
     # "Check this email": fetch its body and send it through extraction.
     post :send_on, on: :member
   end
-  # The once-only prompt to skim the filtered senders after the first backfill.
+  # The prompt to skim the filtered senders after a new Inbox's Backfill.
   resource :filtered_senders_prompt, only: :destroy
 
   resource :settings, only: :show do
-    # One Inbox per provider (gmail, fastmail), created the first time it's saved.
-    resources :inboxes, only: :update, param: :provider, module: :settings do
-      post :test, on: :member
+    # Any number of Inboxes. One with mail read from it can't be removed, only Paused.
+    resources :inboxes, only: %i[create update destroy], module: :settings do
+      member do
+        post :test
+        post :pause
+        post :resume
+      end
     end
     resource :llm, only: :update, module: :settings
     resource :quiet_periods, only: :update, module: :settings

@@ -8,8 +8,10 @@ class SettingsController < ApplicationController
   private
 
   # Also used to show a form again with its errors.
-  def render_settings(status: :ok, inboxes: {}, setting: nil)
-    @inboxes = Inbox::PROVIDERS.keys.map { |provider| inboxes[provider] || Inbox.for_provider(provider) }
+  # inboxes: Inboxes with unsaved edits, by id. new_inbox: the Add an Inbox form's Inbox.
+  def render_settings(status: :ok, inboxes: {}, new_inbox: nil, setting: nil)
+    @inboxes = Inbox.order(:id).map { |inbox| inboxes[inbox.id] || inbox }
+    @new_inbox = new_inbox || Inbox.new(provider: Inbox::PROVIDERS.keys.first)
     @setting = setting || Setting.current
     render "settings/show", status:
   end

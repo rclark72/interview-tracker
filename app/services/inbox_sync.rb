@@ -4,7 +4,7 @@
 # Each mailbox keeps a (uidvalidity, last_uid) cursor. With a valid cursor only UIDs above
 # last_uid are fetched. With no cursor, or after the server changed UIDVALIDITY, a date-based
 # SINCE scan runs instead: the 2-month backfill on the first sync, or from the newest stored
-# Email after a UIDVALIDITY change. Messages already stored are recognised by X-GM-MSGID and
+# Email after a UIDVALIDITY change or when a Paused Inbox resumes, never more than 2 months back. Messages already stored are recognised by X-GM-MSGID and
 # Message-ID, so a re-scan never duplicates them.
 #
 # A refused login marks the Inbox failing, and it stays failing until the owner saves a new
@@ -63,7 +63,8 @@ class InboxSync
 
   def scan_since(mailbox)
     newest = @inbox.emails.where(mailbox:).maximum(:sent_at)
-    newest ? newest.to_date - RESCAN_OVERLAP : @today - BACKFILL
+    # Never further back than a Backfill, which also bounds the catch-up after a Paused Inbox resumes.
+    [ newest ? newest.to_date - RESCAN_OVERLAP : nil, @today - BACKFILL ].compact.max
   end
 
   # Returns true when a new Email was stored.

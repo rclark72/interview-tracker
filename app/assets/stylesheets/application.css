@@ -177,6 +177,8 @@ button.val:hover { background: var(--bg); }
 .status { font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--line); }
 .status-connected { background: var(--okbg); color: var(--ok); }
 .status-failing { background: var(--hotbg); color: var(--hot); }
+.provider-tag { font-size: 11px; font-weight: 500; color: var(--mute); }
+.inbox-actions { margin-top: 8px; gap: 8px; align-items: center; }
 
 /* Review list: the header button, the drawer, its items, and the dot on a card that needs review. */
 a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; min-height: 32px; }

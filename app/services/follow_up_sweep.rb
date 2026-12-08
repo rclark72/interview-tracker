@@ -111,8 +111,7 @@ class FollowUpSweep
   def close_stale_backfill
     FollowUp.open.from_email.where(reopened_at: nil).where.not(email_id: nil).includes(email: :inbox).find_each do |follow_up|
       inbox = follow_up.email.inbox
-      backfilled = inbox.backfilled_at.nil? || follow_up.email.created_at <= inbox.backfilled_at
-      next unless backfilled && follow_up.due_on
+      next unless inbox.backfilled_email?(follow_up.email) && follow_up.due_on
 
       finished_on = (inbox.backfilled_at || @now).to_date
       follow_up.close!(:not_needed, reason: :stale_backfill, at: @now) if follow_up.due_on < finished_on - STALE_AFTER

@@ -5,7 +5,7 @@ RSpec.describe "Settings", type: :request do
 
   before { allow(Imap::Session).to receive(:connect).and_return(server) }
 
-  it "shows a form for each Inbox and the LLM, with a banner listing what's left to set up" do
+  it "shows an Add an Inbox form and the LLM, with a banner listing what's left to set up" do
     get root_path
 
     expect(response).to have_http_status(:ok)
@@ -14,23 +14,28 @@ RSpec.describe "Settings", type: :request do
 
     get settings_path
 
-    expect(response.body).to include("Gmail", "Fastmail", "Test connection", "Anthropic API key", "Model in use")
+    expect(response.body).to include("Add an Inbox", "Gmail", "Fastmail", "Anthropic API key", "Model in use")
   end
 
-  it "sets up both Inboxes and a key from the browser, and never shows a saved secret again" do
-    patch settings_inbox_path("gmail"), params: { inbox: { address: "owner@gmail.example", app_password: "abcd efgh ijkl mnop" } }
-    expect(response).to redirect_to(settings_path)
-    post test_settings_inbox_path("fastmail"), params: { inbox: { address: "owner@fastmail.example", app_password: "fm-secret" } }
+  it "adds any number of Inboxes, several from one provider, and never shows a saved secret again" do
+    post settings_inboxes_path, params: { inbox: { provider: "gmail", address: "owner@gmail.example", app_password: "abcd efgh ijkl mnop" } }
+    expect(response).to redirect_to(settings_path(anchor: "inbox-#{Inbox.last.id}"))
+    post settings_inboxes_path, params: { inbox: { provider: "gmail", address: "work@gmail.example", app_password: "work-secret" } }
+    post settings_inboxes_path, params: { inbox: { provider: "fastmail", address: "owner@fastmail.example" } }
+    fastmail = Inbox.fastmail.sole
+    post test_settings_inbox_path(fastmail), params: { inbox: { app_password: "fm-secret" } }
     expect(flash[:notice]).to eq("Connected to Fastmail as owner@fastmail.example.")
     patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-secret", llm_model: "claude-haiku-5-5" } }
 
-    expect(Inbox.gmail.sole).to have_attributes(app_password: "abcdefghijklmnop", status: "not_set_up")
-    expect(Inbox.fastmail.sole).to be_connected
+    expect(Inbox.gmail.order(:id).pluck(:address)).to eq(%w[owner@gmail.example work@gmail.example])
+    expect(Inbox.gmail.first).to have_attributes(app_password: "abcdefghijklmnop", status: "not_set_up")
+    expect(fastmail.reload).to be_connected
     expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant-secret", llm_ready?: true)
 
     get settings_path
 
-    expect(response.body).not_to include("abcdefgh", "fm-secret", "sk-ant-secret")
+    expect(response.body).to include("owner@gmail.example", "work@gmail.example", "owner@fastmail.example")
+    expect(response.body).not_to include("abcdefgh", "work-secret", "fm-secret", "sk-ant-secret")
     expect(response.body).to include("Saved. Type a new one to replace it.")
     expect(response.body).not_to include("Finish setting up")
   end
@@ -39,36 +44,54 @@ RSpec.describe "Settings", type: :request do
     inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "keep-me")
     Setting.create!(gemini_api_key: "gem-key")
 
-    patch settings_inbox_path("gmail"), params: { inbox: { address: "owner@gmail.example", app_password: "" } }
+    patch settings_inbox_path(inbox), params: { inbox: { address: "owner@gmail.example", app_password: "" } }
     patch settings_llm_path, params: { setting: { gemini_api_key: "", anthropic_api_key: "", llm_model: "gemini-3.5-flash-lite" } }
 
     expect(inbox.reload.app_password).to eq("keep-me")
     expect(Setting.current).to have_attributes(gemini_api_key: "gem-key", llm_model: "gemini-3.5-flash-lite", llm_ready?: true)
   end
 
-  it "shows a failing Inbox's banner until a new password is saved" do
+  it "never changes an Inbox's provider" do
+    inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example")
+
+    patch settings_inbox_path(inbox), params: { inbox: { provider: "fastmail" } }
+
+    expect(inbox.reload).to be_gmail
+    expect(inbox.update(provider: :fastmail)).to be(false)
+  end
+
+  it "shows a failing Inbox's banner, by address, until a new password is saved" do
     inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "revoked")
     inbox.failing!("[AUTHENTICATIONFAILED] Invalid credentials")
 
     get root_path
-    expect(response.body).to include("Gmail (owner@gmail.example) refused the login", "Invalid credentials")
+    expect(response.body).to include("owner@gmail.example (Gmail) refused the login", "Invalid credentials",
+                                     "#inbox-#{inbox.id}")
 
-    patch settings_inbox_path("gmail"), params: { inbox: { app_password: "fresh" } }
+    patch settings_inbox_path(inbox), params: { inbox: { app_password: "fresh" } }
     get root_path
     expect(response.body).not_to include("refused the login")
   end
 
   it "marks the Inbox failing when Test connection is refused, and clears it when it succeeds" do
-    Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "revoked")
+    inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "revoked")
     refusing = FakeImap.new(refuse_login: "[AUTHENTICATIONFAILED] Invalid credentials")
     allow(Imap::Session).to receive(:connect).and_return(refusing, server)
 
-    post test_settings_inbox_path("gmail")
+    post test_settings_inbox_path(inbox)
     expect(flash[:alert]).to include("refused the login")
-    expect(Inbox.gmail.sole).to be_failing
+    expect(inbox.reload).to be_failing
 
-    post test_settings_inbox_path("gmail")
-    expect(Inbox.gmail.sole).to be_connected
+    post test_settings_inbox_path(inbox)
+    expect(inbox.reload).to be_connected
+  end
+
+  it "tests the connection from the form's button, which sends the form's PATCH as a POST" do
+    inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "secret")
+
+    post test_settings_inbox_path(inbox), params: { _method: "post", inbox: { address: "owner@gmail.example" } }
+
+    expect(flash[:notice]).to eq("Connected to Gmail as owner@gmail.example.")
   end
 
   it "still renders with a failing Inbox whose saved secrets can't be decrypted" do
@@ -83,16 +106,54 @@ RSpec.describe "Settings", type: :request do
     expect(response.body).to include("refused the login", "Saved. Type a new one to replace it.")
   end
 
-  it "asks for a password before testing, and shows address errors on the form" do
-    post test_settings_inbox_path("fastmail"), params: { inbox: { address: "owner@fastmail.example" } }
-    expect(flash[:alert]).to eq("Save an app password for Fastmail first.")
+  it "asks for a password before testing, and shows address and provider errors on the form" do
+    fastmail = Inbox.create!(provider: :fastmail, address: "owner@fastmail.example")
+    post test_settings_inbox_path(fastmail)
+    expect(flash[:alert]).to eq("Save an app password for owner@fastmail.example first.")
 
-    patch settings_inbox_path("gmail"), params: { inbox: { address: "owner@fastmail.example" } }
+    post settings_inboxes_path, params: { inbox: { provider: "gmail", address: "Owner@Fastmail.example" } }
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("Address has already been taken")
 
-    patch settings_inbox_path("yahoo"), params: { inbox: { address: "x@yahoo.example" } }
-    expect(response).to have_http_status(:not_found)
+    post settings_inboxes_path, params: { inbox: { provider: "yahoo", address: "x@yahoo.example" } }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(Inbox.count).to eq(1)
+  end
+
+  it "removes an Inbox only while no mail has been read from it, and otherwise pauses it" do
+    empty = Inbox.create!(provider: :gmail, address: "spare@gmail.example")
+    used = Inbox.create!(provider: :fastmail, address: "owner@fastmail.example", app_password: "secret")
+    Email.create!(email_attributes(inbox: used))
+
+    get settings_path
+    expect(response.body).to include(settings_inbox_path(empty), pause_settings_inbox_path(used))
+    expect(response.body).not_to include(resume_settings_inbox_path(used))
+
+    delete settings_inbox_path(empty)
+    delete settings_inbox_path(used)
+    expect(flash[:alert]).to eq("owner@fastmail.example has mail read from it, so it can only be paused.")
+    expect(Inbox.exists?(empty.id)).to be(false)
+    expect(used.reload).to be_persisted
+
+    post pause_settings_inbox_path(used)
+    expect(used.reload).to be_paused
+    expect(Inbox.pollable).to be_empty
+    expect(used.emails.count).to eq(1)
+
+    get settings_path
+    expect(response.body).to include("Paused", resume_settings_inbox_path(used))
+  end
+
+  it "never reports a Paused Inbox as failing, nor syncs it" do
+    inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "revoked")
+    inbox.failing!("Invalid credentials")
+    inbox.pause!
+
+    get root_path
+    expect(response.body).not_to include("refused the login")
+
+    post sync_path
+    expect(flash[:alert]).to include("No Inbox can be read yet")
   end
 
   it "shows each Stage's Quiet period and saves an edited one" do

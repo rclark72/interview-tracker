@@ -49,13 +49,13 @@ RSpec.describe "Filtered emails", type: :system do
     expect(page).to have_no_text("Your week in tech").and have_text("Last week in tech")
   end
 
-  it "prompts the owner once, after the first backfill, to skim the filtered senders" do
+  it "prompts the owner once, after an Inbox's backfill, to skim the filtered senders" do
     visit root_path
     expect(page).to have_no_text("Skim the filtered senders")
 
     filtered(from: "digest@news.example", subject: "Your week in tech", rule: "no_match")
     visit root_path
-    expect(page).to have_text("The first backfill is done. 1 email from 1 sender was filtered out")
+    expect(page).to have_text("The backfill of owner@fastmail.example is done. 1 email from 1 sender was filtered out")
     click_link "Skim the filtered senders"
 
     expect(page).to have_css("h1", text: "Filtered emails")
@@ -70,6 +70,27 @@ RSpec.describe "Filtered emails", type: :system do
     click_button "Dismiss"
 
     expect(page).to have_no_text("Skim the filtered senders")
-    expect(Setting.current.filtered_senders_prompted_at).to be_present
+    expect(inbox.reload.filtered_senders_prompted_at).to be_present
+  end
+
+  it "prompts again after a newly added Inbox's backfill, about its own mail, but not after a resume" do
+    filtered(from: "digest@news.example", subject: "Your week in tech", rule: "no_match")
+    visit root_path
+    click_button "Dismiss"
+
+    added = Inbox.create!(provider: :gmail, address: "owner@gmail.example", backfilled_at: Time.current)
+    Email.create!(email_attributes(inbox: added, from_address: "alerts@jobs.example", processing_state: :filtered,
+                                   prefilter_rule: "noise_list"))
+    Email.create!(email_attributes(inbox: added, from_address: "alerts@jobs.example", processing_state: :filtered,
+                                   prefilter_rule: "noise_list"))
+    visit root_path
+    expect(page).to have_text("The backfill of owner@gmail.example is done. 2 emails from 1 sender were filtered out")
+    click_button "Dismiss"
+
+    added.pause!
+    added.resume!
+    added.update!(backfilled_at: Time.current)
+    visit root_path
+    expect(page).to have_no_text("Skim the filtered senders")
   end
 end

@@ -359,6 +359,24 @@ RSpec.describe FollowUpSweep do
       expect(live.reload).to be_open
     end
 
+    it "treats the catch-up after a Paused Inbox resumes as a backfill, leaving mail read before the pause alone" do
+      spec_inbox.update!(backfilled_at: now - 90.days)
+      live = opportunity.follow_ups.create!(kind: :reply_owed, what: "Send times", due_on: now.to_date - 60, source: :email,
+                                            email: incoming(sent_at: now - 61.days, created_at: now - 61.days))
+      spec_inbox.update!(paused_at: now - 50.days)
+      spec_inbox.resume!
+      spec_inbox.update!(backfill_from: now - 2.days)
+      caught_up = incoming(sent_at: now - 40.days, created_at: now - 2.days)
+      spec_inbox.update!(backfilled_at: now - 1.day)
+      stale = opportunity.follow_ups.create!(kind: :deadline, what: "Old form", due_on: now.to_date - 30, source: :email,
+                                             email: caught_up)
+
+      sweep
+
+      expect(stale.reload).to have_attributes(state: "not_needed", closed_reason: "stale_backfill")
+      expect(live.reload).to be_open
+    end
+
     it "makes no Prep or Thank-you for Interviews more than 2 days past" do
       interview(starts_at: now - 49.hours)
       interview(starts_at: now - 50.days, status: :done)
