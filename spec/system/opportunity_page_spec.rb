@@ -131,9 +131,10 @@ RSpec.describe "Opportunity page", type: :system do
       end
       within(".stepper") do
         expect(find(".step.past", text: "Applied")).to have_text("10 Nov")
-        expect(find(".step.past", text: "Screening")).to have_text("18 Nov")
-        expect(find(".step.now", text: "Interviewing")).to have_text("27 Nov")
-          .and have_css(".rd.done").and have_css(".rd.scheduled").and have_css(".rd.proposed")
+        expect(find(".step.past", text: "Screening")).to have_text("18 Nov").and have_css(".rd.done", count: 1)
+          .and have_css(".rd", count: 1)
+        expect(find(".step.now", text: "Interviewing")).to have_text("27 Nov").and have_no_css(".rd.done")
+          .and have_css(".rd.scheduled").and have_css(".rd.proposed")
         expect(find(".step.future", text: "Offer")).to have_no_text("Nov")
       end
       within(".rc", text: "Onsite") do

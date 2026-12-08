@@ -10,7 +10,8 @@
 # - An empty field is filled, on any Opportunity including a final one. A field with a value, or a
 #   Locked field, gets a Suggested change instead.
 # - Stages only move forward, or to Rejected or Withdrawn; nothing leaves a final Stage. A related
-#   Email on a Ghosted Opportunity returns it to the Stage it had before.
+#   Email on a Ghosted Opportunity returns it to the Stage it had before. A screen is Screening: an
+#   Email naming Interviewing whose only Interviews are phone screens names Screening instead.
 #
 # - The people the Email names become Contacts and Participants (see People), and its Interviews
 #   are made, matched, moved or cancelled, with the calendar invites' reading winning (see
@@ -84,6 +85,7 @@ class ExtractionApplier
   end
 
   def apply_entry(entry, claim_invites:)
+    entry = entry.merge("stage_change" => screen_stage(entry))
     company = organization(Company, entry["company"], reason: :new_company)
     agency = organization(Agency, entry["agency"], reason: :new_agency)
     opportunity = match_or_start(entry, company:, agency:)
@@ -192,6 +194,17 @@ class ExtractionApplier
     elsif !opportunity.suggested_changes.open.for_field(field).exists?(proposed_value: value.to_s)
       opportunity.suggested_changes.create!(field_name: field, proposed_value: value.to_s, email: @email)
     end
+  end
+
+  # Invites to a recruiter screen often read "please interview with", and the LLM takes that for
+  # Interviewing. When every Interview the entry names is a phone screen, it is Screening.
+  def screen_stage(entry)
+    stage_change = entry["stage_change"]
+    kinds = entry["interviews"].map { _1["kind"] }
+    screens_only = kinds.any? && kinds.all?(Interview::KINDS[:phone_screen])
+    return stage_change unless stage_change&.fetch("stage") == "interviewing" && screens_only
+
+    stage_change.merge("stage" => "screening")
   end
 
   # StageChanges decides what the Email's Stage does; a move it makes may be Flagged.

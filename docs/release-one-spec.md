@@ -305,7 +305,8 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 
 - Hero band in the Company's colour: name, Role summary, Stage select, "Merge with…".
 - Stage stepper Prospect → Applied → Screening → Interviewing → Offer, each with its date, one dot
-  per Interview under Interviewing (filled done, outlined scheduled, dashed proposed). A closed
+  per Interview (filled done, outlined scheduled, dashed proposed): phone screens under Screening,
+  every other kind under Interviewing. A closed
   Opportunity ends on a red (Rejected) or grey (Withdrawn, Ghosted) marker.
 - Main column: its review items; What's next (Follow-ups with source and due date, Done / Not
   needed, Reopen, "Add a follow-up"); Interview cards (kind, time, people, notes, .ics download);
