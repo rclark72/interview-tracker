@@ -1,0 +1,38 @@
+<% content_for :title, "Filtered emails · Interview tracker" %>
+<header class="top">
+  <h1>Filtered emails</h1>
+  <%= link_to "Back to the tracker", root_path, class: "sm" %>
+  <span class="grow"></span>
+  <% if notice || alert %>
+    <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
+  <% end %>
+</header>
+
+<main class="filtered-page">
+  <p class="mute">The prefilter kept these from the LLM and stored only their headers.
+    “Check this email” fetches its body and sends it through extraction.</p>
+
+  <% if @senders.empty? %>
+    <p class="mute">Nothing has been filtered.</p>
+  <% end %>
+
+  <% @senders.each do |sender| %>
+    <section class="sender panel">
+      <h2>
+        <% if sender.name %><%= sender.name %> <span class="mute sm">&lt;<%= sender.address %>&gt;</span>
+        <% else %><%= sender.address %><% end %>
+        <span class="mute sm">· <%= pluralize(sender.emails.size, "email") %></span>
+      </h2>
+      <ul>
+        <% sender.emails.each do |email| %>
+          <li class="filtered">
+            <span class="subj"><%= email.subject.presence || "(no subject)" %></span>
+            <span class="sm mute"><%= email.sent_at.strftime("%-d %b %Y, %H:%M") %></span>
+            <span class="rule sm"><%= filtered_rule_label(email.prefilter_rule) %></span>
+            <%= button_to "Check this email", send_on_filtered_email_path(email), class: "sm" %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</main>

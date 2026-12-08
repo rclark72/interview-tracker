@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000009) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000010) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -238,6 +238,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000009) do
     t.string "llm_model", default: "claude-haiku-5-5", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "filtered_senders_prompted_at"
   end
 
   create_table "stage_changes", force: :cascade do |t|

@@ -1,0 +1,23 @@
+# Sends a Filtered email on to the LLM by hand: fetches its body, marks it as passed by hand and
+# runs the main extraction call. If the body can't be fetched the Email stays filtered.
+class SendOnFilteredEmailJob < ApplicationJob
+  RULE = "by_hand".freeze
+
+  queue_as :default
+
+  def perform(email, sources: EmailSources.new)
+    return unless email.filtered?
+
+    stopped_by = email.prefilter_rule
+    email.update!(processing_state: :unprocessed, prefilter_rule: RULE)
+    begin
+      fetched = sources.fetch([ email ]).any?
+    rescue StandardError
+      email.update!(processing_state: :filtered, prefilter_rule: stopped_by, raw_source: nil)
+      raise
+    end
+    return email.update!(processing_state: :filtered, prefilter_rule: stopped_by) unless fetched
+
+    ExtractEmailJob.perform_later(email) if Setting.current.llm_ready?
+  end
+end
