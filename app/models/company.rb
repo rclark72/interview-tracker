@@ -6,8 +6,11 @@ class Company < ApplicationRecord
   has_many :flags, as: :record, dependent: :destroy
   has_one :profile, class_name: "CompanyProfile", dependent: :destroy
 
+  # Set on a Company made without a Company profile, such as the Demo's: none is looked up.
+  attr_accessor :without_profile_lookup
+
   # A new Company gets its Company profile looked up once it is saved.
-  after_create_commit :look_up_profile_later
+  after_create_commit :look_up_profile_later, unless: :without_profile_lookup
 
   validates :name, presence: true
 

@@ -19,6 +19,33 @@ RSpec.describe DemoLoader do
     expect(StageChanges.before_ghosted(Opportunity.ghosted.sole)).to eq("screening")
   end
 
+  it "uses real Companies at their real domains, and keeps everything else invented" do
+    load_demo
+
+    company_domains = Company.all.flat_map(&:domain_names)
+    expect(company_domains).to include("spotify.com", "capitalone.com")
+    expect(company_domains).to all(satisfy { !_1.end_with?(".example") })
+    expect(Agency.all.flat_map(&:domain_names)).to all(end_with(".example"))
+    Contact.where(employer_type: "Company").includes(:addresses, :employer).find_each do |contact|
+      next if contact.addresses.empty?
+
+      expect(contact.addresses.map { _1.address.split("@").last } & contact.employer.domain_names).to be_present
+    end
+  end
+
+  it "stores no Company profiles and looks none up" do
+    expect { load_demo }.not_to have_enqueued_job(LookUpCompanyProfileJob)
+
+    expect(CompanyProfile.count).to eq(0)
+  end
+
+  it "reads from one made-up Fastmail Inbox that shows as connected" do
+    load_demo
+
+    expect(Inbox.sole).to have_attributes(provider: "fastmail", status: "connected", password_saved?: false)
+    expect(Email.distinct.pluck(:inbox_id)).to eq([ Inbox.sole.id ])
+  end
+
   it "dates everything from when it is loaded, in the owner's time zone" do
     loaded_at = Time.utc(2027, 3, 10, 17, 30)
     travel_to(loaded_at) { load_demo(time_zone: "Pacific Time (US & Canada)") }
