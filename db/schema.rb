@@ -183,7 +183,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000020) do
   create_table "merge_suggestions", force: :cascade do |t|
     t.integer "opportunity_id", null: false
     t.integer "other_opportunity_id", null: false
-    t.string "reason", null: false
+    t.text "reason", null: false
     t.integer "email_id"
     t.string "state", default: "open", null: false
     t.datetime "created_at", null: false

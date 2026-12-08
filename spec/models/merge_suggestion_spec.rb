@@ -7,14 +7,15 @@ RSpec.describe MergeSuggestion do
   it "keeps each pair once, lower id first, in either order" do
     suggestion = described_class.suggest!(second, first, reason: :similar_role)
 
-    expect(suggestion).to have_attributes(opportunity: first, other_opportunity: second, state: "open")
+    expect(suggestion).to have_attributes(opportunity: first, other_opportunity: second, state: "open",
+                                         reason: "Same Company, similar Role titles")
     expect(described_class.suggest!(first, second, reason: :revealed_company)).to be_nil
     expect(described_class.involving(second)).to eq([ suggestion ])
   end
 
   it "never pairs an Opportunity with itself" do
     expect(described_class.suggest!(first, first, reason: :similar_role)).to be_nil
-    expect(described_class.new(opportunity: first, other_opportunity: first, reason: :similar_role)).not_to be_valid
+    expect(described_class.new(opportunity: first, other_opportunity: first, reason: "Similar")).not_to be_valid
   end
 
   it "goes when either Opportunity is deleted" do

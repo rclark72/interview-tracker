@@ -26,7 +26,7 @@ class Opportunity < ApplicationRecord
   has_many :flags, as: :record, dependent: :destroy
   has_many :merge_suggestions, dependent: :destroy
   has_many :merge_suggestions_as_other, class_name: "MergeSuggestion", foreign_key: :other_opportunity_id,
-    dependent: :destroy, inverse_of: :other_opportunity
+                                        inverse_of: :other_opportunity, dependent: :destroy
   # The sent-mail calls made about it.
   has_many :extractions, dependent: :nullify
 

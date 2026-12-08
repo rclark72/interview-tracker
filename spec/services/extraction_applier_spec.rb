@@ -565,7 +565,7 @@ RSpec.describe ExtractionApplier do
     it "suggests a merge when two open Opportunities share a Company and have similar Role titles" do
       started = apply(entry(role: { "title" => "Sr. Software Engineer" })).sole
 
-      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, started ], reason: "similar_role",
+      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, started ], reason: MergeSuggestion::REASONS[:similar_role],
                                                       state: "open", email: source)
       expect(started.reload.merged_into).to be_nil
     end
@@ -599,16 +599,16 @@ RSpec.describe ExtractionApplier do
       apply(entry(match: undisclosed.id, agency: { "name" => "Hunters", "domain" => "hunters.example" }))
 
       expect(undisclosed.reload.company).to eq(acme)
-      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, undisclosed ], reason: "revealed_company")
+      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, undisclosed ], reason: MergeSuggestion::REASONS[:revealed_company])
     end
 
-    it "never suggests the same pair twice, nor one the owner dismissed" do
+    it "never suggests the same pair twice, nor one the owner called not the same" do
       first = apply(entry(role: { "title" => "Senior Software Engineer" })).sole
-      MergeSuggestion.sole.update!(state: :dismissed)
+      MergeSuggestion.sole.not_the_same!
 
       apply(entry(match: first.id, role: { "title" => "Senior Software Engineer" }), to: email)
 
-      expect(MergeSuggestion.sole).to be_dismissed
+      expect(MergeSuggestion.sole).to be_not_same
     end
   end
 

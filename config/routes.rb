@@ -23,7 +23,10 @@ Rails.application.routes.draw do
   # "Sync now": polls every Inbox at once, also in branch worktrees.
   resource :sync, only: :create
 
+  # The Review list: Flags, Suggested changes and Merge suggestions.
+  resources :flags, only: :update
   resources :suggested_changes, only: :update
+  resources :merge_suggestions, only: :update
   resources :interviews, only: :show
   resources :companies, only: :update
 

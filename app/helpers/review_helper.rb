@@ -1,0 +1,42 @@
+# Words for the Review list's items.
+module ReviewHelper
+  FLAG_REASONS = {
+    "low_confidence" => "low confidence",
+    "new_company" => "a Company not seen before",
+    "new_agency" => "an Agency not seen before",
+    "several_candidates" => "more than one Opportunity could match",
+    "offer_or_final_stage" => "an Offer or a final Stage"
+  }.freeze
+
+  # What the Email changed, in a line.
+  def flag_change(flag)
+    case flag.change_kind
+    when "stage"
+      if flag.before_value
+        "Stage moved from #{stage_label(flag.before_value)} to #{stage_label(flag.after_value)}"
+      else
+        "Started at #{stage_label(flag.after_value)}"
+      end
+    when "field" then "#{field_label(flag.field_name)} set to “#{flag.after_value}”"
+    when "matched" then "Email linked to this Opportunity"
+    when "created"
+      flag.record.is_a?(Opportunity) ? "New Opportunity started" : "New #{flag.record_type} added: #{flag.record.name}"
+    end
+  end
+
+  def flag_reason(flag)
+    FLAG_REASONS.fetch(flag.reason)
+  end
+
+  def opportunity_label(opportunity)
+    [ opportunity.display_name, opportunity.role_title.presence ].compact.join(" · ")
+  end
+
+  # The source Email, linked to where it sits in the Opportunity's timeline.
+  def source_email_link(email, opportunity)
+    subject = email.subject.presence || "(no subject)"
+    return tag.span(subject) unless opportunity
+
+    link_to subject, opportunity_path(opportunity, anchor: dom_id(email))
+  end
+end
