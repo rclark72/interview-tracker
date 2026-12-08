@@ -12,3 +12,12 @@
     <%= link_to "Go to Settings", settings_path %>
   </div>
 <% end %>
+<% if Setting.current.filtered_senders_prompt? && controller_name != "filtered_emails" %>
+  <% filtered = Email.filtered %>
+  <div class="banner banner-setup" role="status">
+    The first backfill is done. <%= pluralize(filtered.count, "email") %> from
+    <%= pluralize(filtered.distinct.count(:from_address), "sender") %> <%= filtered.count == 1 ? "was" : "were" %> filtered out before the LLM.
+    <%= link_to "Skim the filtered senders", filtered_emails_path %> to check nothing was missed.
+    <%= button_to "Dismiss", filtered_senders_prompt_path, method: :delete, form_class: "inline", class: "link" %>
+  </div>
+<% end %>

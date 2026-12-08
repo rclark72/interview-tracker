@@ -38,6 +38,8 @@ class Inbox < ApplicationRecord
   # Compares the stored ciphertext, never the password, so it works even if the encryption keys
   # were lost: the banners and the poll still run.
   scope :with_password, -> { where("app_password IS NOT NULL AND app_password != ''") }
+  # Inboxes whose first 2-month backfill has finished (see InboxPoll).
+  scope :backfilled, -> { where.not(backfilled_at: nil) }
   # The Inboxes a poll reads: those with a password whose login wasn't refused.
   scope :pollable, -> { with_password.where.not(status: :failing) }
 
