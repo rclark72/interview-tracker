@@ -84,6 +84,10 @@ A change to a field that already has a value, read from an **Email** and waiting
 **Flag**:
 A mark on a change already made that the owner should check: one made from an **Email** because it was uncertain or consequential, a move to Ghosted when the **Quiet period** ran out, or a **Company profile** that may be the wrong company because it was looked up by name alone or its website matches none of the **Company**'s email domains. The last two have no **Email**. The owner confirms or undoes it; undoing a **Company profile** clears it so the owner can give the right website.
 
+**Merge**:
+The owner combining two **Opportunities**, two **Companies** or two **Contacts** found to be the same. Nothing hanging off either is lost. For each detail that differs the owner picks which to keep, except an **Opportunity**'s **Stage**, which is always the one furthest along. The **Opportunity** further along is the one that carries on, or the older one when both are at the same **Stage**. A merge cannot be undone.
+_Avoid_: combine, dedupe, link.
+
 **Merge suggestion**:
 A proposal that two **Opportunities** are the same, for the owner to merge or dismiss. The tracker never merges on its own.
 
