@@ -22,4 +22,17 @@ RSpec.describe Email do
     expect(build(processing_state: :filtered)).not_to be_valid
     expect(build(processing_state: :filtered, prefilter_rule: "no_match", raw_source: "body")).not_to be_valid
   end
+
+  describe "#gmail_url" do
+    it "links a Gmail message to its original by Gmail's message id, in hex" do
+      gmail = Inbox.create!(provider: :gmail, address: "owner@gmail.example")
+      email = Email.new(email_attributes(inbox: gmail, gm_msgid: "1784326458931046917"))
+
+      expect(email.gmail_url).to eq("https://mail.google.com/mail/u/owner%40gmail.example/#all/18c33375ebea6a05")
+    end
+
+    it "has none for a Fastmail message" do
+      expect(Email.new(email_attributes).gmail_url).to be_nil
+    end
+  end
 end

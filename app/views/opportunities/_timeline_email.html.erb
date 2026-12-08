@@ -1,2 +1,2 @@
-<b><%= item.subject.presence || "(no subject)" %></b>
+<%= link_to item.subject.presence || "(no subject)", "##{dom_id(item)}", class: "tl-email" %>
 <span class="mute sm"><%= item.sent? ? "you sent" : "from #{item.from_name.presence || item.from_address}" %></span>

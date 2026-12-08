@@ -1,0 +1,23 @@
+<% if conversations.empty? %>
+  <p class="mute">No Emails yet.</p>
+<% end %>
+<% conversations.each_with_index do |conversation, index| %>
+  <details class="conv" <%= "open" if index.zero? %>>
+    <summary>
+      <b><%= conversation.subject.presence || "(no subject)" %></b>
+      <span class="mute sm"><%= pluralize(conversation.size, "message") %></span>
+      <span class="conv-last sm mute">
+        <%= message_sender(conversation.latest.email) %>, <%= conversation.latest.email.local_sent_at.strftime("%-d %b") %><% if conversation.latest.reading.snippet.present? %>: <%= conversation.latest.reading.snippet %><% end %>
+      </span>
+    </summary>
+    <% if conversation.others.any? %>
+      <p class="sm mute also">Also on:
+        <%= safe_join(conversation.others.map { link_to _1.display_name, opportunity_path(_1) }, ", ") %></p>
+    <% end %>
+    <ol class="msgs">
+      <% conversation.messages.each do |message| %>
+        <%= render "message", message:, opportunity:, conversation: %>
+      <% end %>
+    </ol>
+  </details>
+<% end %>

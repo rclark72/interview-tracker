@@ -29,6 +29,30 @@ module OpportunitiesHelper
     scope.order(:created_at)
   end
 
+  # Who sent a message in a Conversation, as the owner reads it.
+  def message_sender(email)
+    return "You" if email.sent?
+
+    email.from_name.presence || email.from_address
+  end
+
+  # The quiet tag on a message that isn't about this Opportunity, or nil when it is (or is the
+  # owner's own).
+  def message_tag(message, relation)
+    case relation
+    when :lookalike then "Lookalike"
+    when :elsewhere then "about #{message.others.map(&:display_name).to_sentence}"
+    when :filtered then "Filtered"
+    when :unchecked then "Not checked yet" if message.email.unprocessed?
+    end
+  end
+
+  # Whether a message's subject says more than its Conversation's, beyond "Re:" or "Fwd:".
+  def new_subject?(email, conversation)
+    bare = ->(subject) { subject.to_s.sub(/\A(\s*(re|fwd?|fw|aw|sv)\s*:\s*)+/i, "").strip.downcase }
+    bare.(email.subject) != bare.(conversation.subject)
+  end
+
   def field_label(field)
     FIELD_LABELS.fetch(field.to_s) { field.to_s.humanize }
   end
