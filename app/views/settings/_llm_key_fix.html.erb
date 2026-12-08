@@ -1,7 +1,7 @@
 <%# How to fix a key that is failing: the key test's copy for a wrong key or no credits (onboarding
     spec, section 5), shared by the key test result and the failing-key banner (section 7).
     Locals: provider; failure, :wrong_key or :no_credits. %>
-<b><%= Setting.llm_key_failure_headline(provider, failure) %></b>
+<b><%= LlmKey.failure_headline(provider, failure) %></b>
 <% case failure.to_sym %>
 <% when :wrong_key %>
   Check you copied all of it, or create a new one.

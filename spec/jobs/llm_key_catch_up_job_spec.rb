@@ -35,7 +35,7 @@ RSpec.describe LlmKeyCatchUpJob do
     company_with_profile("Unknown", :not_found)
     company_with_profile("Found", :found, summary: "Ships freight.")
     missing = Company.create!(name: "No profile")
-    llm_setting.llm_key_tested!(test_result(:works))
+    LlmKey.in_use(llm_setting).tested!(test_result(:works))
     clear_enqueued_jobs
 
     described_class.perform_now
@@ -47,8 +47,8 @@ RSpec.describe LlmKeyCatchUpJob do
   it "does nothing when the key in use is failing again by the time it runs, as when a new key's test finds no credits" do
     company_with_profile("Refused", :failed, key_failure: "no_credits")
     Company.create!(name: "No profile")
-    llm_setting.llm_key_tested!(test_result(:works))
-    Setting.current.llm_key_failing!("anthropic", :no_credits)
+    LlmKey.in_use(llm_setting).tested!(test_result(:works))
+    LlmKey.new(Setting.current, "anthropic").failing!(:no_credits)
     clear_enqueued_jobs
 
     described_class.perform_now

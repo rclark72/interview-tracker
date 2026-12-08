@@ -11,7 +11,7 @@ class Setting
       # found, the Brandfetch client ID, and how far setup got, so the checklist opens where they
       # left it.
       def kept_through_demo
-        [ *self::KEY_COLUMNS.values, *key_status_columns, :llm_model, :brandfetch_client_id,
+        [ *self::KEY_COLUMNS.values, *LlmKey.status_columns, :llm_model, :brandfetch_client_id,
           :setup_steps, :setup_step, :setup_finish_later_at, :time_zone_before_demo, :id, :created_at, :updated_at ]
       end
     end

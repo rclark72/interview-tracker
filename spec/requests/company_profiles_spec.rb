@@ -9,6 +9,7 @@ RSpec.describe "The Company profile", type: :request do
   before { company.create_profile!(status: :found, summary: "A namesake", website: "https://northwind.io") }
 
   it "is looked up again on request" do
+    llm_setting
     clear_enqueued_jobs
 
     post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
@@ -18,8 +19,18 @@ RSpec.describe "The Company profile", type: :request do
     expect(company.profile.reload).to be_looking_up
   end
 
+  it "isn't looked up again while no LLM key is saved, and says to save one" do
+    clear_enqueued_jobs
+
+    post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(LookUpCompanyProfileJob).not_to have_been_enqueued
+    expect(company.profile.reload).to be_failed
+    expect(flash[:notice]).to eq("No LLM key is saved yet (no Anthropic key is saved). Save one in Settings, then look it up again.")
+  end
+
   it "isn't looked up again while the LLM key in use is failing, but waits for the key to be fixed" do
-    llm_setting.llm_key_failing!("anthropic", :no_credits)
+    LlmKey.new(llm_setting, "anthropic").failing!(:no_credits)
     clear_enqueued_jobs
 
     post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
@@ -30,6 +41,7 @@ RSpec.describe "The Company profile", type: :request do
   end
 
   it "is cleared and looked up from the right website when it is the wrong company" do
+    llm_setting
     clear_enqueued_jobs
 
     patch company_profile_path(company), params: { website: "northwind.com" }
@@ -79,7 +91,7 @@ RSpec.describe "A Company profile while the LLM key in use can't search", type: 
 
   before do
     Setting.current.update!(llm_model: "gemini-3.5-flash-lite", gemini_api_key: "gem-spec")
-    Setting.current.llm_key_cant_search!("gemini")
+    LlmKey.new(Setting.current, "gemini").cant_search!
   end
 
   it "says it needs billing on the key, links to the key, and isn't looked up on request" do

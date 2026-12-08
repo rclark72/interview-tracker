@@ -24,6 +24,12 @@ class EmailProcessing
     def self.nothing = new(extractions: [], landed: [])
   end
 
+  # Whether Emails are extracted now: never while the Demo runs (onboarding spec, section 8), and
+  # only while the LLM key in use allows it (LlmKey). Until then Emails wait.
+  def self.runs?(setting = Setting.current)
+    !setting.demo_loaded? && LlmKey.in_use(setting).allows?(:extraction)
+  end
+
   # Whether any of the given incoming Emails is still waiting, as the Backfill banner asks.
   def self.any_waiting_among?(emails) = new.any_waiting_among?(emails)
 

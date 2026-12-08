@@ -18,11 +18,11 @@
   <div class="field">
     <%= form.label :key, "#{name} API key", for: "setup_llm_key" %>
     <%= form.password_field :key, id: "setup_llm_key", autocomplete: "off",
-          placeholder: secret_placeholder(setting.llm_key_saved?, "Paste the key") %>
+          placeholder: secret_placeholder(LlmKey.in_use(setting).saved?, "Paste the key") %>
   </div>
   <div class="row">
     <%= form.submit "Save and test", data: { turbo_submits_with: "Testing…" } %>
-    <% if setting.llm_key_saved? %>
+    <% if LlmKey.in_use(setting).saved? %>
       <%= form.button "Test again", formaction: test_setup_llm_path, name: "_method", value: "post",
             data: { turbo_submits_with: "Testing…" } %>
     <% end %>

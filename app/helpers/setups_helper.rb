@@ -128,7 +128,7 @@ module SetupsHelper
     case step
     when "time_zone" then setting.time_zone
     when "mail" then "Read"
-    when "llm" then setting.llm_key_saved? ? "#{Setting::LLM_PROVIDERS.fetch(setting.llm_provider)} key saved" : "No key saved"
+    when "llm" then LlmKey.in_use(setting).then { _1.saved? ? "#{_1.name} key saved" : "No key saved" }
     when "inbox" then Inbox.last_added&.then { "#{_1.address} #{_1.connected? ? "connected" : "not connected"}" } || "No Inbox added"
     when "logos" then setting.brandfetch_client_id.present? ? "Client ID saved" : "No client ID saved"
     end

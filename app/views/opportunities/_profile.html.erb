@@ -1,7 +1,7 @@
 <%# The Company profile: what the web says about the Company. Read-only; the owner can look it up again or say it is the wrong company. %>
 <% profile = company.profile %>
 <section class="profile" id="company-profile" aria-label="Company profile">
-  <% if profile.nil? && !Setting.current.llm_key_saved? %>
+  <% if profile.nil? && !LlmKey.in_use.saved? %>
     <p class="sm mute">No profile yet. Save an LLM key in Settings to look it up.</p>
   <% elsif profile&.skipped? && !profile.shows_facts? %>
     <%= render "opportunities/profile_skipped", profile: %>

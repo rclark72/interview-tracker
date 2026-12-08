@@ -51,6 +51,9 @@ _Avoid_: disconnected, removed, archived.
 The first read of a newly added **Inbox**, going back two months, or the catch-up read when a **Paused** **Inbox** resumes. What it brings in is old news: **Follow-ups** from it that were long overdue close as not needed, and **Opportunities** it moves to Ghosted are not **Flagged**. After a newly added **Inbox**'s **Backfill** the owner is asked once to skim the senders of its **Filtered emails**.
 _Avoid_: import, initial sync.
 
+**LLM key**:
+The key the tracker uses to call the LLM, one per provider; the key of the model in use is the one that counts. Like an **Inbox** it is working or failing: failing once a call is refused because of the key (a wrong key or no credits), working again when a new key is saved or its test passes. Separately, it can search the web, can't (so **Company profiles** are not looked up), or that isn't known yet. While it is failing, **Emails** wait unextracted and **Company profile** lookups wait, and both catch up once it works again.
+
 **Email**:
 A message from one of the owner's **Inboxes**. It relates to any number of **Opportunities**, including none.
 

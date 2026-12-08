@@ -25,7 +25,7 @@ RSpec.describe SendOnFilteredEmailJob do
   end
 
   it "leaves it waiting, unqueued, while the key in use is failing" do
-    llm_setting.llm_key_failing!("anthropic", :wrong_key)
+    LlmKey.new(llm_setting, "anthropic").failing!(:wrong_key)
 
     described_class.perform_now(email, sources: sources { |emails| emails.each { _1.update!(raw_source: "Hi") } })
 

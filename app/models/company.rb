@@ -8,7 +8,7 @@ class Company < ApplicationRecord
 
   # A new Company gets its Company profile looked up once it is saved, if an LLM key is: lookups
   # run only once one is (onboarding spec, section 8), which keeps the Demo's Companies local.
-  after_create_commit :look_up_profile_later, if: -> { Setting.current.llm_key_saved? }
+  after_create_commit :look_up_profile_later, if: -> { LlmKey.in_use.saved? }
 
   validates :name, presence: true
 
@@ -31,8 +31,9 @@ class Company < ApplicationRecord
     look_up_profile_later if domains.empty? && saved_change_to_name?
   end
 
-  # Held back, with no LLM call, while the key in use is failing or known not to search
-  # (CompanyProfile.held_back!). Returns the profile; looking_up? tells whether a lookup was queued.
+  # Held back, with no LLM call, while the key in use can't make it (CompanyProfile.held_back!),
+  # so the owner hears why at once. The job checks again when it runs, as the key may have changed
+  # meanwhile. Returns the profile; looking_up? tells whether a lookup was queued.
   def look_up_profile_later
     CompanyProfile.held_back!(self) || CompanyProfile.looking_up!(self).tap { LookUpCompanyProfileJob.perform_later(self) }
   end

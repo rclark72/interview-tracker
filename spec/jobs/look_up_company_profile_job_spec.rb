@@ -30,7 +30,7 @@ RSpec.describe LookUpCompanyProfileJob do
 
     expect(company.profile.reload).to have_attributes(status: "failed", key_failure: "no_credits")
     expect(CompanyProfile.failed_because_of_key).to eq([ company.profile ])
-    expect(Setting.current).to have_attributes(llm_key_failing?: true, llm_key_failure: :no_credits)
+    expect(LlmKey.in_use).to have_attributes(failing?: true, failure: :no_credits)
     expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
   end
 
@@ -55,7 +55,7 @@ RSpec.describe LookUpCompanyProfileJob do
 
         described_class.perform_now(company)
 
-        expect(Setting.current).to have_attributes(llm_key_failing?: false, llm_key_can_search: :unknown)
+        expect(LlmKey.in_use).to have_attributes(failing?: false, can_search: :unknown)
       end
   end
 
@@ -67,7 +67,7 @@ RSpec.describe LookUpCompanyProfileJob do
 
     expect(company.profile.reload).to have_attributes(status: "failed", key_failure: nil)
     expect(CompanyProfile.failed_because_of_key).to be_empty
-    expect(Setting.current).not_to be_llm_key_failing
+    expect(LlmKey.in_use).not_to be_failing
   end
 
   it "skips the lookup without trying again when the Gemini key is refused search for want of billing" do
@@ -81,15 +81,15 @@ RSpec.describe LookUpCompanyProfileJob do
     described_class.perform_now(company)
 
     expect(company.profile.reload).to be_skipped
-    expect(Setting.current.llm_key_can_search).to eq(:no)
-    expect(Setting.current).not_to be_llm_key_failing
+    expect(LlmKey.in_use.can_search).to eq(:no)
+    expect(LlmKey.in_use).not_to be_failing
     expect(company.flags).to be_empty
     expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
   end
 
   it "makes no call while the key in use is failing, leaving the lookup for the catch-up, with no Flag" do
     company
-    llm_setting.llm_key_failing!("anthropic", :wrong_key)
+    LlmKey.new(llm_setting, "anthropic").failing!(:wrong_key)
 
     described_class.perform_now(company)
 
@@ -101,7 +101,7 @@ RSpec.describe LookUpCompanyProfileJob do
 
   it "makes no call for a lookup queued before the key in use was known not to search" do
     company
-    key_test_setting("gemini").llm_key_cant_search!("gemini")
+    LlmKey.new(key_test_setting("gemini"), "gemini").cant_search!
 
     described_class.perform_now(company)
 

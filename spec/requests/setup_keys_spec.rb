@@ -81,18 +81,18 @@ RSpec.describe "Setup checklist keys", type: :request do
       expect(page.at_css("#setup-llm").text.squish).to include("Anthropic key saved")
     end
 
-    # As in Settings (Setting#llm_key_tested!): the result sets the key's status, and a pass catches up.
+    # As in Settings (LlmKey#tested!): the result sets the key's status, and a pass catches up.
     it "records each test's result as the key's status, catching up when it passes" do
       allow(LlmKeyTest).to receive(:call) { |provider| LlmKeyTest::Result.new(provider:, outcome: :no_credits) }
       patch setup_llm_path, params: { key: "sk-ant-empty" }
 
-      expect(Setting.current).to have_attributes(llm_key_failing?: true, llm_key_failure: :no_credits)
+      expect(LlmKey.in_use).to have_attributes(failing?: true, failure: :no_credits)
       expect(LlmKeyCatchUpJob).not_to have_been_enqueued
 
       allow(LlmKeyTest).to receive(:call) { |provider| LlmKeyTest::Result.new(provider:, outcome: :works) }
       post test_setup_llm_path
 
-      expect(Setting.current).to have_attributes(llm_key_failing?: false, llm_key_can_search: :yes)
+      expect(LlmKey.in_use).to have_attributes(failing?: false, can_search: :yes)
       expect(LlmKeyCatchUpJob).to have_been_enqueued.once
     end
   end

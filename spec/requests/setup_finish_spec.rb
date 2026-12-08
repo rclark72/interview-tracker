@@ -103,7 +103,7 @@ RSpec.describe "Finishing setup", type: :request do
     inbox = connected_inbox
     post setup_finish_path
     Setting.current.update!(anthropic_api_key: "sk-ant-empty")
-    Setting.current.llm_key_failing!("anthropic", :no_credits)
+    LlmKey.new(Setting.current, "anthropic").failing!(:no_credits)
     Email.create!(email_attributes(inbox:, sent_at: 1.day.ago, raw_source: "Subject: Interview\r\n\r\nCan we talk?"))
     inbox.update!(backfilled_at: Time.current)
 

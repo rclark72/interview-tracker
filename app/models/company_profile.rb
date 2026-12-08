@@ -9,8 +9,10 @@ class CompanyProfile < ApplicationRecord
   # can't-search copy is for every provider.
   STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed", skipped: "skipped" }.freeze
   SKIPPED_REASON = "Company profile needs billing on your %<provider>s key.".freeze
-  # Failed because of the LLM key, with the key's fix text headline (LlmKeyStatus::KEY_FAILURE_HEADLINES).
+  # Failed because of the LLM key, with the key's fix text headline (LlmKey#failure_headline).
   KEY_FAILURE_REASON = "Looked up once the %<provider>s key is fixed. %<headline>s".freeze
+  # Not looked up, because no key is saved for the model in use.
+  NOT_SAVED_REASON = "No LLM key is saved yet (no %<provider>s key is saved). Save one in Settings, then look it up again.".freeze
   # What the lookup was anchored on: the website the owner gave, the Company's email domain, or
   # its name alone.
   LOOKED_UP_BY = { website: "website", domain: "domain", name: "name" }.freeze
@@ -66,14 +68,15 @@ class CompanyProfile < ApplicationRecord
     end
   end
 
-  # Holds a lookup back, with no LLM call, while the key in use can't make it (onboarding spec,
-  # section 7): failed because of the key while it is failing, to be tried again once it passes;
+  # Holds a lookup back, with no LLM call, while the LLM key in use can't make it (LlmKey#refusal,
+  # onboarding spec section 7): failed while no key is saved, for the owner to look it up again
+  # once one is; failed because of the key while it is failing, to be tried again once it passes;
   # skipped while it is known not to search. Returns the profile when held back, else nil.
-  def self.held_back!(company, setting = Setting.current)
-    if setting.llm_key_failing?
-      key_failed!(company, setting.llm_provider, setting.llm_key_failure)
-    elsif setting.llm_key_cant_search?
-      skipped!(company, setting.llm_provider)
+  def self.held_back!(company, key = LlmKey.in_use)
+    case key.refusal(:lookup)
+    when :not_saved then failed!(company, format(NOT_SAVED_REASON, provider: key.name))
+    when :failing then key_failed!(company, key)
+    when :cant_search then skipped!(company, key.provider)
     end
   end
 
@@ -85,18 +88,17 @@ class CompanyProfile < ApplicationRecord
     end
   end
 
-  # Failed because provider's key is: failure is :wrong_key or :no_credits. Tried again once the
-  # key passes (failed_because_of_key).
-  def self.key_failed!(company, provider, failure)
-    headline = Setting.llm_key_failure_headline(provider, failure)
-    failed!(company, format(KEY_FAILURE_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider), headline:), key_failure: failure)
+  # Failed because the LLM key is failing (LlmKey#failure: wrong key or no credits). Tried again
+  # once the key passes (failed_because_of_key).
+  def self.key_failed!(company, key)
+    failed!(company, format(KEY_FAILURE_REASON, provider: key.name, headline: key.failure_headline), key_failure: key.failure)
   end
 
   # Every Company with no Company profile yet: those made before profiles existed. Only once an
   # LLM key is saved, as lookups run only then (onboarding spec, section 8); until then the
   # Companies show no profile, and a key's passing test looks them up (LlmKeyCatchUpJob).
   def self.look_up_missing_later
-    return unless Setting.current.llm_key_saved?
+    return unless LlmKey.in_use.saved?
 
     Company.where.missing(:profile).find_each(&:look_up_profile_later)
   end

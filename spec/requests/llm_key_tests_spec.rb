@@ -149,25 +149,25 @@ RSpec.describe "LLM key tests in Settings", type: :request do
 
       patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-empty" } }
 
-      expect(Setting.current).to have_attributes(llm_key_failing?: true, llm_key_failure: :no_credits)
+      expect(LlmKey.in_use).to have_attributes(failing?: true, failure: :no_credits)
     end
 
     it "is working again, and known to search or not, when Test again passes" do
-      Setting.create!(gemini_api_key: "gem-saved", llm_model: "gemini-3.5-flash-lite").llm_key_failing!("gemini", :wrong_key)
+      LlmKey.new(Setting.create!(gemini_api_key: "gem-saved", llm_model: "gemini-3.5-flash-lite"), "gemini").failing!(:wrong_key)
       stub_test(:cant_search)
 
       post test_settings_llm_path(provider: "gemini")
 
-      expect(Setting.current).to have_attributes(llm_key_status: :working, llm_key_can_search: :no)
+      expect(LlmKey.in_use).to have_attributes(failing?: false, can_search: :no)
     end
 
     it "stays failing when Test again is rate limited" do
-      Setting.create!(anthropic_api_key: "sk-ant-saved").llm_key_failing!("anthropic", :no_credits)
+      LlmKey.new(Setting.create!(anthropic_api_key: "sk-ant-saved"), "anthropic").failing!(:no_credits)
       stub_test(:rate_limited)
 
       post test_settings_llm_path(provider: "anthropic")
 
-      expect(Setting.current.llm_key_failure).to eq(:no_credits)
+      expect(LlmKey.in_use.failure).to eq(:no_credits)
     end
   end
 end

@@ -21,7 +21,7 @@ The app asks for six credentials on Settings (`app/views/settings/show.html.erb`
 - on the `Extraction` row (`error`) by `ExtractionCall`, so Emails show as failed extraction;
 - on `CompanyProfile#failure_reason` after 3 attempts, as `"The lookup failed 3 times. Last error: …"` (`LookUpCompanyProfileJob`).
 
-With no key saved for the selected model's provider, extraction never starts: `Setting#llm_ready?` is false, Emails wait as unprocessed, and a profile lookup fails with `"No LLM key is saved yet (no <Provider> key is saved). Save one in Settings, then look it up again."`
+With no key saved for the selected model's provider, extraction never starts: `LlmKey#saved?` is false, Emails wait as unprocessed, and a profile lookup fails with `"No LLM key is saved yet (no <Provider> key is saved). Save one in Settings, then look it up again."`
 
 ruby_llm maps HTTP status to error classes as follows: 400 `BadRequestError`, 401 `UnauthorizedError`, 402 `PaymentRequiredError`, 403 `ForbiddenError`, 429 `RateLimitError`, 500 `ServerError`, 408/502–504/520–524 `ServiceUnavailableError`, 529 `OverloadedError` ([ruby_llm `error.rb`, main](https://github.com/crmne/ruby_llm/blob/main/lib/ruby_llm/error.rb)). The lockfile pins 2.2.3, and that tag's source could not be read from this session, so treat the mapping as *very likely, not verified for 2.2.3*. On main, redacted messages read `"<Provider> returned HTTP <status> (<code>)"`. Unredacted ones are `"message: provider_message"`.
 

@@ -103,7 +103,7 @@ RSpec.describe EmailProcessing do
 
       EmailProcessing::MAX_FAILURES.times { processing.process(email) }
 
-      expect(Setting.current).to have_attributes(llm_key_failing?: true, llm_key_failure: :wrong_key)
+      expect(LlmKey.in_use).to have_attributes(failing?: true, failure: :wrong_key)
       expect(email.extractions.map(&:key_failure)).to all(eq("wrong_key"))
       expect(processing.waiting).to eq([ email ])
     end
@@ -116,7 +116,7 @@ RSpec.describe EmailProcessing do
 
       processing.process(waiting_email)
 
-      expect(Setting.current).not_to be_llm_key_failing
+      expect(LlmKey.in_use).not_to be_failing
     end
 
     it "doesn't blame the key when the provider fails for another reason" do
@@ -126,7 +126,7 @@ RSpec.describe EmailProcessing do
 
       processing.process(email)
 
-      expect(Setting.current).not_to be_llm_key_failing
+      expect(LlmKey.in_use).not_to be_failing
       expect(email.extractions.sole).to have_attributes(key_failure: nil, error: be_present)
     end
 

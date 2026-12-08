@@ -7,7 +7,7 @@ class ExtractUnprocessedEmailsJob < ApplicationJob
   queue_as :default
 
   def perform
-    return unless Setting.current.extraction_runs?
+    return unless EmailProcessing.runs?
 
     EmailProcessing.new.waiting.each { ExtractEmailJob.perform_later(_1) }
   end
