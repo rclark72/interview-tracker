@@ -5,7 +5,7 @@
   <div class="banner banner-setup banner-demo" role="status">
     <strong>Demo: made-up data, nothing syncs.</strong>
     <%= button_to "Reset demo", reset_demo_path, class: "link", form_class: "inline",
-          form: { data: { turbo_confirm: "Reset the demo? Changes you made to it go, and it loads again dated from today." } } %>
+          form: { data: { turbo_confirm: "Reset the Demo? Changes you made to it go, and it loads again dated from today." } } %>
     <%= button_to "Set it up for real", demo_path, method: :delete, class: "link", form_class: "inline",
           form: { data: { turbo_confirm: "Set it up for real? All demo data goes. Saved keys and passwords are kept." } } %>
   </div>

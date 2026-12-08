@@ -9,7 +9,7 @@ class DemosController < ApplicationController
     if Demo.start!(time_zone:)
       redirect_to root_path, status: :see_other
     else
-      redirect_to root_path, status: :see_other, alert: "The demo only loads on an empty tracker."
+      redirect_to root_path, status: :see_other, alert: "The Demo only loads on an empty tracker."
     end
   end
 

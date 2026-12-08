@@ -4,7 +4,7 @@
 class SyncsController < ApplicationController
   def create
     if demo?
-      redirect_back_or_to root_path, status: :see_other, alert: "Nothing syncs in the demo."
+      redirect_back_or_to root_path, status: :see_other, alert: "Nothing syncs in the Demo."
     elsif !Setting.current.setup_finished?
       redirect_back_or_to root_path, status: :see_other, alert: "No mail is read until you finish setting up."
     elsif Inbox.to_poll.exists?

@@ -44,7 +44,7 @@ RSpec.describe "Demo mode", type: :request do
 
       post demo_path, params: { time_zone: "America/Chicago" }
       expect(response).to redirect_to(root_path)
-      expect(flash[:alert]).to eq("The demo only loads on an empty tracker.")
+      expect(flash[:alert]).to eq("The Demo only loads on an empty tracker.")
       expect(Setting.current.demo_loaded).to be(false)
     end
 
@@ -59,7 +59,7 @@ RSpec.describe "Demo mode", type: :request do
 
         post demo_path, params: { time_zone: "America/Chicago" }
 
-        expect(flash[:alert]).to eq("The demo only loads on an empty tracker.")
+        expect(flash[:alert]).to eq("The Demo only loads on an empty tracker.")
         expect(Setting.current.demo_loaded).to be(false)
         expect(Opportunity.count).to eq(0)
       end
@@ -183,7 +183,7 @@ RSpec.describe "Demo mode", type: :request do
 
     post sync_path
 
-    expect(flash[:alert]).to eq("Nothing syncs in the demo.")
+    expect(flash[:alert]).to eq("Nothing syncs in the Demo.")
     expect(SyncInboxesJob).not_to have_been_enqueued
   end
 

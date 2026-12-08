@@ -10,6 +10,8 @@ export default class extends Controller {
   }
 
   change() {
+    // In the Demo the form has no fields (Add Inbox isn't available there).
+    if (!this.hasSelectTarget) return
     const provider = this.selectTarget.value
     this.partTargets.forEach((part) => {
       const shown = part.dataset.providers.split(" ").includes(provider)

@@ -38,7 +38,7 @@ RSpec.describe "Demo", type: :system do
     expect(Setting.current.time_zone).to eq("Central Time (US & Canada)")
 
     click_button "Sync now"
-    expect(page).to have_text("Nothing syncs in the demo.")
+    expect(page).to have_text("Nothing syncs in the Demo.")
 
     loaded_latest = Email.maximum(:sent_at)
     Opportunity.joins(:company).where(companies: { name: "Meta" }).sole.destroy!
@@ -46,7 +46,7 @@ RSpec.describe "Demo", type: :system do
     expect(page).to have_no_css(".card", text: "Meta")
 
     travel 3.days do
-      accept_confirm(/Reset the demo\?/) { within(demo_banner) { click_button "Reset demo" } }
+      accept_confirm(/Reset the Demo\?/) { within(demo_banner) { click_button "Reset demo" } }
       expect(page).to have_css(".card", text: "Meta")
       expect(demo_banner).to have_text("Demo: made-up data, nothing syncs.")
     end
