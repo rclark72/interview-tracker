@@ -18,6 +18,7 @@ class DemoLoader
 
   def call
     ActiveRecord::Base.transaction do
+      Setting.current.update!(time_zone: setting_zone_name)
       load_pipeline
     end
   end
@@ -73,7 +74,7 @@ class DemoLoader
     take_part(opp, marcus, :interviewer)
     interview(opp, kind: :phone_screen, status: :done, at: now - 14.days, minutes: 30, contacts: [ priya ])
     interview(opp, kind: :technical, status: :scheduled, at: (now + 2.days).change(hour: 15), minutes: 60,
-                   zone: "America/Chicago", contacts: [ marcus ], calendar_uid: "seed-nwf-tech@northwindfreight.example")
+                   contacts: [ marcus ], calendar_uid: "seed-nwf-tech@northwindfreight.example")
     interview(opp, kind: :onsite, status: :proposed, contacts: [ marcus ],
                    notes: "Priya mentioned a half-day onsite after the technical round.")
 
@@ -105,7 +106,7 @@ class DemoLoader
     )
     take_part(opp, ola, :hiring_manager)
     interview(opp, kind: :phone_screen, status: :scheduled, at: (now + 4.days).change(hour: 10), minutes: 45,
-                   zone: "America/Chicago", contacts: [ ola ])
+                   contacts: [ ola ])
 
     # Offer: Tidewater Bank
     opp = opportunity(
@@ -120,7 +121,7 @@ class DemoLoader
       ]
     )
     take_part(opp, greta, :recruiter)
-    interview(opp, kind: :onsite, status: :done, at: now - 20.days, minutes: 240, zone: "America/New_York",
+    interview(opp, kind: :onsite, status: :done, at: now - 20.days, minutes: 240,
                    contacts: [ greta ])
 
     # Applied via an Agency, Company not yet disclosed
@@ -194,6 +195,11 @@ class DemoLoader
                   processing_state: :checked, relevant: false, relevance_reason: "Job alert, not written to the owner")
   end
 
+  # The browser gives a zone such as America/Chicago; Settings keeps Rails' name for it.
+  def setting_zone_name
+    ActiveSupport::TimeZone::MAPPING.key(@zone.tzinfo.name) || @zone.name
+  end
+
   def company(name, *domains, notes: nil)
     Company.new(name:, notes:).tap { |company| domains.each { company.add_domain(_1) } }.tap(&:save!)
   end
@@ -245,8 +251,8 @@ class DemoLoader
     Participant.create!(opportunity:, contact:, part:)
   end
 
-  def interview(opportunity, kind:, status:, at: nil, minutes: nil, zone: @zone.tzinfo.name, contacts: [], **rest)
+  def interview(opportunity, kind:, status:, at: nil, minutes: nil, contacts: [], **rest)
     Interview.create!(opportunity:, kind:, status:, starts_at: at, duration_minutes: minutes,
-                      time_zone: at && zone, contacts:, **rest)
+                      time_zone: at && @zone.tzinfo.name, contacts:, **rest)
   end
 end
