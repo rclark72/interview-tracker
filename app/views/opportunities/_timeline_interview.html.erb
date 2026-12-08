@@ -1,2 +1,2 @@
 Interview: <%= item.kind.humanize %> · <b><%= item.status %></b>
-<% if item.starts_at %><span class="mute sm"><%= item.local_starts_at.strftime("%a %-d %b, %H:%M") %></span><% end %>
+<% if item.starts_at %><span class="mute sm"><%= item.starts_at.in_time_zone.strftime("%a %-d %b, %H:%M") %></span><% end %>
