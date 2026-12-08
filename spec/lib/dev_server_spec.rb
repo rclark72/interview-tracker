@@ -5,6 +5,9 @@ RSpec.describe DevServer do
   let(:port) { TCPServer.open("127.0.0.1", 0) { |server| server.addr[1] } }
   let(:out) { StringIO.new }
 
+  # The default address depends on whether the specs run in a codespace.
+  before { allow(Codespace).to receive(:url).and_return(nil) }
+
   # Stands in for bin/dev: foreman's lines keep coming for a while after the
   # web server first answers.
   def fake_dev(port)
@@ -31,6 +34,13 @@ RSpec.describe DevServer do
       "",
       "Open http://localhost:#{port} to set up your tracker."
     ])
+  end
+
+  it "prints the codespace's forwarded address when there is one" do
+    allow(Codespace).to receive(:url).with(port).and_return("https://fluffy-3000.app.github.dev")
+    described_class.new(command: fake_dev(port), port: port, out: out, settle: 0.6).run
+
+    expect(out.string.lines.last).to eq("Open https://fluffy-3000.app.github.dev to set up your tracker.\n")
   end
 
   it "passes on the server's failure without an address" do

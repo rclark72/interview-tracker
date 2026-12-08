@@ -5,7 +5,17 @@ email and tracks Opportunities. The build follows [docs/release-one-spec.md](doc
 
 ## Getting started
 
-macOS or Linux.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rclark72/interview-tracker?quickstart=1)
+
+The quickest way to run it is the button above: GitHub builds a codespace with Ruby, Redis and the
+gems installed, starts the app and opens it in a new browser tab (the first build takes a few
+minutes). The app's address is private to your GitHub account unless you share the port. If the
+tab doesn't open, find the tracker's address under **Ports**, or in the terminal that runs it. The
+encryption keys are kept in `/workspaces/.config`, which survives rebuilding the codespace but not
+deleting it. A codespace stops when idle, and nothing is polled while it is stopped; opening it
+again starts the app again.
+
+To run it on your own machine instead (macOS or Linux):
 
 ```sh
 git clone https://github.com/rclark72/interview-tracker.git
