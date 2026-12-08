@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000007) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000009) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -111,6 +111,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000007) do
     t.text "last_error"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "backfilled_at"
+    t.datetime "syncing_since"
     t.index ["address"], name: "index_inboxes_on_address", unique: true
   end
 

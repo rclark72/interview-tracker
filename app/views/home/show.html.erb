@@ -8,8 +8,7 @@
   <% if notice || alert %>
     <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
   <% end %>
-  <%# Polling and Sync now arrive with the backfill and polling slice. %>
-  <button type="button" disabled title="Sync now arrives with inbox polling">Sync now</button>
+  <%= button_to "Sync now", sync_path, form_class: "inline" %>
   <%= link_to "Settings", settings_path %>
 </header>
 

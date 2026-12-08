@@ -21,6 +21,7 @@ Bundler.require(*Rails.groups)
 require_relative "../lib/encryption_keys_file"
 require_relative "../lib/env_flag"
 require_relative "../lib/branch_worktree"
+require_relative "../lib/sync_schedule"
 
 module InterviewTracker
   class Application < Rails::Application
@@ -51,10 +52,8 @@ module InterviewTracker
 
     # The 15-minute sync runs only when SYNC_SCHEDULE is on. It defaults to on
     # in the main checkout and off in branch worktrees made by bin/branch, so
-    # only one checkout polls the inboxes. Nothing is scheduled yet.
-    config.x.sync_schedule = EnvFlag.enabled?(
-      "SYNC_SCHEDULE", default: !BranchWorktree.linked?(config.root)
-    )
+    # only one checkout polls the inboxes (see SyncSchedule).
+    config.x.sync_schedule = SyncSchedule.enabled?(root: config.root)
 
     # Encryption keys come from ~/.config/interview-tracker/encryption.env,
     # written once by bin/setup. The test environment sets its own keys.
