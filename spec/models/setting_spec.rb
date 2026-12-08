@@ -58,4 +58,89 @@ RSpec.describe Setting do
                                     anthropic_api_key: nil)
     expect(Setting.current.reload.llm_model).to eq("claude-haiku-5-5")
   end
+
+  describe "the LLM key's status" do
+    def test_result(outcome, provider: "anthropic") = LlmKeyTest::Result.new(provider:, outcome:)
+
+    it "is working, and not known to search or not, once a key is saved" do
+      setting = llm_setting
+
+      expect(setting).to have_attributes(llm_key_status: :working, llm_key_failing?: false, llm_key_failure: nil,
+                                         llm_key_can_search: :unknown)
+    end
+
+    it "is failing, with why, once a call fails because of the key, and only for that provider's key" do
+      setting = llm_setting
+      setting.update!(openai_api_key: "sk-openai-spec")
+
+      Setting.current.llm_key_failing!("anthropic", :no_credits)
+
+      expect(Setting.current).to have_attributes(llm_key_status: :failing, llm_key_failing?: true, llm_key_failure: :no_credits)
+      expect(Setting.current.llm_key_status("openai")).to eq(:working)
+      Setting.current.update!(llm_model: "gpt-6-luna")
+      expect(Setting.current).not_to be_llm_key_failing
+    end
+
+    it "is working again once a new key is saved, with searching unknown again" do
+      setting = llm_setting
+      setting.llm_key_tested!(test_result(:cant_search))
+      setting.llm_key_failing!("anthropic", :wrong_key)
+
+      setting.update!(anthropic_api_key: "sk-ant-new")
+
+      expect(Setting.current).to have_attributes(llm_key_status: :working, llm_key_failure: nil, llm_key_can_search: :unknown)
+    end
+
+    it "keeps the status when the model in use or another provider's key changes" do
+      llm_setting.llm_key_failing!("anthropic", :wrong_key)
+
+      Setting.current.update!(openai_api_key: "sk-openai-spec", llm_model: "claude-haiku-5-5")
+
+      expect(Setting.current.llm_key_failure).to eq(:wrong_key)
+    end
+
+    it "is working after a passing test, which also says whether the key can search" do
+      setting = llm_setting
+      setting.llm_key_failing!("anthropic", :no_credits)
+
+      setting.llm_key_tested!(test_result(:works))
+      expect(Setting.current).to have_attributes(llm_key_status: :working, llm_key_can_search: :yes)
+
+      Setting.current.llm_key_failing!("anthropic", :no_credits)
+      Setting.current.llm_key_tested!(test_result(:cant_search))
+      expect(Setting.current).to have_attributes(llm_key_status: :working, llm_key_can_search: :no)
+    end
+
+    it "counts a key that reads mail but whose search failed for another reason as working, searching still unknown" do
+      setting = llm_setting
+      setting.llm_key_failing!("anthropic", :wrong_key)
+
+      setting.llm_key_tested!(test_result(:search_failed))
+
+      expect(Setting.current).to have_attributes(llm_key_status: :working, llm_key_can_search: :unknown)
+    end
+
+    it "is failing after a test that finds a wrong key or no credits" do
+      llm_setting.llm_key_tested!(test_result(:wrong_key))
+      expect(Setting.current).to have_attributes(llm_key_status: :failing, llm_key_failure: :wrong_key)
+
+      Setting.current.llm_key_tested!(test_result(:no_credits))
+      expect(Setting.current.llm_key_failure).to eq(:no_credits)
+    end
+
+    it "is left alone by a test that was rate limited, couldn't reach the provider or failed for another reason" do
+      llm_setting.llm_key_failing!("anthropic", :no_credits)
+
+      %i[rate_limited no_network failed key_unreadable].each { Setting.current.llm_key_tested!(test_result(_1)) }
+
+      expect(Setting.current).to have_attributes(llm_key_status: :failing, llm_key_failure: :no_credits)
+    end
+
+    it "is read without decrypting the key, so banners still render if the encryption keys were lost" do
+      llm_setting.llm_key_failing!("anthropic", :wrong_key)
+      Setting.connection.execute("UPDATE settings SET anthropic_api_key = 'not encrypted with these keys'")
+
+      expect(Setting.current.reload).to have_attributes(llm_key_failing?: true, llm_key_failure: :wrong_key)
+    end
+  end
 end

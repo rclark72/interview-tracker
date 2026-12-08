@@ -1,6 +1,12 @@
-# The app's single row of settings: one LLM API key per provider, kept encrypted, the model in
-# use, the Quiet period of each Stage past Prospect, and the time zone pages show times in. Saved
-# keys are never shown again, only replaced.
+# The app's single row of settings: one LLM API key per provider, kept encrypted, with its status,
+# the model in use, the Quiet period of each Stage past Prospect, and the time zone pages show
+# times in. Saved keys are never shown again, only replaced.
+#
+# The LLM key status (onboarding spec, section 7): like an Inbox, each key is working or failing.
+# It is failing once a call fails because of the key, a wrong key or no credits (the key test's
+# outcomes of the same names), and working again once a new key is saved or a test passes. Rate
+# limits and network errors don't count. Whether the key can search the web is known only from
+# its last test: yes, no (billing, a free Gemini key) or unknown.
 class Setting < ApplicationRecord
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
@@ -15,12 +21,20 @@ class Setting < ApplicationRecord
     "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite", price: { input: 0.25, output: 1.50 } }
   }.freeze
   KEY_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_api_key" }.freeze
+  # Why a provider's key is failing, or nil while it works; and whether it can search.
+  KEY_FAILURE_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_key_failure" }.freeze
+  KEY_CAN_SEARCH_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_key_can_search" }.freeze
+  KEY_FAILURES = LlmClient::Failed::KEY_FAILURES
+  CAN_SEARCH = %i[yes no unknown].freeze
   # Days each Stage can go without hearing from the other side before it becomes Ghosted. A
   # Prospect waits on the owner, so it has none.
   QUIET_DAYS_COLUMNS = Stage::CAN_GO_QUIET.index_with { |stage| :"#{stage}_quiet_days" }.freeze
 
   encrypts(*KEY_COLUMNS.values)
   KEY_COLUMNS.each_value { |column| normalizes column, with: ->(key) { key.strip } }
+
+  # A new key clears what was known about the old one.
+  before_save :reset_key_statuses
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
   validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
@@ -60,7 +74,50 @@ class Setting < ApplicationRecord
   # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.
   def llm_ready? = llm_key_saved?
 
+  # :working or :failing. Read from a plain column, so banners render without decrypting the key.
+  def llm_key_status(provider = llm_provider) = llm_key_failure(provider) ? :failing : :working
+  def llm_key_failing?(provider = llm_provider) = llm_key_status(provider) == :failing
+
+  # Why the key is failing: :wrong_key or :no_credits, for the key test's fix text. nil while it works.
+  def llm_key_failure(provider = llm_provider)
+    self[KEY_FAILURE_COLUMNS.fetch(provider)]&.to_sym
+  end
+
+  # Whether the key can search the web, so look up Company profiles: :yes, :no or :unknown.
+  def llm_key_can_search(provider = llm_provider)
+    self[KEY_CAN_SEARCH_COLUMNS.fetch(provider)]&.to_sym || :unknown
+  end
+
+  # A call failed because of the key: failure is :wrong_key or :no_credits (LlmClient::Failed#key_failure).
+  def llm_key_failing!(provider, failure)
+    raise ArgumentError, "#{failure} is not the key's fault" unless KEY_FAILURES.include?(failure&.to_sym)
+
+    update!(KEY_FAILURE_COLUMNS.fetch(provider) => failure.to_s)
+  end
+
+  # Records an LlmKeyTest::Result. A key that reads mail is working, and its search outcome says
+  # whether it can search (a search that failed for another reason leaves that unknown). A wrong
+  # key or no credits is failing. Any other outcome says nothing about the key, so changes nothing.
+  def llm_key_tested!(result)
+    provider = result.provider
+    case result.outcome
+    when :works then update!(KEY_FAILURE_COLUMNS.fetch(provider) => nil, KEY_CAN_SEARCH_COLUMNS.fetch(provider) => "yes")
+    when :cant_search then update!(KEY_FAILURE_COLUMNS.fetch(provider) => nil, KEY_CAN_SEARCH_COLUMNS.fetch(provider) => "no")
+    when :search_failed then update!(KEY_FAILURE_COLUMNS.fetch(provider) => nil)
+    when *KEY_FAILURES then llm_key_failing!(provider, result.outcome)
+    end
+  end
+
   private
+
+  def reset_key_statuses
+    KEY_COLUMNS.each do |provider, column|
+      next unless will_save_change_to_attribute?(column)
+
+      self[KEY_FAILURE_COLUMNS.fetch(provider)] = nil
+      self[KEY_CAN_SEARCH_COLUMNS.fetch(provider)] = nil
+    end
+  end
 
   def decryptable_key(column)
     public_send(column)
