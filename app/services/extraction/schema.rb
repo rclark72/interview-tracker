@@ -14,7 +14,9 @@ class Extraction
 
     def self.nullable(type) = { type: [ type, "null" ] }
 
-    def self.nullable_enum(values) = { type: %w[string null], enum: [ *values, nil ] }
+    # Anthropic rejects an enum beside a list of types ("Enum value 'full_time' does not match
+    # declared type"), so a nullable enum is a choice between the enum and null.
+    def self.nullable_enum(values) = { anyOf: [ { type: "string", enum: values }, { type: "null" } ] }
 
     def self.array(items) = { type: "array", items: }
 
