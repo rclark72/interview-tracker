@@ -345,8 +345,9 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   Review list.
 - Review list drawer: Flags (Confirm / Undo), Suggested changes (Use it / Keep mine), Merge
   suggestions (Merge… / Not the same), each linking to its Opportunity and source Email.
-- A hand merge opens a picker listing only the fields that differ, with a radio for each. Hand
-  merges also exist for Companies and Contacts.
+- A hand merge opens a picker listing only the fields that differ, with a radio for each. The
+  Stage radio starts on whichever side is furthest along (Rejected and Withdrawn count as
+  furthest, Ghosted as just short of the Stage it came from). Hand merges also exist for Companies and Contacts.
 - Filtered emails have a page: sender, subject, date, the rule, and "Check this email".
 
 ## 13. Replay and evaluation

@@ -49,7 +49,7 @@ RSpec.describe HandMerge do
       expect(kept.interviews.map(&:kind)).to contain_exactly("phone_screen", "technical")
       expect(kept.participants.map { [ _1.contact, _1.part ] })
         .to contain_exactly([ jo, "recruiter" ], [ sam, "hiring_manager" ])
-      expect(kept.stage_changes.map(&:to_stage)).to contain_exactly("applied", "screening")
+      expect(kept.stage_changes.map(&:to_stage)).to contain_exactly("applied", "screening", "screening")
       expect(other.reload.merged_into).to eq(kept)
       expect(Opportunity.unmerged).to eq([ kept ])
     end
@@ -62,6 +62,41 @@ RSpec.describe HandMerge do
                                              role_compensation: "€120k", company: northwind, agency: harbor,
                                              stage: "screening")
       expect(kept.stage_changes.last).to have_attributes(from_stage: "applied", to_stage: "screening", cause: "by_hand")
+    end
+
+    it "keeps the Stage furthest along unless the owner picks" do
+      merge = described_class.new(kept, other)
+      expect(merge.differences.first).to have_attributes(field: "stage", default_pick: "other")
+
+      merge.merge!
+
+      expect(kept.reload.stage).to eq("screening")
+      expect(kept.stage_changes.last).to have_attributes(from_stage: "applied", to_stage: "screening", cause: "by_hand")
+    end
+
+    it "keeps the kept Stage when the owner picks it, though the other is further along" do
+      described_class.new(kept, other).merge!("stage" => "kept")
+
+      expect(kept.reload.stage).to eq("applied")
+    end
+
+    it "keeps the kept Stage when it is the furthest along" do
+      expect(described_class.new(other, kept).differences.first.default_pick).to eq("kept")
+    end
+
+    it "counts Rejected and Withdrawn as furthest along" do
+      StageChanges.by_hand!(kept, "rejected")
+
+      expect(described_class.new(other, kept).differences.first.default_pick).to eq("other")
+    end
+
+    it "counts Ghosted as just short of the Stage it came from" do
+      kept.record_stage_change!("interviewing", cause: :by_hand, at: 2.days.ago)
+      kept.record_stage_change!("ghosted", cause: :quiet_period, at: 1.day.ago)
+
+      expect(described_class.new(other, kept).differences.first.default_pick).to eq("other")
+      StageChanges.by_hand!(other, "interviewing")
+      expect(described_class.new(other, kept).differences.first.default_pick).to eq("kept")
     end
 
     it "keeps the review items about either side" do
