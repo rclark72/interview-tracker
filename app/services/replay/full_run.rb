@@ -1,0 +1,116 @@
+module Replay
+  # `bin/rails replay`: the app's real prefilter, preparation, extraction and applying code over the
+  # samples, in date order, against whatever database is connected. The command connects an empty
+  # throwaway one first (Replay::ThrowawayDatabase), so earlier Emails create the Opportunities
+  # later ones must match, and the real database is never written.
+  #
+  # Each sample becomes an Email in an Inbox of the owner's. The owner's own messages are stored
+  # with their text, so thread summaries can quote them, and get no call: the narrow sent-mail call
+  # needs open Deadlines, which don't exist until the Follow-ups slice. Incoming ones go through
+  # the Prefilter; those it passes are prepared, sent to the LLM and applied.
+  class FullRun
+    # What happened to one sample, read straight after it was applied.
+    Outcome = Data.define(:sample, :sent, :prefilter_rule, :filtered, :relevant, :reason, :error, :cut,
+                          :landed) do
+      def classified? = !sent && (filtered || !relevant.nil?)
+      def relevant? = relevant == true
+      def missed? = sample.interview? && !sent && !relevant?
+      def passed_lookalike? = sample.lookalike? && relevant?
+
+      # One line for this sample's result, compared between runs.
+      def verdict
+        return "sent" if sent
+        return "filtered (#{prefilter_rule})" if filtered
+        return "error: #{error.lines.first.strip}" if relevant.nil?
+        return "lookalike" unless relevant
+
+        "relevant: " + landed.map { |o| "##{o[:id]} #{[ o[:company] || '-', o[:role] || '-', o[:stage] ].join(', ')}" }.join("; ")
+      end
+
+      # Why it wasn't counted as interview mail.
+      def why
+        return "prefilter: #{prefilter_rule}" if filtered
+        return error.to_s if relevant.nil?
+
+        reason.to_s
+      end
+    end
+
+    def initialize(samples, llm:, owner_addresses:, out: $stdout)
+      @samples = samples
+      @llm = llm
+      @owner_addresses = owner_addresses.map { ContactAddress.normalize(_1) }.uniq
+      @out = out
+    end
+
+    def run
+      outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
+      @out.puts FullReport.new(outcomes, dir: @samples.dir, model: @llm.model).to_s
+      0
+    end
+
+    private
+
+    def replay(sample, index)
+      email = store(sample, index)
+      return outcome(sample, email, sent: true) if email.sent?
+
+      decision = Prefilter.decide(email, content: content_for(sample))
+      Prefilter.record(email, decision)
+      return outcome(sample, email) if decision.stop?
+
+      EmailPreparer.call(email)
+      extraction = ExtractionCall.main(email, client: @llm)
+      landed = extraction.answered? ? ExtractionApplier.call(extraction) : []
+      outcome(sample, email.reload, extraction:, landed:)
+    end
+
+    def outcome(sample, email, sent: false, extraction: nil, landed: [])
+      Outcome.new(sample:, sent:, prefilter_rule: email.prefilter_rule, filtered: email.filtered?,
+                  relevant: email.checked? ? email.relevant : nil, reason: email.relevance_reason,
+                  error: extraction&.error, cut: email.prepared_text_cut?, landed: landed.map { snapshot(_1) })
+    end
+
+    def snapshot(opportunity)
+      opportunity.reload
+      { id: opportunity.id, company: opportunity.company_name, role: opportunity.role_title, stage: opportunity.stage }
+    end
+
+    def store(sample, index)
+      headers = sample.headers
+      from = headers.from
+      inbox = inbox_for(sample.inbox)
+      sent = @owner_addresses.include?(ContactAddress.normalize(from[:address]))
+      inbox.emails.create!(
+        message_id: unique_message_id(headers), from_address: from[:address], from_name: from[:name],
+        to_addresses: headers.to, cc_addresses: headers.cc, subject: headers.subject,
+        sent_at: headers.date || Time.current, time_zone_offset: headers.date&.zone,
+        in_reply_to: headers.in_reply_to, references_header: headers.references.join(" ").presence,
+        thread_key: sample.thread_key, direction: sent ? :sent : :incoming, bulk: headers.bulk?,
+        mailbox: inbox.mailboxes.first, uidvalidity: 1, uid: index + 1, raw_source: sample.source
+      )
+    end
+
+    # The same message saved twice, from two Inboxes, is kept as two Emails.
+    def unique_message_id(headers)
+      id = headers.message_id || headers.fallback_message_id
+      Email.exists?(message_id: id) ? "#{id.delete_suffix('>')}-#{SecureRandom.hex(4)}>" : id
+    end
+
+    # One Inbox per provider the samples came from, holding the owner's addresses in turn, so the
+    # applier knows which recipients are the owner.
+    def inbox_for(provider)
+      provider = Inbox::PROVIDERS.key?(provider) ? provider : "gmail"
+      @inboxes ||= {}
+      @inboxes[provider] ||= begin
+        unused = @owner_addresses - Inbox.pluck(:address)
+        Inbox.create!(provider:, address: unused.first || "owner-#{provider}@replay.invalid")
+      end
+    end
+
+    def content_for(sample)
+      Prefilter::KnownContent.new(calendar_invite: Prefilter.calendar_part?(Mail.new(sample.source)),
+                                  text: Prefilter.text_of(sample.source))
+    end
+  end
+end
