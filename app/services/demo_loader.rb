@@ -259,15 +259,22 @@ class DemoLoader
 
     opp = opportunity(
       email("Director of Engineering search", from: address(theo), at: now - 3.days, body: <<~TEXT),
-        I'm running a Director of Engineering search for a Series B healthtech client, about 80
-        engineers across three product groups. Your name came up twice. Open to a confidential
-        conversation?
+        I'm running a Director of Engineering search for a consumer health client, about 80 engineers
+        across three product groups. Your name came up twice. Open to a confidential conversation?
 
         Theo Grant, Keystone Search
       TEXT
       stage: :prospect, agency: keystone, role_title: "Director of Engineering", role_level: "Director",
-      role_other_details: "Client is a Series B healthtech, about 80 engineers."
+      role_other_details: "Consumer health app, about 80 engineers."
     )
+    # Keystone named the client in a second Email: a Company known only by name, with no domain.
+    opp.emails << email("Re: Director of Engineering search", from: address(theo), at: now - 1.day, body: <<~TEXT)
+      Following up: the client has agreed I can share their name. It's Calm, the meditation and sleep
+      app. Happy to tell you more about the team on a call.
+
+      Theo
+    TEXT
+    opp.update!(company: company("Calm"))
     take_part(opp, theo, :recruiter)
     follow_up(opp, :reply_owed, "Tell Theo whether to go ahead with the Director search", due_on: today - 1,
                                                                                        email: opp.emails.first)
@@ -365,6 +372,13 @@ class DemoLoader
     )
     take_part(opp, theo, :recruiter)
 
+    # Filtered emails: stopped by the cheap rules before the LLM, so only their headers are kept.
+    filtered("Your weekly deals are here", from: "deals@shopsmart.example", at: now - 2.days, rule: "noise_list")
+    filtered("Last chance: 40% off", from: "deals@shopsmart.example", at: now - 9.days, rule: "noise_list")
+    filtered("This week in Ruby", from: "digest@devweekly.example", at: now - 4.days, rule: "no_match")
+    filtered("This week in Ruby", from: "digest@devweekly.example", at: now - 11.days, rule: "no_match")
+    filtered("Your class booking is confirmed", from: "noreply@cityfitness.example", at: now - 6.days, rule: "no_match")
+
     # Lookalikes: checked, relevant to nothing
     email("30 new jobs for Backend Engineer", from: "jobalerts-noreply@jobs.example", at: now - 1.day,
           relevant: false, relevance_reason: "Job alert, not written to the owner", body: <<~TEXT)
@@ -394,7 +408,14 @@ class DemoLoader
   end
 
   def inbox
-    @inbox ||= Inbox.create!(provider: :fastmail, address: OWNER, status: :connected)
+    # Connected, with its Backfill read and its Filtered senders already skimmed.
+    @inbox ||= Inbox.create!(provider: :fastmail, address: OWNER, status: :connected, backfill_from: now - 2.months,
+                             backfilled_at: now, filtered_senders_prompted_at: now)
+  end
+
+  def next_message_id(from)
+    @count = (@count || 0) + 1
+    "<demo-#{@count}@#{from.split('@').last}>"
   end
 
   # Where an Email sits in the made-up Inbox. Each one starts its own thread.
@@ -406,14 +427,20 @@ class DemoLoader
   # An Email in the made-up Inbox with its text stored. Incoming ones are checked and relevant
   # unless told otherwise; the owner's sent ones wait unprocessed, as sent mail does.
   def email(subject, from:, at:, body:, direction: :incoming, to: [ OWNER ], relevant: true, relevance_reason: nil)
-    @count = (@count || 0) + 1
-    message_id = "<demo-#{@count}@#{from.split('@').last}>"
+    message_id = next_message_id(from)
     sent = direction == :sent
     Email.create!(
       **location(message_id), message_id:, subject:, from_address: from, to_addresses: to, sent_at: at, direction:,
       processing_state: sent ? :unprocessed : :checked, relevant: sent ? nil : relevant, relevance_reason:,
       raw_source: Mail.new(from:, to:, subject:, date: at, message_id:, body:).to_s
     )
+  end
+
+  # A Filtered email: headers and the rule that stopped it, never a body.
+  def filtered(subject, from:, at:, rule:)
+    message_id = next_message_id(from)
+    Email.create!(**location(message_id), message_id:, subject:, from_address: from, to_addresses: [ OWNER ], sent_at: at,
+                                          direction: :incoming, processing_state: :filtered, prefilter_rule: rule)
   end
 
   # Starts an Opportunity from its first Email, then applies each later [stage, email] in turn.

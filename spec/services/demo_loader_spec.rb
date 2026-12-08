@@ -64,6 +64,21 @@ RSpec.describe DemoLoader do
     expect(open.where(due_on: ...Date.new(2027, 3, 10)).count).to eq(1)
   end
 
+  it "keeps a handful of Filtered emails, headers only, from several senders" do
+    load_demo
+
+    expect(Email.filtered.count).to be_between(3, 8)
+    expect(Email.filtered).to all(have_attributes(raw_source: nil, prefilter_rule: be_present))
+    expect(FilteredSender.all.size).to be > 1
+  end
+
+  it "knows one Company only by name, revealed by an Agency" do
+    load_demo
+
+    revealed = Company.where.missing(:domains).sole
+    expect(revealed.opportunities.sole.agency).to be_present
+  end
+
   it "stores the text of every incoming and sent Email" do
     load_demo
 
@@ -81,7 +96,8 @@ RSpec.describe DemoLoader do
   it "reads from one made-up Fastmail Inbox that shows as connected" do
     load_demo
 
-    expect(Inbox.sole).to have_attributes(provider: "fastmail", status: "connected", password_saved?: false)
+    expect(Inbox.sole).to have_attributes(provider: "fastmail", status: "connected", password_saved?: false,
+                                             backfilled_at: be_present)
     expect(Email.distinct.pluck(:inbox_id)).to eq([ Inbox.sole.id ])
   end
 
