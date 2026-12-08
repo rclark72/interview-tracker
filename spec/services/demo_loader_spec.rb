@@ -31,6 +31,10 @@ RSpec.describe DemoLoader do
 
       expect(contact.addresses.map { _1.address.split("@").last } & contact.employer.domain_names).to be_present
     end
+    contact_addresses = ContactAddress.pluck(:address)
+    Email.incoming.pluck(:from_address).uniq.each do |from|
+      expect(from.end_with?(".example") || contact_addresses.include?(from)).to be(true), "#{from} is real and no Contact's"
+    end
   end
 
   it "leaves Flags to check: one from an Email, a move to Ghosted and an Automatic merge" do

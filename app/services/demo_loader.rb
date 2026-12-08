@@ -108,7 +108,7 @@ class DemoLoader
 
     # Interviewing: Spotify, a reschedule and a panel tomorrow
     opp = opportunity(
-      email("Your application to Spotify", from: "no-reply@us.greenhouse-mail.io", at: now - 30.days, body: <<~TEXT),
+      email("Your application to Spotify", from: "no-reply@hirepath.example", at: now - 30.days, body: <<~TEXT),
         Thank you for applying for Staff Software Engineer, Platform at Spotify. Our team will review
         your application and get back to you if there is a match.
       TEXT
@@ -168,7 +168,7 @@ class DemoLoader
 
     # Offer: Capital One
     opp = opportunity(
-      email("Capital One application received", from: "careers@capitalone.com", at: now - 45.days, body: <<~TEXT),
+      email("Capital One application received", from: "no-reply@applyflow.example", at: now - 45.days, body: <<~TEXT),
         We've received your application for Principal Engineer, Payments. A recruiter will be in
         touch if your experience matches what the team is looking for.
       TEXT
@@ -223,7 +223,7 @@ class DemoLoader
 
     # Applied directly
     opp = opportunity(
-      email("Thanks for applying to Twilio", from: "no-reply@us.greenhouse-mail.io", at: now - 10.days, body: <<~TEXT),
+      email("Thanks for applying to Twilio", from: "no-reply@hirepath.example", at: now - 10.days, body: <<~TEXT),
         Thanks for your interest in Backend Engineer, Billing at Twilio. Rafael Duarte from our
         recruiting team is reviewing your application.
       TEXT
@@ -233,7 +233,7 @@ class DemoLoader
     take_part(opp, rafael, :recruiter)
 
     opportunity(
-      email("Application confirmation: Platform Engineer", from: "no-reply@hire.lever.co", at: now - 2.days, body: <<~TEXT),
+      email("Application confirmation: Platform Engineer", from: "notifications@talentdesk.example", at: now - 2.days, body: <<~TEXT),
         Datadog has received your application for Platform Engineer (Remote). We review every
         application and will be in touch about next steps.
       TEXT
@@ -298,7 +298,7 @@ class DemoLoader
     # the two on its own, and Flagged it.
     noor = contact("Noor Haddad", "noor.haddad@shopify.com", employer: shopify)
     applied = opportunity(
-      email("Thanks for applying to Shopify", from: "no-reply@ashbyhq.com", at: now - 15.days, body: <<~TEXT),
+      email("Thanks for applying to Shopify", from: "no-reply@applyflow.example", at: now - 15.days, body: <<~TEXT),
         Thanks for applying for Senior Backend Developer. We're reviewing applications and will be in
         touch about next steps.
       TEXT
@@ -321,7 +321,7 @@ class DemoLoader
     # real openings, so the tracker only suggests merging them.
     lena = contact("Lena Vogel", "lvogel@stripe.com", employer: stripe)
     applied = opportunity(
-      email("Your Stripe application", from: "no-reply@us.greenhouse-mail.io", at: now - 18.days, body: <<~TEXT),
+      email("Your Stripe application", from: "no-reply@hirepath.example", at: now - 18.days, body: <<~TEXT),
         Thanks for applying for Software Engineer, Payments at Stripe. We'll be in touch if your
         background is a match for the team.
       TEXT
@@ -341,12 +341,12 @@ class DemoLoader
 
     # Final Stages
     opportunity(
-      email("Riot Games application", from: "no-reply@ashbyhq.com", at: now - 40.days, body: <<~TEXT),
+      email("Riot Games application", from: "no-reply@applyflow.example", at: now - 40.days, body: <<~TEXT),
         Thanks for applying for Senior Gameplay Engineer at Riot Games. We'll review your application
         and reach out if there's a fit.
       TEXT
       stage: :applied, company: riot, role_title: "Senior Gameplay Engineer",
-      moves: [ [ :rejected, email("Update on your Riot Games application", from: "no-reply@ashbyhq.com",
+      moves: [ [ :rejected, email("Update on your Riot Games application", from: "no-reply@applyflow.example",
                                   at: now - 25.days, body: <<~TEXT) ] ]
         Thank you for your interest in Senior Gameplay Engineer. After careful review we've decided to
         move forward with other candidates whose experience more closely matches the role.
