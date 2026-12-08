@@ -23,6 +23,9 @@ class EmailProcessing
     def self.nothing = new(extractions: [], landed: [])
   end
 
+  # Whether any of the given incoming Emails is still waiting, as the Backfill banner asks.
+  def self.any_waiting_among?(emails) = new.any_waiting_among?(emails)
+
   def initialize(calls: ExtractionCall.new)
     @calls = calls
   end
@@ -38,8 +41,7 @@ class EmailProcessing
     waiting_incoming.minimum(:sent_at)
   end
 
-  # Those of the given incoming Emails still waiting, as the Backfill banner counts them.
-  def waiting_among(emails) = waiting_incoming.where(id: emails.select(:id))
+  def any_waiting_among?(emails) = waiting_incoming.exists?(id: emails.select(:id))
 
   def process(email, now: Time.current)
     processed = email.sent? ? process_sent(email) : process_incoming(email)

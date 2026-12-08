@@ -5,13 +5,10 @@ module Setup
   class FinishesController < SetupsController
     def create
       setting = Setting.current
-      unless Inbox.finishing
-        setting.open_setup_step!("finish")
-        return redirect_to(setup_path(anchor: "setup-finish"), status: :see_other)
-      end
+      return redirect_to(root_path, status: :see_other) if setting.finish_setup!
 
-      setting.finish_setup!
-      redirect_to root_path, status: :see_other
+      setting.open_setup_step!("finish")
+      redirect_to setup_path(anchor: "setup-finish"), status: :see_other
     end
 
     def later

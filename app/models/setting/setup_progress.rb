@@ -31,12 +31,13 @@ class Setting
     def setup_unfinished? = !setup_finished? && !demo_loaded?
 
     # Start reading my mail: marks setup finished and starts the Backfill, which only then reads
-    # mail (SyncInboxesJob). Finishing needs one connected Inbox.
+    # mail (SyncInboxesJob). Finishing needs one connected Inbox: false, with nothing done, without.
     def finish_setup!
-      raise ArgumentError, "Finishing needs one connected Inbox" unless Inbox.finishing
+      return false unless Inbox.connected.exists?
 
       update!(setup_finished_at: Time.current, setup_steps: setup_steps.merge("finish" => "done"))
       SyncInboxesJob.perform_later
+      true
     end
 
     # Finish later: the owner goes to the tracker, which no longer sends them to the welcome.
@@ -52,8 +53,14 @@ class Setting
 
     def setup_steps_done = CONTINUABLE_SETUP_STEPS.count { setup_step_state(_1) == "done" }
 
-    # "{N} of 6 steps left" on the Finish setting up banner: every step not done, Finish included.
-    def setup_steps_left = SETUP_STEPS.size - setup_steps_done
+    # The steps the Finish setting up banner counts as left, in order, the first being next: those
+    # not done (skipped ones included), First Inbox while no Inbox is connected even once continued
+    # past, and Finish until setup finishes.
+    def setup_steps_left
+      SETUP_STEPS.keys.reject do |step|
+        setup_step_state(step) == "done" && (step != "inbox" || Inbox.connected.exists?)
+      end
+    end
 
     # Opens a step, as Back, Change and Set up do; the owner comes back to it after leaving.
     def open_setup_step!(step)

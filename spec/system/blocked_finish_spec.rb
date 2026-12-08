@@ -2,7 +2,7 @@ require "rails_helper"
 
 # The blocked-Finish journey (onboarding spec, section 9): the Inbox is refused, Finish shows its
 # blocked state, Finish later opens the tracker with "N of 6 steps left", and Resume reopens the
-# checklist at the step the owner left.
+# checklist at the first step still left.
 RSpec.describe "Blocked Finish", type: :system do
   include ActiveJob::TestHelper
 
@@ -13,7 +13,7 @@ RSpec.describe "Blocked Finish", type: :system do
 
   def open_step = find(".setup-step.setup-now")
 
-  it "leaves setup for later without a connected Inbox and resumes at Finish" do
+  it "leaves setup for later without a connected Inbox and resumes at the first step left" do
     visit root_path
     click_link "Set it up for real"
     within(open_step) { click_button "Continue" }
@@ -40,7 +40,7 @@ RSpec.describe "Blocked Finish", type: :system do
     end
 
     expect(page).to have_current_path(root_path)
-    expect(page).to have_css(".banner", text: "Finish setting up: 3 of 6 steps left (next: Finish). Resume or try it with demo data.")
+    expect(page).to have_css(".banner", text: "Finish setting up: 4 of 6 steps left (next: LLM key). Resume or try it with demo data.")
     expect(SyncInboxesJob).not_to have_been_enqueued
     expect(Setting.current.setup_finished_at).to be_nil
 
@@ -48,9 +48,10 @@ RSpec.describe "Blocked Finish", type: :system do
     visit root_path
     expect(page).to have_css(".banner", text: "Finish setting up")
 
-    within(".banner", text: "Finish setting up") { click_link "Resume" }
-    expect(open_step).to have_css("h2", text: "Finish")
-    within(open_step) { click_button "Add a different Inbox" }
+    # The LLM key, skipped, comes first; the refused Inbox is left too and opens after it.
+    within(".banner", text: "Finish setting up") { click_button "Resume" }
+    expect(open_step).to have_css("h2", text: "LLM key")
+    within(open_step) { click_button "Skip for now" }
     expect(open_step).to have_css("h2", text: "First Inbox")
     expect(open_step).to have_field("Address", with: "jordan.lee@gmail.com")
   end

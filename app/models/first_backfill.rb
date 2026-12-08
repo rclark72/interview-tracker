@@ -1,13 +1,14 @@
-# An Inbox's first Backfill as the banner shows it (onboarding spec, section 6): running from
-# setup's Finish until its two months of mail are read and the LLM has read what passed the
-# filter. With no LLM key it ends once the mail is read, and its Emails wait for a key.
+# The first Backfill after setup as the banner shows it (onboarding spec, section 6): one per Inbox
+# connected by Start reading my mail, running until its two months of mail are read and the LLM has
+# read what passed the filter. With no LLM key it ends once the mail is read, and its Emails wait
+# for a key. Inboxes added later in Settings get no banner.
 class FirstBackfill
   attr_reader :inbox
 
   def self.running
-    return [] unless Setting.current.setup_finished?
+    finished_at = Setting.current.setup_finished_at or return []
 
-    Inbox.pollable.order(:id).map { new(_1) }.select(&:running?)
+    Inbox.to_poll.where(created_at: ..finished_at).map { new(_1) }.select(&:running?)
   end
 
   def initialize(inbox)
@@ -15,18 +16,11 @@ class FirstBackfill
   end
 
   def running?
-    !inbox.first_backfilled_at? || (Setting.current.llm_ready? && EmailProcessing.new.waiting_among(emails).exists?)
+    !inbox.first_backfilled_at? ||
+      (Setting.current.llm_key_saved? && EmailProcessing.any_waiting_among?(inbox.first_backfill_emails))
   end
 
   # Emails decided so far, by the filter or the LLM, of about the total: more may still arrive.
-  def read = emails.where.not(processing_state: :unprocessed).count
-  def total = emails.count
-
-  private
-
-  # The incoming mail it brought in: everything until the mail is read, then what came by then.
-  def emails
-    incoming = inbox.emails.incoming
-    inbox.first_backfilled_at? ? incoming.where(created_at: ..inbox.first_backfilled_at) : incoming
-  end
+  def decided_count = inbox.first_backfill_emails.where.not(processing_state: :unprocessed).count
+  def email_count = inbox.first_backfill_emails.count
 end

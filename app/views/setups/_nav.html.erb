@@ -18,7 +18,7 @@
     <% else %>
       <%= button_to step == "mail" ? "Got it" : "Continue", continue_setup_step_path(step), class: "pri", form_class: "inline" %>
     <% end %>
-  <% elsif step == "finish" && Inbox.finishing %>
+  <% elsif step == "finish" && Inbox.connected.exists? %>
     <%= button_to "Start reading my mail", setup_finish_path, class: "pri", form_class: "inline" %>
   <% end %>
 </div>

@@ -175,6 +175,7 @@ RSpec.describe "Settings", type: :request do
     inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "revoked")
     inbox.failing!("Invalid credentials")
     inbox.pause!
+    Setting.current.update!(setup_finished_at: Time.current)
 
     get root_path
     expect(response.body).not_to include("refused the login")

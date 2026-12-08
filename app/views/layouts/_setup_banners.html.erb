@@ -1,19 +1,22 @@
 <%# The setup banners (onboarding spec, section 6): Finish setting up until setup finishes, then
-    each first Backfill while it runs, and the missing LLM key until one is saved. %>
-<% if (setting = setting_with_setup_left) %>
-  <% next_step = setting.open_setup_step %>
+    the first Backfill while it runs, and a missing LLM key or Inbox password until one is saved. %>
+<% if finish_setting_up_banner? %>
+  <% left = Setting.current.setup_steps_left %>
   <div class="banner banner-setup" role="status">
-    <strong>Finish setting up:</strong> <%= setting.setup_steps_left %> of <%= Setting::SETUP_STEPS.size %> steps left
-    (next: <%= Setting::SETUP_STEPS.fetch(next_step) %>).
-    <%= link_to "Resume", setup_path(anchor: "setup-#{next_step.dasherize}") %> or
-    <%# Shown now; #124 (Demo mode) wires it to the demo loader. %>
-    <button type="button" class="link" disabled>try it with demo data</button>.
+    <strong>Finish setting up:</strong> <%= left.size %> of <%= Setting::SETUP_STEPS.size %> steps left
+    (next: <%= Setting::SETUP_STEPS.fetch(left.first) %>).
+    <%= button_to "Resume", setup_path, method: :patch, params: { step: left.first }, class: "link", form_class: "inline" %>
+    or <%= render "layouts/demo_button", label: "try it with demo data", css: "link" %>.
   </div>
 <% end %>
 <% FirstBackfill.running.each do |backfill| %>
   <div class="banner banner-setup" role="status">
     <strong>Reading the last two months of <%= backfill.inbox.address %>…</strong>
-    <% if (total = backfill.total).positive? %><%= backfill.read %> of about <%= pluralize(total, "email") %>.<% end %>
+    <% if (total = backfill.email_count).positive? %>
+      <%= backfill.decided_count %> of about <%= pluralize(total, "email") %>.
+    <% else %>
+      No emails found yet.
+    <% end %>
     Opportunities appear on the board as they're found.
   </div>
 <% end %>
@@ -21,5 +24,11 @@
   <div class="banner banner-setup" role="status">
     <strong>Add an LLM key to start reading your mail.</strong> Emails wait until then.
     <%= link_to "Add a key", settings_path(anchor: "llm") %>
+  </div>
+<% end %>
+<% if inbox_password_missing? %>
+  <div class="banner banner-setup" role="status">
+    <strong>No Inbox has an app password,</strong> so no mail is read.
+    <%= link_to "Add an Inbox in Settings", settings_path %>
   </div>
 <% end %>

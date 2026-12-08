@@ -4,6 +4,7 @@ require "rails_helper"
 # spec/system/first_run_spec.rb and spec/system/blocked_finish_spec.rb; this covers the rest.
 RSpec.describe "Finishing setup", type: :request do
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
 
   def page = Nokogiri::HTML(response.body)
   def banners = page.css(".banner").map { _1.text.squish }
@@ -51,7 +52,7 @@ RSpec.describe "Finishing setup", type: :request do
     post setup_finish_path
     follow_redirect!
     expect(banners).to include(
-      "Reading the last two months of jordan.lee@gmail.com… Opportunities appear on the board as they're found.",
+      "Reading the last two months of jordan.lee@gmail.com… No emails found yet. Opportunities appear on the board as they're found.",
       "Add an LLM key to start reading your mail. Emails wait until then. Add a key"
     )
 
@@ -72,10 +73,64 @@ RSpec.describe "Finishing setup", type: :request do
     Setting.current.complete_setup_step!("llm", "skipped")
 
     get root_path
-    expect(banners).to include("Finish setting up: 4 of 6 steps left (next: First Inbox). Resume or try it with demo data.")
-    expect(page.at_css(".banner a", text: "Resume")["href"]).to eq(setup_path(anchor: "setup-inbox"))
+    expect(banners).to include("Finish setting up: 4 of 6 steps left (next: LLM key). Resume or try it with demo data.")
 
     get setup_path
     expect(banners.grep(/Finish setting up/)).to be_empty
+  end
+
+  it "names the first step still left as next, counting a First Inbox without a connected one, and Resume opens it" do
+    Opportunity.create!(stage: "applied") # not an empty tracker
+    setting = Setting.current
+    %w[time_zone mail inbox].each { setting.complete_setup_step!(_1, "done") }
+    %w[llm logos].each { setting.complete_setup_step!(_1, "skipped") }
+    Inbox.create!(provider: :gmail, address: "jordan.lee@gmail.com", app_password: "refused").failing!("Invalid credentials")
+    setting.complete_setup_step!("llm", "done")
+
+    get root_path
+    expect(banners).to include("Finish setting up: 3 of 6 steps left (next: First Inbox). Resume or try it with demo data.")
+
+    resume = page.at_css(".banner form:has(button:contains('Resume'))")
+    patch resume["action"], params: resume.css("input[type=hidden]").to_h { [ _1["name"], _1["value"] ] }
+    expect(Setting.current.open_setup_step).to eq("inbox")
+
+    connected_inbox("jordan@fastmail.example")
+    get root_path
+    expect(banners).to include("Finish setting up: 2 of 6 steps left (next: Company logos). Resume or try it with demo data.")
+  end
+
+  it "tells the owner Sync now reads nothing until setup finishes" do
+    connected_inbox
+    Setting.current.finish_setup_later!
+
+    post sync_path
+
+    expect(flash[:alert]).to eq("No mail is read until you finish setting up.")
+    expect(SyncInboxesJob).not_to have_been_enqueued
+  end
+
+  it "shows the Backfill banner only for Inboxes connected by Start reading my mail" do
+    connected_inbox
+    post setup_finish_path
+
+    travel 1.day do
+      connected_inbox("later@fastmail.example")
+      get root_path
+    end
+
+    expect(banners.grep(/Reading the last two months/)).to eq(
+      [ "Reading the last two months of jordan.lee@gmail.com… No emails found yet. Opportunities appear on the board as they're found." ]
+    )
+  end
+
+  it "warns once set up when no Inbox has an app password left" do
+    inbox = connected_inbox
+    post setup_finish_path
+    get root_path
+    expect(banners.grep(/No Inbox has an app password/)).to be_empty
+
+    inbox.destroy!
+    get root_path
+    expect(banners).to include("No Inbox has an app password, so no mail is read. Add an Inbox in Settings")
   end
 end
