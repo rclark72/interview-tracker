@@ -2,8 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
 
 // Drag a card to a column to change its Stage by hand. Dropping on Closed asks which final
-// Stage first. Dropping a card onto another card starts a hand merge into the card dropped on. Built on pointer events rather than HTML drag and drop, so it works with a
-// mouse, a pen or a finger.
+// Stage first. Dropping a card onto another card starts a hand merge into the card dropped on.
+// Built on pointer events rather than HTML drag and drop, so it works with a mouse, a pen or a
+// finger.
 export default class extends Controller {
   static targets = ["form", "stage", "dialog", "closeForm", "name", "column"]
 
