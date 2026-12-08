@@ -118,4 +118,21 @@
     <div class="row"><%= form.submit "Save" %></div>
   <% end %>
 </section>
+
+<section class="settings-section">
+  <h2>Company logos</h2>
+  <p class="mute">Company profiles show each Company's logo from Brandfetch's free Logo API. Sign up
+    at <a href="https://brandfetch.com/developers" target="_blank" rel="noopener">brandfetch.com/developers</a>
+    and paste the client ID here. Logos load straight from Brandfetch, so it sees which Companies you
+    open. Without one, Companies show their initials.</p>
+
+  <%= form_with model: @setting, url: settings_brandfetch_path, method: :patch, id: "brandfetch",
+                class: "settings-card panel" do |form| %>
+    <div class="field">
+      <%= form.label :brandfetch_client_id, "Brandfetch client ID" %>
+      <%= form.text_field :brandfetch_client_id, autocomplete: "off", placeholder: "Not saved" %>
+    </div>
+    <div class="row"><%= form.submit "Save" %></div>
+  <% end %>
+</section>
 </main>

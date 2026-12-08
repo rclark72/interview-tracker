@@ -34,6 +34,8 @@ Rails.application.routes.draw do
   resources :interviews, only: :show
   resources :companies, only: :update do
     resource :merge, only: %i[new create], module: :companies
+    # "Look up again" (create) and "Wrong company" (update) on the Company profile.
+    resource :profile, only: %i[create update], module: :companies
   end
   resources :contacts, only: [] do
     resource :merge, only: %i[new create], module: :contacts
@@ -54,5 +56,6 @@ Rails.application.routes.draw do
     resource :llm, only: :update, module: :settings
     resource :quiet_periods, only: :update, module: :settings
     resource :time_zone, only: :update, module: :settings
+    resource :brandfetch, only: :update, module: :settings
   end
 end

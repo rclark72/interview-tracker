@@ -15,6 +15,6 @@ class StageBoard
   private
 
   def opportunities
-    Opportunity.unmerged.includes(:company, :agency, :interviews).order(updated_at: :desc)
+    Opportunity.unmerged.includes({ company: %i[profile domains] }, :agency, :interviews).order(updated_at: :desc)
   end
 end

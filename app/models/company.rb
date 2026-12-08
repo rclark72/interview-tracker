@@ -4,6 +4,10 @@ class Company < ApplicationRecord
   has_many :opportunities, dependent: :restrict_with_error
   has_many :contacts, as: :employer, dependent: :nullify
   has_many :flags, as: :record, dependent: :destroy
+  has_one :profile, class_name: "CompanyProfile", dependent: :destroy
+
+  # A new Company gets its Company profile looked up once it is saved.
+  after_create_commit :look_up_profile_later
 
   validates :name, presence: true
 
@@ -22,5 +26,12 @@ class Company < ApplicationRecord
     end
 
     update!(name:)
+    # With an email domain the Company is still the same one; by name alone it may not be.
+    look_up_profile_later if domains.empty? && saved_change_to_name?
+  end
+
+  def look_up_profile_later
+    CompanyProfile.looking_up!(self)
+    LookUpCompanyProfileJob.perform_later(self)
   end
 end

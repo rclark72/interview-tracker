@@ -3,16 +3,31 @@ require "zlib"
 module HomeHelper
   BRAND_COLOURS = %w[#1d5fd1 #0f8a6a #7a4cc2 #b23a3a #d1452a #5c7a29 #c27c0e #33445c #8a5a2b #c2185b].freeze
 
-  # The Company's initials on a square in a colour that stays the same for the same name.
-  def brand_mark(name, size: 26)
+  # The Company's logo from Brandfetch, for its profile's website or else its email domain, when
+  # a client ID is saved, over its initials on a square in its brand colour. The initials show when the logo
+  # can't load. Without a profile the colour stays the same for the same name.
+  def brand_mark(name, size: 26, company: nil)
     initials = name.split(/\s+/).map { _1[0] }.join.first(2).upcase
-    colour = brand_colour(name)
-    tag.span(initials, class: "mono", aria: { hidden: true },
-                       style: "background:#{colour};width:#{size}px;height:#{size}px;font-size:#{(size * 0.42).round}px")
+    style = "background:#{brand_colour(name, company:)};width:#{size}px;height:#{size}px;font-size:#{(size * 0.42).round}px"
+    url = logo_url(company)
+    return tag.span(initials, class: "mono", aria: { hidden: true }, style:) unless url
+
+    tag.span(class: "mono has-logo", aria: { hidden: true }, style:, data: { controller: "logo" }) do
+      safe_join([ tag.span(initials),
+                  image_tag(url, alt: "", loading: "lazy", referrerpolicy: "origin",
+                                 data: { logo_target: "image", action: "error->logo#fallback" }) ])
+    end
   end
 
-  def brand_colour(name)
-    BRAND_COLOURS[Zlib.crc32(name) % BRAND_COLOURS.size]
+  # The Company profile's brand colour, else one picked from the name.
+  def brand_colour(name, company: nil)
+    profile_colour(company) || BRAND_COLOURS[Zlib.crc32(name) % BRAND_COLOURS.size]
+  end
+
+  def logo_url(company)
+    domain = company && (company.profile&.logo_domain || company.domain_names.first)
+    client_id = brandfetch_client_id
+    "https://cdn.brandfetch.io/domain/#{ERB::Util.url_encode(domain)}?c=#{ERB::Util.url_encode(client_id)}" if domain && client_id
   end
 
   def stage_label(stage)
@@ -26,5 +41,17 @@ module HomeHelper
   def week_day_label(day)
     label = day.date.strftime("%a %-d")
     day.today? ? "#{label} · today" : label
+  end
+
+  private
+
+  def profile_colour(company)
+    company&.profile&.brand_colour
+  end
+
+  def brandfetch_client_id
+    return @brandfetch_client_id if defined?(@brandfetch_client_id)
+
+    @brandfetch_client_id = Setting.current.brandfetch_client_id.presence
   end
 end

@@ -1,0 +1,61 @@
+require "rails_helper"
+
+RSpec.describe "The Company profile", type: :request do
+  include ActiveJob::TestHelper
+
+  let(:company) { Company.create!(name: "Northwind") }
+  let(:opportunity) { Opportunity.start!(stage: "applied", company:) }
+
+  before { company.profile.update!(status: :found, summary: "A namesake", website: "https://northwind.io") }
+
+  it "is looked up again on request" do
+    clear_enqueued_jobs
+
+    post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(response).to redirect_to(opportunity_path(opportunity))
+    expect(LookUpCompanyProfileJob).to have_been_enqueued.with(company)
+    expect(company.profile.reload).to be_looking_up
+  end
+
+  it "is cleared and looked up from the right website when it is the wrong company" do
+    clear_enqueued_jobs
+
+    patch company_profile_path(company), params: { website: "northwind.com" }
+
+    expect(company.profile.reload).to have_attributes(summary: nil, given_website: "northwind.com", status: "looking_up")
+    expect(LookUpCompanyProfileJob).to have_been_enqueued.with(company)
+    expect(flash[:notice]).to eq("Looking up Northwind at northwind.com.")
+  end
+
+  it "is only cleared when no website is given" do
+    clear_enqueued_jobs
+
+    patch company_profile_path(company), params: { website: "" }
+
+    expect(company.profile.reload).to have_attributes(summary: nil, status: "not_found")
+    expect(LookUpCompanyProfileJob).not_to have_been_enqueued
+  end
+
+  it "refuses a website that isn't one" do
+    patch company_profile_path(company), params: { website: "not a website" }
+
+    expect(flash[:alert]).to include("Given website")
+    expect(company.profile.reload.summary).to eq("A namesake")
+  end
+
+  it "shows the logo from Brandfetch for the profile's website once a client ID is saved" do
+    get opportunity_path(opportunity)
+    expect(response.body).not_to include("cdn.brandfetch.io")
+
+    Setting.current.update!(brandfetch_client_id: "spec-client")
+    get opportunity_path(opportunity)
+    expect(response.body).to include(%(src="https://cdn.brandfetch.io/domain/northwind.io?c=spec-client"))
+  end
+
+  it "saves the Brandfetch client ID in Settings" do
+    patch settings_brandfetch_path, params: { setting: { brandfetch_client_id: " id-123 " } }
+
+    expect(Setting.current.brandfetch_client_id).to eq("id-123")
+  end
+end

@@ -310,4 +310,41 @@ RSpec.describe "Opportunity page", type: :system do
       expect(find("##{dom_id(reply)}")).to have_no_css(".mtag")
     end
   end
+
+  it "shows the Company profile, its brand colour and its logo, falling back to initials" do
+    Setting.current.update!(brandfetch_client_id: "spec-client")
+    northwind.add_domain("northwind.com")
+    northwind.save!
+    northwind.profile.update!(status: :found, looked_up_by: :domain, looked_up_at: Time.current,
+                              summary: "Freight software for regional carriers.", headcount: "201-500",
+                              total_funding: "$120M", last_round: "Series C, $60M", last_round_on: "March 2026",
+                              website: "https://www.northwind.com", brand_colour: "#c2185b",
+                              sources: [ "https://www.crunchbase.com/organization/northwind" ])
+
+    visit opportunity_path(opportunity)
+
+    within("#company-profile") do
+      expect(page).to have_text("Freight software for regional carriers.")
+      expect(page).to have_text("201-500 people")
+      expect(page).to have_text("Series C, $60M, March 2026")
+      expect(page).to have_link("crunchbase.com")
+    end
+    expect(find(".hero")[:style]).to include("#c2185b")
+    # Brandfetch can't be reached from the specs, so the logo fails and the initials show.
+    expect(page).to have_css(".hero .mono:not(.has-logo)", text: "NF")
+    expect(page).to have_no_css(".mono img", visible: :all)
+  end
+
+  it "says why a Company has no profile and offers to look it up again" do
+    northwind.profile.update!(status: :failed, failure_reason: "No LLM key is saved yet.")
+
+    visit opportunity_path(opportunity)
+
+    within("#company-profile") do
+      expect(page).to have_text("No profile yet. No LLM key is saved yet.")
+      click_button "Look up again"
+    end
+    expect(page).to have_text("Looking up Northwind Freight.")
+    expect(northwind.profile.reload).to be_looking_up
+  end
 end

@@ -30,11 +30,15 @@ class LlmClient
   def provider = @setting.llm_provider
   def model = @setting.llm_model
 
-  def call(instructions:, input:, schema:)
+  # web_searches: lets the model search the web, at most that many times where the provider
+  # takes a cap (Anthropic); OpenAI and Gemini search as they see fit.
+  def call(instructions:, input:, schema:, web_searches: nil)
     raise NotSetUp, "no #{Setting::LLM_PROVIDERS.fetch(provider)} key is saved" unless @setting.llm_ready?
 
     started = @clock.call
-    message = chat.with_instructions(instructions).with_schema(schema).ask(input)
+    asking = chat.with_instructions(instructions).with_schema(schema)
+    asking = asking.with_provider_tools(**web_search(web_searches)) if web_searches
+    message = asking.ask(input)
     duration_ms = elapsed_ms(started)
     Answer.new(provider:, model:, content: message.content.to_s, parsed: parse(message),
                input_tokens: message.tokens&.input, output_tokens: message.tokens&.output, duration_ms:)
@@ -43,6 +47,11 @@ class LlmClient
   end
 
   private
+
+  # Provider tool options use each provider's own vocabulary; only Anthropic's takes a cap.
+  def web_search(limit)
+    { web_search: provider == "anthropic" ? { max_uses: limit } : {} }
+  end
 
   def chat
     context.chat(model:, provider: provider.to_sym).with_thinking(effort: :low).with_max_output_tokens(MAX_OUTPUT_TOKENS)

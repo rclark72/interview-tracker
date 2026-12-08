@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000046) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000047) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -22,6 +22,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000046) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "company_profiles", force: :cascade do |t|
+    t.integer "company_id", null: false
+    t.string "status", default: "looking_up", null: false
+    t.string "looked_up_by"
+    t.string "given_website"
+    t.string "website"
+    t.string "linkedin_url"
+    t.string "summary"
+    t.text "description"
+    t.string "industry"
+    t.string "headcount"
+    t.string "headquarters"
+    t.integer "founded_year"
+    t.string "ownership"
+    t.string "total_funding"
+    t.string "last_round"
+    t.string "last_round_on"
+    t.json "sources", default: [], null: false
+    t.string "brand_colour"
+    t.string "failure_reason"
+    t.datetime "looked_up_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_company_profiles_on_company_id", unique: true
   end
 
   create_table "contact_addresses", force: :cascade do |t|
@@ -284,6 +310,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000046) do
     t.integer "interviewing_quiet_days", default: 14, null: false
     t.integer "offer_quiet_days", default: 10, null: false
     t.string "time_zone", default: "Eastern Time (US & Canada)", null: false
+    t.string "brandfetch_client_id"
   end
 
   create_table "stage_changes", force: :cascade do |t|
@@ -313,6 +340,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000046) do
     t.index ["record_type", "record_id"], name: "index_suggested_changes_on_record"
   end
 
+  add_foreign_key "company_profiles", "companies"
   add_foreign_key "contact_addresses", "contacts"
   add_foreign_key "emails", "inboxes"
   add_foreign_key "extractions", "emails"

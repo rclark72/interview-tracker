@@ -1,0 +1,68 @@
+# What the web says about a Company: logo, brand colour, what it does, size, funding and links,
+# with the sources and when it was looked up (docs/adr/0001-company-profiles-from-the-web.md).
+# The owner can't edit it, only say it is the wrong company and give the right website.
+class CompanyProfile < ApplicationRecord
+  STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed" }.freeze
+  # What the lookup was anchored on: the website the owner gave, the Company's email domain, or
+  # its name alone.
+  LOOKED_UP_BY = { website: "website", domain: "domain", name: "name" }.freeze
+  OWNERSHIPS = { public: "public", private: "private" }.freeze
+
+  # The fields a lookup fills, cleared when the owner says it is the wrong company.
+  FACTS = %w[
+    website linkedin_url summary description industry headcount headquarters founded_year
+    ownership total_funding last_round last_round_on sources brand_colour
+  ].freeze
+
+  belongs_to :company
+
+  enum :status, STATUSES, validate: true
+  enum :looked_up_by, LOOKED_UP_BY, validate: { allow_nil: true }, prefix: true
+  enum :ownership, OWNERSHIPS, validate: { allow_nil: true }, prefix: true
+
+  normalizes :given_website, with: ->(website) { website.strip.presence }
+
+  validates :brand_colour, format: { with: /\A#\h{6}\z/, allow_nil: true }
+  validates :given_website, format: { with: %r{\A(https?://)?[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?\z}i, allow_nil: true }
+
+  # The host of a website, without "www.", or nil.
+  def self.host_of(website)
+    return if website.blank?
+
+    url = website.match?(%r{\A[a-z]+://}i) ? website : "https://#{website}"
+    URI.parse(url).host&.downcase&.delete_prefix("www.")
+  rescue URI::InvalidURIError
+    nil
+  end
+
+  # Marks the profile as being looked up, keeping what it showed until the new answer lands.
+  def self.looking_up!(company)
+    (company.profile || company.build_profile).tap do |profile|
+      profile.update!(status: :looking_up, failure_reason: nil)
+    end
+  end
+
+  # Every Company with no Company profile yet: those made before profiles existed.
+  def self.look_up_missing_later
+    Company.where.missing(:profile).find_each(&:look_up_profile_later)
+  end
+
+  # The domain the logo is fetched for: the website's, else the Company's first email domain.
+  def logo_domain
+    self.class.host_of(website) || company.domain_names.first
+  end
+
+  # The owner says it is the wrong company. The facts go; a website, when given, anchors the
+  # next lookup.
+  def wrong_company!(given_website: nil)
+    transaction do
+      assign_attributes(FACTS.index_with { nil }.merge("sources" => []))
+      update!(given_website:, status: :not_found, looked_up_by: nil, failure_reason: "You said it was the wrong company.")
+      company.flags.where(change_kind: :profile, state: :open).destroy_all
+    end
+  end
+
+  def shows_facts?
+    FACTS.excluding("sources", "brand_colour").any? { self[_1].present? }
+  end
+end

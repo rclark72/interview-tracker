@@ -8,8 +8,9 @@ class Flag < ApplicationRecord
   STATES = { open: "open", confirmed: "confirmed", undone: "undone" }.freeze
 
   # created: the Email started the record. matched: the Email was linked to an Opportunity.
-  # field: a field was filled. stage: the Stage moved.
-  CHANGE_KINDS = { created: "created", matched: "matched", field: "field", stage: "stage" }.freeze
+  # field: a field was filled. stage: the Stage moved. profile: a Company profile was looked up
+  # that may be the wrong company.
+  CHANGE_KINDS = { created: "created", matched: "matched", field: "field", stage: "stage", profile: "profile" }.freeze
 
   REASONS = {
     low_confidence: "low_confidence",
@@ -17,7 +18,9 @@ class Flag < ApplicationRecord
     new_agency: "new_agency",
     several_candidates: "several_candidates",
     offer_or_final_stage: "offer_or_final_stage",
-    quiet_period: "quiet_period"
+    quiet_period: "quiet_period",
+    profile_by_name: "profile_by_name",
+    profile_website_mismatch: "profile_website_mismatch"
   }.freeze
 
   # The Stages whose arrival is always flagged.
@@ -31,12 +34,13 @@ class Flag < ApplicationRecord
   enum :reason, REASONS, validate: true
 
   validates :field_name, presence: true, if: -> { field? || stage? }
-  validates :email, presence: true, unless: :quiet_period?
+  validates :email, presence: true, unless: -> { quiet_period? || profile? }
 
   # The Opportunity the owner opens to see this change: the record itself, else the Opportunity
   # the Email gave this Company or Agency to.
   def opportunity
     return record if record.is_a?(Opportunity)
+    return record.opportunities.first unless email
 
     email.opportunities.find { _1.public_send(organization_key) == record_id } || record.opportunities.first
   end
@@ -54,6 +58,7 @@ class Flag < ApplicationRecord
       when "field" then undo_field!
       when "matched" then unlink_email!
       when "created" then record.is_a?(Opportunity) ? undo_new_opportunity! : undo_new_organization!
+      when "profile" then record.profile&.wrong_company!
       end
       # Undoing a new record removes the record, and its Flags with it.
       update!(state: :undone) if Flag.exists?(id)
