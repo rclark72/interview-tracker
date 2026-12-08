@@ -426,3 +426,58 @@ this list is the order.
 | S22 | [Hand merges](https://github.com/rclark72/interview-tracker/issues/48) | S21 |
 | S23 | [Filtered emails page and send-on](https://github.com/rclark72/interview-tracker/issues/49) | S7, S19 |
 | S24 | [Follow-ups and Waiting on them in the UI](https://github.com/rclark72/interview-tracker/issues/50) | S18, S20 |
+
+## 15. Specs for first run, the walkthrough and demo
+
+Decided with the owner on 2026-12-08 ([#114](https://github.com/rclark72/interview-tracker/issues/114)).
+The behaviour is set by [#106](https://github.com/rclark72/interview-tracker/issues/106),
+[#110](https://github.com/rclark72/interview-tracker/issues/110) and
+[#113](https://github.com/rclark72/interview-tracker/issues/113); this section only says how it is
+tested. Existing conventions hold: WebMock blocks the network, `FakeImap` stands in through
+`Imap::Session.connect`, and system specs are long single-journey examples.
+
+**System specs: three journeys, no more**
+- Real setup: welcome, time zone, LLM key passes, Gmail Inbox connects, Brandfetch skipped,
+  Start reading my mail, then the Backfill banner.
+- Blocked Finish: the Inbox is refused, Finish shows its blocked state, Finish later, the banner
+  reads "N of 6 steps left", and Resume reopens the checklist at the right step.
+- Demo: Try it with demo data, the demo banner on the board, Reset demo with fresh dates, then Set
+  it up for real, which opens the walkthrough showing the saved LLM key as saved.
+- System specs only need the "works" responses; every failure is covered below.
+
+**Key tests**
+- LLM: one table-driven service spec per provider (Anthropic, OpenAI, Gemini). WebMock returns a
+  status and body for each outcome: works, can't search, wrong key, no credits, rate limited; no
+  network is `to_timeout` or `to_raise(SocketError)`. The spec asserts the outcome, not the copy.
+- Error fixtures are hand-written from each provider's error docs, with the doc URL in a comment
+  beside each, since real no-credit or free-tier accounts can't be kept for recording.
+- Inboxes: `FakeImap`'s `refuse_login:` gets a table of each `Inbox::PROVIDERS` provider's real NO
+  text, plus a connect-level failure for no network. One table-driven `InboxConnectionTest` spec
+  checks each maps to its named cause, with the raw server text kept.
+- Brandfetch: WebMock the one known logo URL, a 200 image for "Logos work" and one response per
+  `x-bf-error` reason, in a service spec.
+- Copy: one request spec stubs the key-test services and checks #113's exact text and fix link
+  for every outcome of all three.
+
+**Demo**
+- The demo loader's spec replaces `spec/db/seeds_spec.rb`. It asserts everything #106 lists (a body
+  on every Email, each Flag kind, a Suggested change on a Locked field, a Merge suggestion, every
+  Follow-up kind with one overdue, Filtered emails, a name-only Company, no stored Company profiles)
+  and checks relative dates under `travel_to`. Two thin specs show `db:seed` and the demo button both
+  call it.
+- Guards: sync, extraction and Send on each get a spec at their entry point showing nothing runs in
+  demo (no `FakeImap` login, no LLM request). A request spec shows Test connection, Send on, Look up
+  again and Add Inbox answer "Not available in demo".
+- Nothing leaves the machine: one spec loads the demo, runs every scheduled job and asserts WebMock
+  saw no request with no keys saved, and only Brandfetch and Company profile lookups once those keys
+  are saved.
+- Model specs: the tracker counts as empty with an Inbox that has a saved password and no mail read.
+  Reset demo and Set it up for real keep the LLM keys, the Brandfetch client ID and an unread Inbox,
+  and reset the rest of Settings.
+
+**`bin/setup` preflight**
+- The Ruby, Redis and port checks move into a plain class in `lib/` with the command runner and
+  environment injected, like `DevBranch`. Its spec uses canned outputs: wrong Ruby version, each
+  version manager's hint, Redis 6.0.16, something already on `REDIS_PORT`, Fedora's Valkey.
+- The `sh` preflight that reports a missing Ruby gets one spec running it with a temporary `PATH`
+  of stub executables. Real macOS and Fedora machines are not tested in CI.
