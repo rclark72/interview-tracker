@@ -43,6 +43,14 @@ RSpec.describe "Setup checklist keys", type: :request do
       expect(help.text.squish).to include("On the free tier, Google may use and have reviewers read the emails sent through this key; billing stops that.")
     end
 
+    it "keeps the model picked in Settings when the owner saves a key for the provider already in use" do
+      Setting.current.update!(llm_model: "gemini-3.1-flash-lite")
+
+      patch setup_llm_path, params: { provider: "gemini", key: "AIza-typed" }
+
+      expect(Setting.current).to have_attributes(llm_model: "gemini-3.1-flash-lite", gemini_api_key: "AIza-typed")
+    end
+
     it "saves and tests the key, shows the result below it, and shows it as saved" do
       patch setup_llm_path, params: { key: " sk-ant-typed " }
       show_checklist
@@ -135,6 +143,16 @@ RSpec.describe "Setup checklist keys", type: :request do
       post test_setup_inbox_path(Inbox.sole)
       show_checklist
       expect(InboxConnectionTest).to have_received(:call).twice
+    end
+
+    it "lets an Other IMAP server Inbox clear its optional server fields" do
+      inbox = Inbox.create!(provider: :other, address: "me@mail.example", host: "imap.mail.example", port: 993,
+                            login: "me", sent_mailbox: "Sent Items")
+
+      patch setup_inbox_path(inbox), params: { inbox: { address: "", app_password: "", host: "imap.mail.example", port: "993",
+                                                        security: "tls", login: "", sent_mailbox: "" } }
+
+      expect(inbox.reload).to have_attributes(address: "me@mail.example", login: "", sent_mailbox: "")
     end
 
     it "shows the errors of an Inbox that can't be saved" do

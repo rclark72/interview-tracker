@@ -49,6 +49,8 @@ class Inbox < ApplicationRecord
     }
   }.freeze
   PORT = 993
+  # What the owner types for Other IMAP server; every other provider's come from PROVIDERS.
+  SERVER_FIELDS = %i[host port security login sent_mailbox].freeze
   SECURITIES = { "tls" => "TLS", "starttls" => "STARTTLS" }.freeze
   PROVIDER_NAMES = PROVIDERS.transform_values { _1[:name] }.freeze
   # not_set_up: no password yet, or a new one not yet tried. failing: the server refused the
@@ -91,6 +93,10 @@ class Inbox < ApplicationRecord
   scope :with_password, -> { where("app_password IS NOT NULL AND app_password != ''") }
   # Inboxes whose first 2-month backfill has finished (see InboxPoll).
   scope :backfilled, -> { where.not(backfilled_at: nil) }
+  # Inboxes the tracker has read mail from: a folder read, a Backfill finished or an Email stored.
+  scope :with_mail_read, lambda {
+    where(id: MailboxCursor.select(:inbox_id)).or(where.not(first_backfilled_at: nil)).or(where(id: Email.select(:inbox_id)))
+  }
   scope :paused, -> { where.not(paused_at: nil) }
   scope :unpaused, -> { where(paused_at: nil) }
   # The Inboxes a poll reads: those with a password whose login wasn't refused, unless Paused.

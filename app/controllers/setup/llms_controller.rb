@@ -1,14 +1,17 @@
 module Setup
-  # The checklist's LLM key step. Choosing a provider puts its model in use. A key typed is saved
-  # and tested at once (LlmKeyTest, as in Settings), and kept even when its test fails.
+  # The checklist's LLM key step. Choosing another provider puts its model in use; the provider
+  # already in use keeps the model picked in Settings. A key typed is saved and tested at once
+  # (LlmKeyTest, as in Settings), and kept even when its test fails.
   class LlmsController < SetupsController
     def update
       setting = Setting.current
       provider = params[:provider].presence || setting.llm_provider
       return head(:not_found) unless Setting::LLM_PROVIDERS.key?(provider)
 
+      setting.llm_model = Setting.setup_model_for(provider) unless provider == setting.llm_provider
       key = params[:key].to_s.strip.presence
-      setting.update!({ llm_model: Setting.setup_model_for(provider) }.merge(key ? { Setting::KEY_COLUMNS.fetch(provider) => key } : {}))
+      setting[Setting::KEY_COLUMNS.fetch(provider)] = key if key
+      setting.save!
       key ? redirect_with_test(setting) : redirect_to(setup_path(anchor: "setup-llm"), status: :see_other)
     end
 

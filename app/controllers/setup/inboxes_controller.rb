@@ -3,17 +3,16 @@ module Setup
   # (InboxConnectionTest, as in Settings), and kept even if the test fails; a blank one keeps the
   # saved password.
   class InboxesController < SetupsController
-    SERVER_FIELDS = Settings::InboxesController::SERVER_FIELDS
+    include InboxParams
 
     def create
-      inbox = Inbox.new(params.fetch(:inbox, {}).permit(:provider, *SERVER_FIELDS, :address, :app_password).compact_blank)
+      inbox = Inbox.new(new_inbox_params)
       save_and_test(inbox) { inbox.save }
     end
 
     def update
       inbox = Inbox.find(params[:id])
-      fields = inbox.other? ? [ *SERVER_FIELDS, :address, :app_password ] : %i[address app_password]
-      save_and_test(inbox) { inbox.update(params.fetch(:inbox, {}).permit(*fields).compact_blank) }
+      save_and_test(inbox) { inbox.update(inbox_params(inbox)) }
     end
 
     # Test again, with the saved password.

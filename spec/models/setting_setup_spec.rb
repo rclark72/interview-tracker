@@ -19,6 +19,19 @@ RSpec.describe Setting, "setup progress" do
       expect(Setting.tracker_empty?).to be(false)
     end
 
+    it "isn't empty once an Inbox has had a folder read, even with no Email stored" do
+      inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.com", app_password: "abcd efgh ijkl mnop")
+      inbox.mailbox_cursors.create!(mailbox: "[Gmail]/All Mail", uidvalidity: 1, last_uid: 0)
+
+      expect(Setting.tracker_empty?).to be(false)
+    end
+
+    it "isn't empty once an Inbox's Backfill has finished, even with its cursors gone" do
+      Inbox.create!(provider: :gmail, address: "owner@gmail.com", app_password: "abcd efgh ijkl mnop", backfilled_at: 1.day.ago)
+
+      expect(Setting.tracker_empty?).to be(false)
+    end
+
     it "isn't empty with an Opportunity" do
       Opportunity.start!(role_title: "Staff Engineer")
 

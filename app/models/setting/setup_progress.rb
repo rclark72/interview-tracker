@@ -48,8 +48,8 @@ class Setting
       def setup_model_for(provider) = LLM_MODELS.find { |_, model| model[:provider] == provider }.first
 
       # No Opportunities and no Inbox with mail read. An Inbox with a saved password and no mail
-      # read still counts as empty. Every Email belongs to an Inbox.
-      def tracker_empty? = !Opportunity.exists? && !Email.exists?
+      # read still counts as empty.
+      def tracker_empty? = !Opportunity.exists? && !Inbox.with_mail_read.exists?
     end
   end
 end
