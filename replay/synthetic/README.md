@@ -9,8 +9,9 @@ and a job alert.
 
 The owner withdrawing is modelled as the recruiter's reply confirming the withdrawal
 (`withdrawal-acknowledged.eml`, after the invitation in `withdrawal-schedule.eml`), not as the
-owner's own message: replay stores the owner's sent mail without an LLM call, so a withdrawal
-written by the owner would never be extracted or scored.
+owner's own message: the owner's sent mail only gets the sent-mail call, which can close
+Deadlines but not move a Stage, so a withdrawal written by the owner would never be extracted or
+scored.
 
 Everything here is fictional. Every person, company and address is made up and on a reserved
 `.example` domain, except the ATS rejection, which comes from an applicant tracking host on

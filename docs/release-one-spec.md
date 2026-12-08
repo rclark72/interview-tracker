@@ -330,23 +330,25 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 
 Source: [Replay and evaluation tool](https://github.com/rclark72/interview-tracker/issues/19).
 
-- `bin/rails replay` runs the app's real prefilter, preparation, extraction and applying code over
-  the samples in `SAMPLES_DIR` (default `~/interview-tracker-samples`) and refuses to run if that
+- `bin/rails replay` runs the app's real prefilter, preparation, extraction and applying code,
+  the sent-mail call, the Follow-up rules and the Quiet period over the samples in `SAMPLES_DIR` (default `~/interview-tracker-samples`) and refuses to run if that
   folder is inside a git repository, sharing the sample fetcher's check.
 - It reads LLM keys and the model from the checkout's real database, then switches to an empty
-  throwaway database and feeds the samples in date order. It never writes the real database.
+  throwaway database and feeds the samples in date order, as of each sample's own date, as mail
+  arriving after the first backfill. It never writes the real database.
   `--model` overrides the model for one run.
 - Classification: `relevant` against `label`; missed interview Emails and passed Lookalikes are
   counted separately and listed, missed interview mail first.
 - Extraction: after each Email, the matched Opportunity is checked against `company` (case and
   "Inc"/"Ltd" ignored), `role` (close title match) and `stage` (exact). Every message of a
-  labelled thread must land on the same Opportunity. Participants, Interviews and Follow-ups are
-  shown, not scored.
+  labelled thread must land on the same Opportunity. Stage changes, Participants, Interviews and
+  Follow-ups are shown, not scored. Stage is read straight after the Email is applied, so a later
+  move to Ghosted doesn't change its score.
 - Each run is saved in the samples folder with model, prompt version, raw answers, tokens and
   time. The Markdown report shows total cost from a price table in the app and, at the top, which
   Emails changed since the previous run or a named run.
-- Answers are reused when model, prompt version and prepared text are unchanged; `--fresh` forces
-  new calls.
+- Answers are reused when model, prompt version and prepared text are unchanged, and for a
+  sent-mail call the Opportunity and open Deadlines it was given; `--fresh` forces new calls.
 - About 10 synthetic Emails are committed with their own labels (blunt rejection, vague
   rejection, ATS rejection, offer, comp call, reference request, owner withdrawing, agency says
   filled, and similar), scored separately and marked synthetic. They live in `replay/synthetic/`,

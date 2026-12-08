@@ -7,6 +7,6 @@ offer.eml,gmail,interview,offer,Brightwater Health,Senior Software Engineer,offe
 comp-call.eml,gmail,interview,scheduling,Lumen & Pine,Staff Engineer,screening,,Recruiter asks for a compensation call
 reference-request.eml,gmail,interview,deadline,Copperleaf Systems,Solutions Architect,interviewing,,Reference request with a date
 withdrawal-schedule.eml,gmail,interview,scheduling,Halcyon Freight,Frontend Engineer,interviewing,halcyon,Final round invitation
-withdrawal-acknowledged.eml,gmail,interview,withdrawal,Halcyon Freight,Frontend Engineer,withdrawn,halcyon,"Owner withdrawing, modelled as the recruiter's reply confirming it: the owner's own sent mail gets no LLM call"
+withdrawal-acknowledged.eml,gmail,interview,withdrawal,Halcyon Freight,Frontend Engineer,withdrawn,halcyon,"Owner withdrawing, modelled as the recruiter's reply confirming it: the owner's own sent mail gets only the sent-mail call"
 applied.eml,gmail,interview,application,Ferncastle,Site Reliability Engineer,applied,,Application received
 job-alert.eml,gmail,lookalike,job_alert,,,,,Job alert naming roles

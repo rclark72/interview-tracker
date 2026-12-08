@@ -83,37 +83,44 @@ resolves `*.localhost` only from macOS 26, so on older macOS use Chrome or Firef
 the labelled samples the [sample fetcher](tools/sample_fetcher/README.md) saved in `SAMPLES_DIR`
 (default `~/interview-tracker-samples`, refused if inside a git repository). It reads the model
 in use and the LLM keys from the checkout's database, then feeds the samples in date order into
-an empty throwaway database, so the real one is never written.
+an empty throwaway database, so the real one is never written. Each Email goes through the same
+processing as in the app (`EmailProcessing`): incoming mail the prefilter passes gets the main
+call, and the owner's own sent mail gets the narrow sent-mail call when it may close an open
+Deadline. Time is the samples' own: before each sample, and once after the last, the Follow-up
+rules and the Quiet period run as of that sample's date, so Follow-ups close and Opportunities
+go Ghosted as they would have. The samples count as mail arriving after the first backfill.
 
 - `--model MODEL` uses another of the app's models for this run.
 - `--fresh` calls the LLM for every Email. Otherwise an answer saved by an earlier run is reused
-  when the model, prompt version and prepared text are unchanged, so re-scoring costs nothing.
+  when the model, prompt version and prepared text are unchanged, and for a sent-mail call the
+  Opportunity and open Deadlines it was given too, so re-scoring costs nothing.
 - `--since RUN` lists changes against that saved run (its id, or the start of one) instead of
   the previous run.
 
 Each run is saved under `SAMPLES_DIR/replay-runs/`: a JSON file with the model, prompt version,
 every raw answer, tokens and time, and the Markdown report beside it. The report is also
 printed. At the top it lists the Emails whose result changed since the earlier run, then the
-counts: LLM calls (new, reused, failed), tokens, cost from the app's price table, interview
+counts: LLM calls (new, reused, failed, and how many were sent-mail calls), tokens, cost from the app's price table, interview
 Emails caught and missed, Lookalikes stopped and passed, LLM errors, and the company, Role and
 Stage scores. Missed interview Emails, passed Lookalikes and LLM errors are listed in that
 order, then extraction misses, labelled threads that split across Opportunities, the
-Opportunities made (Participants and Interviews shown, not scored), and every Email, with `cut`
+Opportunities made (Stage changes, Participants, Interviews and Follow-ups shown, not scored),
+and every Email, with `cut`
 marking one cut to length before the LLM saw it.
 
 Every full run also replays the synthetic Emails committed in
 [`replay/synthetic/`](replay/synthetic/README.md): eleven made-up, labelled Emails covering blunt,
 vague and ATS rejections, an agency saying the role is filled, an offer, a compensation call, a
 reference request and the owner withdrawing (modelled as the recruiter's reply confirming it, as
-the owner's own sent mail gets no LLM call). They are replayed from their own empty database, so
+the owner's own sent mail only gets the sent-mail call, which can close Deadlines but not move a
+Stage). They are replayed from their own empty database, so
 they never become candidates for the samples' Emails, and reported after the samples under
 "Synthetic Emails" with their own counts and scores and every section title prefixed "Synthetic:".
 Their answers are saved and reused like the samples', and their lines in the saved run are marked
 `"synthetic": true` and named `synthetic/<file>`. They are written to a made-up owner,
 `alex@candidate.example`, and contain no real mail.
 
-Known limits: Follow-ups are not shown yet, as they need Deadlines from the Follow-ups slice.
-A reused answer names Opportunities by the ids of the run that saved it; if earlier Emails now
+Known limits: a reused answer names Opportunities by the ids of the run that saved it; if earlier Emails now
 make different Opportunities, it can match the wrong one, so use `--fresh` after changing how
 Opportunities are made.
 

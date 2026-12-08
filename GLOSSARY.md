@@ -60,7 +60,7 @@ A move of an **Opportunity** to a new **Stage**, with its date and the **Email**
 The **Stage** an **Opportunity** moves to when its **Quiet period** runs out. A Prospect never becomes Ghosted, because it waits on the owner, not the other side.
 
 **Quiet period**:
-How long an **Opportunity** at a given **Stage** can go without hearing from the other side before it becomes Ghosted. Each open **Stage** has its own. It starts again on any incoming **Email** related to the **Opportunity**, on a **Stage change** made by the owner, and when a scheduled **Interview** takes place. The owner's own sent mail does not restart it. It pauses while the owner has an open Reply owed or Deadline **Follow-up**, and starts again when the last one closes.
+How long an **Opportunity** at a given **Stage** can go without hearing from the other side before it becomes Ghosted. Each open **Stage** has its own. It starts again on any incoming **Email** related to the **Opportunity**, on a **Stage change** made by the owner, and when a scheduled **Interview** takes place. The owner's own sent mail does not restart it. It pauses while the owner has an open Reply owed or Deadline **Follow-up**, and starts again when the last one closes, unless it closed only because it was too old when the first backfill read it.
 _Avoid_: timeout, silence window.
 
 **Follow-up**:
