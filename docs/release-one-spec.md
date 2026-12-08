@@ -18,9 +18,9 @@ low-cost hosted LLM that finds **Opportunities**, **Companies**, **Agencies**, *
   button runs a poll at once.
 - It never changes anything in an Inbox.
 
-Out of scope for release one: web enrichment (branding, job listings, salary data, funding,
-compiled research), multiple users, guided onboarding, calendar sync (an .ics download per
-Interview instead), hosting, and reading the text of PDF or document attachments.
+Out of scope for release one: web enrichment beyond the Company profile (job listings, salary
+data, news, compiled research; see [ADR 0001](adr/0001-company-profiles-from-the-web.md)),
+multiple users, guided onboarding, calendar sync (an .ics download per Interview instead), hosting, and reading the text of PDF or document attachments.
 
 ## 2. Stack and dev loop
 
@@ -313,7 +313,7 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   then its Conversations (below). The timeline keeps one line per related Email, leaves out the
   owner's sent replies, and each Email line jumps to that message among the Conversations.
 - Side column: Company panel (domains, People with their part, other Opportunities at the same
-  Company or Agency, the owner's Company notes, an empty enrichment placeholder), then the Role
+  Company or Agency, the owner's Company notes, the Company profile), then the Role
   fields and the offer note.
 
 ### Conversations on the Opportunity page

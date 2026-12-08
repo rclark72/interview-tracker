@@ -12,6 +12,10 @@ _Avoid_: application (clashes with the framework's own Application), job, lead.
 The organization that would employ the owner. Recognised by its own email domains, never by an applicant tracking system's or a personal mail domain.
 _Avoid_: employer, client (when an **Agency** says "client" it means a **Company**).
 
+**Company profile**:
+What the web says about a **Company**: its logo, brand colour, what it does, industry, size, headquarters, year founded, whether it is public or private, its funding, its website and LinkedIn page, the sources, and when it was looked up. Looked up by the **Company**'s email domain, or by its name when it has no domain. The owner cannot edit it, only say it is the wrong company and give the right website.
+_Avoid_: enrichment, company info, research (none of it comes from the owner's **Emails**).
+
 **Agency**:
 An organization that places the owner with a **Company** but would not employ them. An **Opportunity** can come via an **Agency**.
 _Avoid_: recruiter (that is a **Contact**), company.
@@ -78,7 +82,7 @@ A field the owner has edited by hand. Only the owner changes it until they unloc
 A change to a field that already has a value, read from an **Email** and waiting for the owner. Empty fields are filled without one.
 
 **Flag**:
-A mark on a change already made that the owner should check: one made from an **Email** because it was uncertain or consequential, or a move to Ghosted when the **Quiet period** ran out, which has no **Email**. The owner confirms or undoes it.
+A mark on a change already made that the owner should check: one made from an **Email** because it was uncertain or consequential, a move to Ghosted when the **Quiet period** ran out, or a **Company profile** that may be the wrong company because it was looked up by name alone or its website matches none of the **Company**'s email domains. The last two have no **Email**. The owner confirms or undoes it; undoing a **Company profile** clears it so the owner can give the right website.
 
 **Merge suggestion**:
 A proposal that two **Opportunities** are the same, for the owner to merge or dismiss. The tracker never merges on its own.
