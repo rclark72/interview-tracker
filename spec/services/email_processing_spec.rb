@@ -36,6 +36,19 @@ RSpec.describe EmailProcessing do
       expect(processing.waiting).to contain_exactly(waiting, old_prompt, other_model, failed_once)
     end
 
+    it "keeps holding an Email whose calls failed because of the key, however many did" do
+      opportunity = Opportunity.start!(stage: :interviewing, company: acme)
+      opportunity.follow_ups.create!(kind: :deadline, what: "Take-home", due_on: Date.new(2026, 12, 10), source: :by_hand)
+      incoming = waiting_email
+      submission = waiting_email(direction: :sent, from_address: spec_inbox.address, to_addresses: [ "jo@acme.example" ])
+      4.times do
+        extraction(incoming, error: "401", key_failure: "wrong_key")
+        extraction(submission, kind: :sent_mail, opportunity:, error: "402", key_failure: "no_credits")
+      end
+
+      expect(processing.waiting).to contain_exactly(incoming, submission)
+    end
+
     it "holds the owner's sent mail related to an open Deadline, oldest first" do
       opportunity = Opportunity.start!(stage: :interviewing, company: acme)
       opportunity.follow_ups.create!(kind: :deadline, what: "Take-home", due_on: Date.new(2026, 12, 10), source: :by_hand)
@@ -82,6 +95,30 @@ RSpec.describe EmailProcessing do
       expect(email.extractions.sole.error).to be_present
       expect(processed.landed).to be_empty
       expect(email.reload.processing_state).to eq("unprocessed")
+    end
+
+    it "marks the key failing when a call fails because of it, and keeps the Email waiting" do
+      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(
+        status: 401, headers: { "Content-Type" => "application/json" },
+        body: { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }.to_json
+      )
+      email = waiting_email
+
+      EmailProcessing::MAX_FAILURES.times { processing.process(email) }
+
+      expect(Setting.current).to have_attributes(llm_key_failing?: true, llm_key_failure: :wrong_key)
+      expect(email.extractions.map(&:key_failure)).to all(eq("wrong_key"))
+      expect(processing.waiting).to eq([ email ])
+    end
+
+    it "doesn't blame the key when the provider fails for another reason" do
+      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(status: 400, body: { error: { message: "bad request" } }.to_json)
+      email = waiting_email
+
+      processing.process(email)
+
+      expect(Setting.current).not_to be_llm_key_failing
+      expect(email.extractions.sole).to have_attributes(key_failure: nil, error: be_present)
     end
 
     it "leaves an Email that is not waiting alone" do

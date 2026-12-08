@@ -77,6 +77,6 @@ class SentMailDeadlines
   def done?(email, opportunity)
     calls = Extraction.sent_mail.where(email:, opportunity:, model: @model,
                                        prompt_version: Extraction::Prompt::VERSION)
-    calls.answered.exists? || calls.where.not(error: nil).count >= EmailProcessing::MAX_FAILURES
+    calls.answered.exists? || calls.counted_failures.count >= EmailProcessing::MAX_FAILURES
   end
 end

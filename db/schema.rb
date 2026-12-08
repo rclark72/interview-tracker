@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000053) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000054) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -137,6 +137,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000053) do
     t.integer "duration_ms"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "key_failure"
     t.index ["email_id", "kind", "model", "prompt_version"], name: "idx_on_email_id_kind_model_prompt_version_8b74e3b26b"
     t.index ["email_id"], name: "index_extractions_on_email_id"
     t.index ["opportunity_id"], name: "index_extractions_on_opportunity_id"
