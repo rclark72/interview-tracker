@@ -1,0 +1,65 @@
+require "rails_helper"
+
+RSpec.describe InterviewDuplicates do
+  let(:opportunity) { Opportunity.start!(stage: "interviewing", company: Company.create!(name: "Providi")) }
+  let(:uid) { "040000008200E00074C5B7101A82E008" }
+  let(:wednesday) { Time.utc(2026, 12, 9, 21) }
+  let(:friday) { Time.utc(2026, 12, 11, 20) }
+
+  def interview(**attributes)
+    opportunity.interviews.create!(kind: :technical, status: :scheduled, duration_minutes: 60, **attributes)
+  end
+
+  it "keeps the latest invite of a rescheduled Interview, and folds a copy without an invite into it" do
+    notice = interview(starts_at: wednesday, time_zone: "America/New_York")
+    first_invite = interview(starts_at: wednesday, time_zone: "America/Denver", calendar_uid: uid, calendar_sequence: 1)
+    reschedule = interview(starts_at: friday, time_zone: "America/Denver", calendar_uid: uid, calendar_sequence: 2)
+
+    folded = described_class.collapse!(opportunity)
+
+    expect(folded).to contain_exactly(notice, first_invite)
+    expect(opportunity.interviews.reload).to eq([ reschedule ])
+    expect(reschedule.reload.starts_at).to eq(friday)
+  end
+
+  it "moves the folded Interview's Contacts, Flags and notes, and drops its duplicate Prep" do
+    caleb = Contact.create!(name: "Caleb Anthony")
+    kept = interview(starts_at: friday, calendar_uid: uid, calendar_sequence: 2)
+    other = interview(starts_at: wednesday, calendar_uid: uid, calendar_sequence: 1, notes: "Systems design")
+    other.interview_contacts.create!(contact: caleb)
+    flag = Flag.create!(record: other, change_kind: "created", reason: "low_confidence",
+                         email: Email.create!(email_attributes))
+    kept_prep = opportunity.follow_ups.create!(kind: :prep, source: :interview, interview: kept, what: "Prepare")
+    opportunity.follow_ups.create!(kind: :prep, source: :interview, interview: other, what: "Prepare")
+
+    described_class.collapse!(opportunity)
+
+    kept.reload
+    expect(kept.contacts).to eq([ caleb ])
+    expect(kept.notes).to eq("Systems design")
+    expect(flag.reload.record).to eq(kept)
+    expect(opportunity.follow_ups.prep).to eq([ kept_prep ])
+  end
+
+  it "leaves different Interviews alone" do
+    screen = interview(kind: :phone_screen, starts_at: wednesday)
+    technical = interview(starts_at: wednesday)
+    other_invite = interview(starts_at: friday, calendar_uid: "other", calendar_sequence: 0)
+    same_time_other_invite = interview(starts_at: friday, calendar_uid: uid, calendar_sequence: 0)
+    proposed = opportunity.interviews.create!(kind: :technical, status: :proposed)
+
+    expect(described_class.collapse!(opportunity)).to be_empty
+    expect(opportunity.interviews.reload)
+      .to contain_exactly(screen, technical, other_invite, same_time_other_invite, proposed)
+  end
+
+  it "runs when a hand merge brings the copies together" do
+    other = Opportunity.start!(stage: "interviewing", company: opportunity.company)
+    interview(starts_at: friday, calendar_uid: uid, calendar_sequence: 2)
+    other.interviews.create!(kind: :technical, status: :scheduled, starts_at: wednesday, calendar_uid: uid, calendar_sequence: 1)
+
+    HandMerge.new(opportunity, other).merge!
+
+    expect(opportunity.reload.interviews.map(&:starts_at)).to eq([ friday ])
+  end
+end
