@@ -309,10 +309,32 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   Opportunity ends on a red (Rejected) or grey (Withdrawn, Ghosted) marker.
 - Main column: its review items; What's next (Follow-ups with source and due date, Done / Not
   needed, Reopen, "Add a follow-up"); Interview cards (kind, time, people, notes, .ics download);
-  Prep notes (free text); the timeline of Emails, Stage changes, Interviews and closed Follow-ups.
+  Prep notes (free text); the timeline of Emails, Stage changes, Interviews and closed Follow-ups;
+  then its Conversations (below). The timeline keeps one line per related Email, leaves out the
+  owner's sent replies, and each Email line jumps to that message among the Conversations.
 - Side column: Company panel (domains, People with their part, other Opportunities at the same
   Company or Agency, the owner's Company notes, an empty enrichment placeholder), then the Role
   fields and the offer note.
+
+### Conversations on the Opportunity page
+
+- Every Conversation holding at least one Email related to the Opportunity, in full: incoming
+  Emails and the owner's sent replies. Newest Conversation (by its latest message) first, and it
+  starts open; older ones fold to one line: subject, message count, last sender and date, and the
+  first words of the latest message. Inside one, messages run oldest to newest.
+- A message shows its plain text, taken from the stored raw source (the text/plain part, else the
+  HTML turned into text), never the LLM's prepared text. Quoted earlier messages fold behind
+  "show quoted text". Nothing is loaded from the web: no HTML as sent, no remote images.
+- Attachments are listed by name, type and size, with no download.
+- A Gmail message links to its original in Gmail, built from its `X-GM-MSGID`. Fastmail messages
+  get no link.
+- A message in the Conversation that relates to no Opportunity, or only to another one, stays in
+  place with a quiet tag ("Lookalike", "about Globex") and no actions.
+- A Conversation that also belongs to another Opportunity shows in full on both pages, with an
+  "also on" link to each other Opportunity.
+- A message without text shows its headers and why: a Filtered email names the rule that stopped
+  it and offers "send on to be checked"; one whose source is not fetched yet says so.
+- Out of scope: relinking an Email to an Opportunity by hand, attachment downloads, HTML as sent.
 
 ### Fields, review and merges
 
