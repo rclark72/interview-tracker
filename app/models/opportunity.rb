@@ -23,6 +23,7 @@ class Opportunity < ApplicationRecord
   has_many :interviews, dependent: :destroy
   has_many :opportunity_emails, dependent: :destroy
   has_many :emails, through: :opportunity_emails
+  has_many :flags, as: :record, dependent: :destroy
   # The sent-mail calls made about it.
   has_many :extractions, dependent: :nullify
 
