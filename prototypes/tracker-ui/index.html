@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE — throwaway. Answers map ticket "Tracker UI" (issue #7):
+  "What should the tracker look like and how should it behave?"
+  Three structurally different variants of the whole tracker, switchable from the
+  floating bar at the bottom (or ← →). Variant is in the URL: ?variant=A|B|C or #a #b #c.
+  All data is made up and lives in memory; every action works but nothing is saved.
+  State carries across variants; the switcher's "reset" restores the sample data.
+  Open this file in a browser: no build, no server.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracker UI prototype</title>
+<meta name="claude:search" content="A clickable prototype of a job-search interview tracker with three switchable layouts: a pipeline board, a spreadsheet list, and a review-first timeline. Each shows opportunities by stage, an opportunity page with its emails and interviews, and a review list of flags, suggested changes and merge suggestions. Sample data only.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet, dense work tool; the data is the content.
+   IDEA: a recruiter's pipeline wall and a reviewed ledger.
+   PICTURE: the working tracker itself, full screen, no hero.
+   COLOUR and TYPE: ice ground, ink text, one hot pink for "needs you"; Space Grotesk titles, Inter body.
+   LAYOUT: app shell per variant; the floating black switcher sits outside the design. */
+:root{color-scheme:light dark;--bg:light-dark(#eef4f7,#0b1d26);--panel:light-dark(#fff,#102834);--ink:light-dark(#06222e,#e4eff3);--mute:light-dark(#5a7380,#8fa8b4);--line:light-dark(#d5e2e8,#1f3d4b);--hot:#ff2e7e;--hotbg:light-dark(#ffe3ee,#4a1027);--lock:light-dark(#8a5a00,#f0c060);--lockbg:light-dark(#fff4d6,#3a2c08);--ok:light-dark(#0b7a4b,#5fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:80px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:22px}h2{font-size:18px}h3{font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 10px;min-height:32px}
+button:hover{border-color:var(--mute)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.hot{background:var(--hot);color:#fff;border-color:var(--hot)}
+button.link{text-align:left;border:0;background:none;padding:0;min-height:0;text-decoration:underline;color:var(--mute)}
+input,select,textarea{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 8px;min-height:32px}
+.mute{color:var(--mute)}.sm{font-size:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.top{display:flex;align-items:center;gap:14px;padding:12px max(2vw,14px);border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--hotbg);color:var(--hot)}
+.st{display:inline-block;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600;white-space:nowrap}
+.st-Prospect{background:#e6e9ff;color:#3a40a8}.st-Applied{background:#dff1f7;color:#0d5a73}.st-Screening{background:#dcf5e9;color:#0b6b44}.st-Interviewing{background:#c6efd9;color:#075234}.st-Offer{background:#ffe9a8;color:#6b4b00}.st-Rejected{background:#f1dede;color:#7a2a2a}.st-Withdrawn{background:#e7e7e7;color:#444}.st-Ghosted{background:#ece6f5;color:#5a4a78}
+.lock{display:inline-flex;align-items:center;gap:3px;color:var(--lock);background:var(--lockbg);border-radius:4px;padding:0 5px;font-size:11px;font-weight:600;border:0;min-height:0;cursor:pointer}
+.sug{background:var(--hotbg);border-radius:6px;padding:4px 8px;margin-top:4px;font-size:12px}
+.fl{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 10px;align-items:start}
+.fl dt{color:var(--mute);font-size:12px;padding-top:2px}.fl dd{margin:0}
+.val{cursor:text;border-radius:4px;padding:1px 3px;margin:-1px -3px}.val:hover{background:var(--bg)}
+.empty{color:var(--mute);font-style:italic}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:76px 18px minmax(0,1fr);gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--mute)}.dot.email{background:#3a8fb0}.dot.stage{background:var(--ink)}.dot.int{background:#0b7a4b}.dot.rev{background:var(--hot)}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.4);display:grid;place-items:center;z-index:40;padding:16px}
+.modal>.panel{width:min(760px,100%);max-height:90vh;overflow:auto;padding:18px}
+.toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:60;font-size:13px;max-width:90vw}
+/* switcher: not part of any design */
+#sw{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:999px;padding:5px 8px;box-shadow:0 6px 24px rgb(0 0 0/.35);z-index:50;font:600 13px Inter,sans-serif}
+#sw button{background:#333;color:#fff;border:0;border-radius:999px;width:34px;height:34px;min-height:0;padding:0}#sw span{padding:0 10px;white-space:nowrap}
+/* A: board */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:10px;padding:14px max(2vw,14px);overflow-x:auto;align-items:start}
+.col{background:light-dark(#e3edf2,#0f2530);border-radius:10px;padding:8px;min-height:200px}.col.over{outline:2px dashed var(--hot)}
+.col h3{display:flex;justify-content:space-between;padding:2px 4px 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:grab;position:relative}
+.card.over{outline:2px solid var(--hot)}.card .co{font-weight:600}.card .ag{font-size:12px;color:var(--mute)}
+.card .pip{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--hot)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgb(0 0 0/.15);overflow:auto;padding:18px;z-index:30}
+.ri{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+/* B: table */
+.tabs{display:flex;gap:2px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none}.tabs button.on{border-bottom-color:var(--ink);font-weight:600}
+.wrap{padding:14px max(2vw,14px)}
+table{border-collapse:collapse;width:100%;background:var(--panel)}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;background:var(--bg);position:sticky;top:0}
+td.locked{box-shadow:inset 3px 0 0 var(--lock)}td.hasSug{box-shadow:inset -3px 0 0 var(--hot)}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+/* C: triage */
+.cshell{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 60px)}@media(max-width:760px){.cshell{grid-template-columns:1fr}}
+.rail{border-right:1px solid var(--line);background:var(--panel);padding:12px;overflow:auto}
+.rail a{display:block;padding:4px 6px;border-radius:6px;color:inherit;text-decoration:none;cursor:pointer}.rail a:hover,.rail a.on{background:var(--bg)}
+.rail h3{margin:14px 0 4px;font-size:12px;color:var(--mute);font-family:Inter}
+.big{max-width:860px;margin:0 auto;padding:20px}
+.feed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:760px){.feed{grid-template-columns:1fr}}
+.mail{background:var(--bg);border-radius:8px;padding:12px;font-size:13px;white-space:pre-wrap}
+.chip{display:inline-block;font-size:11px;border-radius:999px;padding:0 7px;background:var(--lockbg);color:var(--lock);font-weight:600}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="sw"><button id="prev" aria-label="Previous variant">&larr;</button><span id="swl"></span><button id="next" aria-label="Next variant">&rarr;</button><button id="reset" title="Reset sample data" style="width:auto;padding:0 10px;font-size:12px">reset</button></div>
+<script>
+{
+const STAGES=['Prospect','Applied','Screening','Interviewing','Offer','Rejected','Withdrawn','Ghosted'];
+const OPEN=['Prospect','Applied','Screening','Interviewing','Offer'];
+const FIELDS=[['title','Title'],['level','Level'],['location','Location'],['remote','Remote'],['type','Employment type'],['comp','Compensation'],['link','Posting link'],['details','Other details']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOCK='<svg width="10" height="11" viewBox="0 0 10 11" aria-hidden="true"><rect x="1" y="5" width="8" height="6" rx="1" fill="currentColor"/><path d="M3 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" fill="none" stroke-width="1.4"/></svg>';
+const dt=s=>{if(!s)return null;return new Date(s.length===10?s+'T12:00':s)};
+const fmtD=s=>{const d=dt(s);return d?d.toLocaleDateString('en-US',{month:'short',day:'numeric'}):''};
+const fmtT=s=>{const d=dt(s);return d?d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'no time yet'};
+const role=(t,o={})=>Object.assign({title:t,level:'',location:'',remote:'',type:'Full-time',comp:'',link:'',details:''},o);
+
+function seed(){
+ const contacts={c1:{name:'Priya Shah',email:'priya@northwind.io',org:'Northwind Labs'},c2:{name:'Tom Becker',email:'tom.becker@northwind.io',org:'Northwind Labs'},c3:{name:'Dana Ortiz',email:'dana@hartwelltalent.com',org:'Hartwell Talent'},c4:{name:'Sam Lee',email:'slee@globex.com',org:'Globex'},c5:{name:'Morgan Wu',email:'morgan.wu@umbrellahealth.com',org:'Umbrella Health'},c6:{name:'Alex Kim',email:'alexk@hooli.com',org:'Hooli'},c7:{name:'Jordan Patel',email:'jordan@vandelay.com',org:'Vandelay Industries'},c8:{name:'Chris Novak',email:'cnovak@initech.com',org:'Initech'},c9:{name:'Ana Ruiz',email:'',org:'Northwind Labs'}};
+ const emails={
+  e1:{from:'Dana Ortiz',subject:'Platform Lead with a logistics client',date:'2026-11-12',inbox:'Gmail',body:'Hi, I\'m working with a logistics client on a Platform Lead hire. Fully remote, $190–215k. Open to a chat?'},
+  e2:{from:'Dana Ortiz',subject:'Another one: Senior Backend, fintech',date:'2026-11-30',inbox:'Gmail',body:'Separate from Platform Lead: a Series B fintech client in NYC needs a Senior Backend Engineer (Ruby). Hybrid. Interested?'},
+  e3:{from:'Dana Ortiz',subject:'Good news: Globex wants to talk',date:'2026-12-03',inbox:'Gmail',body:'The client is Globex! Sam Lee from their platform team would like a 30 min phone screen. Does Tue Dec 9, 10:30 work?'},
+  e4:{from:'Globex Careers <no-reply@greenhouse.io>',subject:'Thanks for applying to Globex',date:'2026-12-01',inbox:'Fastmail',body:'Thank you for applying for Platform Engineering Lead. Our team will review your application.'},
+  e5:{from:'Chris Novak',subject:'Update on your Initech application',date:'2026-12-06',inbox:'Fastmail',body:'Thanks for your time. We\'ve decided to move forward with other candidates for the Senior Rails Engineer role.'},
+  e6:{from:'Morgan Wu',subject:'Your offer from Umbrella Health',date:'2026-12-07',inbox:'Gmail',body:'Following our call, attached is your written offer for Engineering Manager: $235k base, 15% bonus. Please reply by Friday Dec 12.'},
+  e7:{from:'Alex Kim',subject:'Next steps: technical interview',date:'2026-12-04',inbox:'Gmail',body:'Great news, the team wants a technical round. Note the role is now hybrid, Palo Alto 2 days/week. Send me some times next week?'},
+  e8:{from:'Acme Robotics <no-reply@myworkday.com>',subject:'Your application was received',date:'2026-12-05',inbox:'Fastmail',body:'Thank you for your interest in Acme. Req 4471, Principal Engineer, Controls.'},
+  e9:{from:'Jordan Patel',subject:'Quick chat about a Tech Lead role?',date:'2026-12-07',inbox:'Gmail',body:'Hi! I lead recruiting at Vandelay Industries. We\'re hiring a Tech Lead for our import platform. Remote-first. 20 minutes this week?'},
+  e10:{from:'Northwind Careers <jobs@northwind.io>',subject:'Application received: Staff Engineer',date:'2026-11-10',inbox:'Fastmail',body:'We received your application.'},
+  e11:{from:'Priya Shah',subject:'Phone screen for Staff Engineer',date:'2026-11-18',inbox:'Fastmail',body:'Could we do a phone screen Nov 20 at 10am?'},
+  e12:{from:'Priya Shah',subject:'Onsite invitation',date:'2026-11-27',inbox:'Fastmail',body:'You\'re through to the onsite! Calendar invite to follow.'},
+  e13:{from:'Priya Shah',subject:'Onsite details for Wednesday',date:'2026-12-05',inbox:'Fastmail',body:'Agenda attached. For planning: the band for this role is $200–220k base plus equity.'},
+  e14:{from:'Priya Shah',subject:'Invitation: Northwind onsite @ Wed Dec 10 1pm',date:'2026-12-05',inbox:'Fastmail',body:'Calendar invite: Tom Becker, Ana Ruiz, Lee Chen.'}
+ };
+ const O=(id,company,agency,r,stage,hist,o={})=>Object.assign({id,company,agency,role:r,stage,hist:hist.map(([s,d,e])=>({stage:s,date:d,email:e||null})),locked:new Set(),parts:[],ints:[],emails:[],note:''},o);
+ const opps=[
+  O('o1','Northwind Labs',null,role('Staff Engineer',{level:'Staff',location:'Boston, MA',remote:'Hybrid',comp:'$210–230k base',link:'northwind.io/careers/412'}),'Interviewing',[['Applied','2026-11-10','e10'],['Screening','2026-11-18','e11'],['Interviewing','2026-11-27','e12']],{locked:new Set(['comp']),parts:[['c1','recruiter'],['c2','hiring manager'],['c9','interviewer']],emails:['e10','e11','e12','e13','e14'],ints:[{id:'i1',kind:'phone screen',status:'done',start:'2026-11-20T10:00',who:['Priya Shah']},{id:'i2',kind:'technical',status:'done',start:'2026-12-02T15:00',who:['Tom Becker']},{id:'i3',kind:'onsite',status:'scheduled',start:'2026-12-10T13:00',who:['Tom Becker','Ana Ruiz','Lee Chen']}]}),
+  O('o2','Globex','Hartwell Talent',role('Platform Lead',{remote:'Remote',comp:'$190–215k'}),'Screening',[['Prospect','2026-11-12','e1'],['Applied','2026-11-20',null],['Screening','2026-12-03','e3']],{parts:[['c3','recruiter'],['c4','interviewer']],emails:['e1','e3'],ints:[{id:'i4',kind:'phone screen',status:'scheduled',start:'2026-12-09T10:30',who:['Sam Lee']}]}),
+  O('o3',null,'Hartwell Talent',role('Senior Backend Engineer',{location:'New York, NY',remote:'Hybrid',details:'Agency: "Series B fintech client". Ruby.'}),'Prospect',[['Prospect','2026-11-30','e2']],{parts:[['c3','recruiter']],emails:['e2']}),
+  O('o4','Globex',null,role('Platform Engineering Lead',{link:'boards.greenhouse.io/globex/88213'}),'Applied',[['Applied','2026-12-01','e4']],{emails:['e4']}),
+  O('o5','Initech',null,role('Senior Rails Engineer',{location:'Austin, TX',remote:'Remote'}),'Rejected',[['Applied','2026-10-28',null],['Screening','2026-11-05',null],['Rejected','2026-12-06','e5']],{parts:[['c8','recruiter']],emails:['e5']}),
+  O('o6','Umbrella Health',null,role('Engineering Manager',{level:'M1',remote:'Remote',comp:'$235k base, 15% bonus'}),'Offer',[['Applied','2026-10-20',null],['Screening','2026-10-30',null],['Interviewing','2026-11-08',null],['Offer','2026-12-07','e6']],{parts:[['c5','recruiter']],emails:['e6'],note:'Written offer, reply due Fri Dec 12.'}),
+  O('o7','Soylent',null,role('Backend Engineer'),'Ghosted',[['Applied','2026-10-14',null],['Screening','2026-10-22',null],['Ghosted','2026-11-21',null]]),
+  O('o8','Acme Robotics',null,role('Principal Engineer',{details:'Req 4471, Controls'}),'Applied',[['Applied','2026-12-05','e8']],{emails:['e8']}),
+  O('o9','Stark Analytics',null,role('Senior Engineer'),'Withdrawn',[['Applied','2026-11-02',null],['Withdrawn','2026-11-25',null]]),
+  O('o10','Vandelay Industries',null,role('Tech Lead',{remote:'Remote'}),'Prospect',[['Prospect','2026-12-07','e9']],{parts:[['c7','recruiter']],emails:['e9']}),
+  O('o11','Hooli',null,role('Senior SRE',{location:'Remote (US)',remote:'Remote',comp:'$200k+'}),'Interviewing',[['Applied','2026-11-15',null],['Screening','2026-11-24',null],['Interviewing','2026-12-04','e7']],{parts:[['c6','recruiter']],emails:['e7'],ints:[{id:'i5',kind:'technical',status:'proposed',start:null,who:['Alex Kim']}]})
+ ];
+ opps[1].hist[1].hand=true;opps[4].hist[0].hand=opps[4].hist[1].hand=true;opps[8].hist[1].hand=true;
+ const review=[
+  {id:'r1',type:'flag',kind:'stage',opp:'o6',email:'e6',from:'Interviewing',to:'Offer',why:'Stage moved to Offer',conf:'high'},
+  {id:'r2',type:'flag',kind:'stage',opp:'o5',email:'e5',from:'Screening',to:'Rejected',why:'Stage moved to Rejected',conf:'high'},
+  {id:'r3',type:'flag',kind:'company',opp:'o2',email:'e3',to:'Globex',why:'New Company: Globex',conf:'high'},
+  {id:'r4',type:'flag',kind:'match',opp:'o8',email:'e8',why:'Matched to this Opportunity with low confidence',conf:'low'},
+  {id:'r5',type:'suggest',opp:'o1',email:'e13',field:'comp',to:'$200–220k base + equity'},
+  {id:'r6',type:'suggest',opp:'o11',email:'e7',field:'location',to:'Hybrid, Palo Alto 2 days/week'},
+  {id:'r7',type:'merge',opp:'o2',other:'o4',why:'Same Company, similar Role titles'}
+ ];
+ return {contacts,emails,opps,review,lookalikes:38,synced:'9:45 AM'};
+}
+let S=seed();
+const ui={variant:'A',open:null,editing:null,drawer:false,tab:'opps',sel:new Set(),merge:null,feed:0,into:null,q:'',ctab:'timeline',view:'review'};
+const opp=id=>S.opps.find(o=>o.id===id);
+const name=o=>o?(o.company||('Unnamed client via '+o.agency)):'(merged away)';
+const revFor=id=>S.review.filter(r=>r.opp===id||r.other===id);
+const nextInt=o=>o.ints.filter(i=>i.status==='scheduled'&&i.start).sort((a,b)=>a.start<b.start?-1:1)[0];
+const lastEmail=o=>o.emails.map(e=>S.emails[e]).sort((a,b)=>a.date<b.date?1:-1)[0];
+let tt;function toast(m){clearTimeout(tt);let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.append(t)}t.textContent=m;tt=setTimeout(()=>t.remove(),2600)}
+
+/* ---------- actions (in memory, shared by all variants) ---------- */
+function setStage(o,st){if(o.stage===st)return;o.stage=st;o.hist.push({stage:st,date:'2026-12-08',email:null,hand:true});toast(name(o)+' moved to '+st+' by hand')}
+function editField(o,f,v){if(f==='note'){o.note=v;return}o.role[f]=v;o.locked.add(f);toast(FIELDS.find(x=>x[0]===f)[1]+' saved and locked: email won\'t change it')}
+function unlock(o,f){o.locked.delete(f);toast('Unlocked: email can update it again (as a Suggested change if it differs)')}
+function resolve(rid,ok){const r=S.review.find(x=>x.id===rid);if(!r)return;const o=opp(r.opp);S.review=S.review.filter(x=>x!==r);
+ if(r.type==='flag'){if(ok)toast('Confirmed: '+r.why);else{if(r.kind==='stage'){o.stage=r.from;o.hist=o.hist.filter(h=>!(h.stage===r.to&&h.email===r.email))}if(r.kind==='company')o.company=null;if(r.kind==='match')o.emails=o.emails.filter(e=>e!==r.email);toast('Undone: '+r.why)}}
+ if(r.type==='suggest'){if(ok){o.role[r.field]=r.to;toast('Applied suggested '+r.field)}else toast('Dismissed suggestion')}
+ if(r.type==='merge'){if(ok){openMerge(r.opp,r.other);return}toast('Dismissed merge suggestion')}
+ render()}
+function openMerge(a,b){ui.merge={a,b,pick:{}};render()}
+function doMerge(){const {a,b,pick}=ui.merge,A=opp(a),B=opp(b);
+ if(pick.company==='b')A.company=B.company;if(!A.agency)A.agency=B.agency;
+ FIELDS.forEach(([f])=>{if(pick[f]==='b'||(!A.role[f]&&B.role[f]))A.role[f]=B.role[f]});
+ if(pick.stage==='b')A.stage=B.stage;
+ A.emails=[...new Set([...A.emails,...B.emails])];A.ints.push(...B.ints);A.parts.push(...B.parts.filter(p=>!A.parts.some(q=>q[0]===p[0])));A.hist=[...A.hist,...B.hist].sort((x,y)=>x.date<y.date?-1:1);A.note=[A.note,B.note].filter(Boolean).join('\n');
+ S.opps=S.opps.filter(o=>o!==B);S.review=S.review.filter(r=>!(r.type==='merge'&&(r.opp===b||r.other===b)));S.review.forEach(r=>{if(r.opp===b)r.opp=a});
+ ui.merge=null;ui.sel.clear();if(ui.open===b)ui.open=a;toast('Merged into '+name(A)+' · '+A.role.title+'. Emails, Interviews and Stage changes kept.');render()}
+
+/* ---------- shared bits ---------- */
+const stage=s=>`<span class="st st-${s}">${s}</span>`;
+function fieldVal(o,f,style){
+ const ed=ui.editing&&ui.editing.id===o.id&&ui.editing.f===f;const v=f==='note'?o.note:o.role[f];
+ if(ed)return f==='note'||f==='details'?`<textarea data-save="${o.id}|${f}" rows="3" style="width:100%">${esc(v)}</textarea>`:`<input data-save="${o.id}|${f}" value="${esc(v)}" style="width:100%">`;
+ const locked=o.locked.has(f);const sug=S.review.find(r=>r.type==='suggest'&&r.opp===o.id&&r.field===f);
+ let mark='';if(locked){mark=style==='chip'?` <span class="chip">you set this</span> <button class="link sm" data-act="unlock" data-id="${o.id}" data-f="${f}">let email update it</button>`:style==='corner'?'':` <button class="lock" title="Locked: you edited this. Click to unlock." data-act="unlock" data-id="${o.id}" data-f="${f}">${LOCK} locked</button>`}
+ const s=sug?`<div class="sug">Email says <b>${esc(sug.to)}</b> <span class="mute">(${esc(S.emails[sug.email].subject)})</span> <button class="link" data-act="res" data-r="${sug.id}" data-ok="1">use it</button> · <button class="link" data-act="res" data-r="${sug.id}" data-ok="">keep mine</button></div>`:'';
+ return `<span class="val" data-act="edit" data-id="${o.id}" data-f="${f}" title="Click to edit">${v?esc(v):'<span class="empty">empty</span>'}</span>${mark}${s}`}
+function fieldList(o,style,fields=FIELDS){return `<dl class="fl">${fields.map(([f,l])=>`<dt>${l}</dt><dd>${fieldVal(o,f,style)}</dd>`).join('')}<dt>Note</dt><dd>${fieldVal(o,'note',style)}</dd></dl>`}
+function stageSel(o){return `<select data-stage="${o.id}" aria-label="Stage">${STAGES.map(s=>`<option ${s===o.stage?'selected':''}>${s}</option>`).join('')}</select>`}
+function timeline(o,withRev){const it=[];
+ o.emails.forEach(e=>{const m=S.emails[e];it.push({d:m.date,k:'email',h:`<b>${esc(m.subject)}</b> <span class="mute sm">from ${esc(m.from)} · ${m.inbox}</span>`,e})});
+ o.hist.forEach(h=>it.push({d:h.date,k:'stage',h:`Stage → ${stage(h.stage)} <span class="mute sm">${h.hand?'by you':h.email?'from email':'automatically (quiet period)'}</span>`}));
+ o.ints.forEach(i=>it.push({d:(i.start||'2026-12-08').slice(0,10),k:'int',h:`Interview: ${esc(i.kind)} · <b>${i.status}</b> · ${fmtT(i.start)} <span class="mute sm">with ${esc(i.who.join(', '))}</span>`}));
+ it.sort((a,b)=>a.d<b.d?1:-1);
+ return `<ul class="tl">${it.map(x=>{const rv=withRev&&x.e?S.review.filter(r=>r.email===x.e&&r.opp===o.id):[];return `<li><span class="mute sm">${fmtD(x.d)}</span><span class="dot ${x.k}"></span><div>${x.h}${x.e&&withRev?`<div class="mail sm" style="margin-top:4px">${esc(S.emails[x.e].body)}</div>`:''}${rv.map(r=>revInline(r)).join('')}</div></li>`}).join('')}</ul>`}
+function revText(r){const o=opp(r.opp);if(r.type==='flag')return `<b>Flag</b> · ${esc(r.why)}${r.conf==='low'?' <span class="badge">low confidence</span>':''}`;if(r.type==='suggest'){const l=FIELDS.find(f=>f[0]===r.field)[1];return `<b>Suggested change</b> · ${l}: <s>${esc(o.role[r.field])}</s> → <b>${esc(r.to)}</b>${o.locked.has(r.field)?' <span class="lock">'+LOCK+' locked</span>':''}`}return `<b>Merge suggestion</b> · ${esc(name(opp(r.opp)))} · ${esc(opp(r.opp).role.title)} and ${esc(name(opp(r.other)))} · ${esc(opp(r.other).role.title)}: ${esc(r.why)}`}
+const btns=r=>r.type==='flag'?['Confirm','Undo']:r.type==='suggest'?['Use it','Keep mine']:['Merge…','Not the same'];
+function revInline(r){const [y,n]=btns(r);return `<div class="sug" style="margin-top:6px">${revText(r)} <button class="link" data-act="res" data-r="${r.id}" data-ok="1">${y}</button> · <button class="link" data-act="res" data-r="${r.id}" data-ok="">${n}</button></div>`}
+function people(o){return o.parts.length?`<ul style="margin:0;padding-left:18px">${o.parts.map(([c,p])=>{const k=S.contacts[c];return `<li>${esc(k.name)} <span class="mute sm">${p} · ${esc(k.org)}${k.email?' · '+esc(k.email):' · no address yet'}</span></li>`}).join('')}</ul>`:'<p class="mute">No Contacts yet.</p>'}
+function ints(o){return o.ints.length?o.ints.map(i=>`<div class="row" style="padding:3px 0"><b>${esc(i.kind)}</b><span>${i.status}</span><span class="mute">${fmtT(i.start)}</span>${i.start?'<button class="link sm" data-act="ics">.ics</button>':''}</div>`).join(''):'<p class="mute">No Interviews yet.</p>'}
+function header(extra){const n=S.review.length;return `<div class="top"><h1>Interview tracker</h1>${extra||''}<span class="grow"></span><span class="mute sm">Synced ${S.synced} · ${S.lookalikes} Lookalikes checked</span><button data-act="sync">Sync now</button></div>`}
+function mergeModal(){if(!ui.merge)return '';const A=opp(ui.merge.a),B=opp(ui.merge.b),p=ui.merge.pick;
+ const rows=[['company','Company',A.company,B.company],['stage','Stage',A.stage,B.stage],...FIELDS.map(([f,l])=>[f,l,A.role[f],B.role[f]])].filter(r=>r[2]!==r[3]);
+ const def=f=>(f in A.role?A.role[f]:A[f])?'a':'b';
+ rows.forEach(([f])=>{if(!p[f])p[f]=def(f)});
+ const radio=(f,w,v)=>`<label class="row" style="gap:4px"><input type="radio" name="m-${f}" data-mp="${f}" value="${w}" ${p[f]===w?'checked':''}>${v?esc(v):'<span class="empty">empty</span>'}</label>`;
+ return `<div class="modal"><div class="panel"><h2>Merge two Opportunities</h2><p class="mute">Everything is kept from both: Emails, Interviews, Contacts and Stage history. Pick which value wins where they differ.</p>
+ <table><tr><th>Field</th><th>${esc(name(A))} · ${esc(A.role.title)}</th><th>${esc(name(B))} · ${esc(B.role.title)}</th></tr>${rows.map(([f,l,a,b])=>`<tr><td>${l}</td><td>${radio(f,'a',a)}</td><td>${radio(f,'b',b)}</td></tr>`).join('')}
+ <tr><td>Emails</td><td>${A.emails.length}</td><td>${B.emails.length}</td></tr><tr><td>Interviews</td><td>${A.ints.length}</td><td>${B.ints.length}</td></tr></table>
+ <div class="row" style="margin-top:12px;justify-content:flex-end"><button data-act="mcancel">Cancel</button><button class="pri" data-act="mgo">Merge</button></div></div></div>`}
+
+/* ---------- Variant A: pipeline board ---------- */
+function VA(){const cols=OPEN.map(s=>[s,S.opps.filter(o=>o.stage===s)]);const closed=S.opps.filter(o=>!OPEN.includes(o.stage));
+ const card=o=>{const n=nextInt(o),rv=revFor(o.id).length;return `<div class="card" draggable="true" data-card="${o.id}" data-act="open" data-id="${o.id}">${rv?'<span class="pip" title="Needs review"></span>':''}<div class="co">${esc(name(o))}</div>${o.agency?`<div class="ag">via ${esc(o.agency)}</div>`:''}<div>${esc(o.role.title)}</div>${n?`<div class="sm" style="margin-top:4px">Next: ${esc(n.kind)} · ${fmtT(n.start)}</div>`:''}${!OPEN.includes(o.stage)?`<div style="margin-top:4px">${stage(o.stage)}</div>`:''}</div>`};
+ let h=header(`<button class="${S.review.length?'hot':''}" data-act="drawer">Review list <b>${S.review.length}</b></button><span class="mute sm">Drag a card to another column to change its Stage, or onto another card to merge them.</span>`);
+ h+=`<div class="board">${cols.map(([s,l])=>`<div class="col" data-col="${s}"><h3>${s}<span class="mute">${l.length}</span></h3>${l.map(card).join('')}</div>`).join('')}<div class="col" data-col="closed"><h3>Closed<span class="mute">${closed.length}</span></h3>${closed.map(card).join('')}</div></div>`;
+ if(ui.drawer){h+=`<div class="drawer"><div class="row"><h2 class="grow">Review list</h2><button data-act="drawer">Close</button></div><p class="mute sm">Changes below already took effect. Confirm or undo.</p>${S.review.length?S.review.map(r=>{const [y,n]=btns(r);return `<div class="ri"><div class="sm mute">${esc(name(opp(r.opp)))} · ${esc(opp(r.opp).role.title)}${r.email?' · '+esc(S.emails[r.email].subject):''}</div><div>${revText(r)}</div><div class="row" style="margin-top:6px"><button class="pri" data-act="res" data-r="${r.id}" data-ok="1">${y}</button><button data-act="res" data-r="${r.id}" data-ok="">${n}</button><button class="link sm" data-act="open" data-id="${r.opp}">open</button></div></div>`}).join(''):'<p>All clear.</p>'}</div>`}
+ else if(ui.open&&opp(ui.open)){const o=opp(ui.open);h+=`<div class="drawer"><div class="row"><div class="grow"><h2>${esc(name(o))}</h2><div class="mute">${o.agency?'via '+esc(o.agency)+' · ':''}${esc(o.role.title)}</div></div><button data-act="close">Close</button></div>
+  <div class="row" style="margin:10px 0">${stageSel(o)}<button data-act="handmerge" data-id="${o.id}">Merge with…</button></div>${revFor(o.id).map(revInline).join('')}
+  <h3 style="margin:14px 0 6px">Role</h3>${fieldList(o,'lock')}<h3 style="margin:14px 0 6px">Interviews</h3>${ints(o)}<h3 style="margin:14px 0 6px">People</h3>${people(o)}<h3 style="margin:14px 0 6px">History</h3>${timeline(o,false)}</div>`}
+ return h}
+
+/* ---------- Variant B: spreadsheet + full pages ---------- */
+function VB(){const n=S.review.length;let h=header(`<div class="tabs"><button class="${ui.tab==='opps'?'on':''}" data-act="tab" data-t="opps">Opportunities</button><button class="${ui.tab==='rev'?'on':''}" data-act="tab" data-t="rev">Review list ${n?`<span class="badge">${n}</span>`:''}</button><button class="${ui.tab==='people'?'on':''}" data-act="tab" data-t="people">Contacts</button></div>`);
+ if(ui.open&&opp(ui.open)){const o=opp(ui.open);return h+`<div class="wrap"><button class="link" data-act="close">← All Opportunities</button><div class="row" style="margin:8px 0 14px"><h1 class="grow">${esc(name(o))} · ${esc(o.role.title)}</h1>${stageSel(o)}<button data-act="handmerge" data-id="${o.id}">Merge with…</button></div>
+  <div class="two"><div class="panel" style="padding:14px"><p class="sm mute" style="margin-top:0">${o.agency?'Via '+esc(o.agency)+'. ':''}Click a value to edit. Edited values get a yellow bar: email can't change them until you unlock.</p>${fieldListB(o)}</div>
+  <div class="panel" style="padding:14px"><div class="tabs">${['timeline','interviews','people','emails'].map(t=>`<button class="${ui.ctab===t?'on':''}" data-act="ctab" data-t="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div><div style="margin-top:10px">${revFor(o.id).map(revInline).join('')}${ui.ctab==='timeline'?timeline(o,false):ui.ctab==='interviews'?ints(o):ui.ctab==='people'?people(o):o.emails.map(e=>`<div style="margin-bottom:8px"><b>${esc(S.emails[e].subject)}</b> <span class="mute sm">${fmtD(S.emails[e].date)} · ${esc(S.emails[e].from)}</span><div class="mail">${esc(S.emails[e].body)}</div></div>`).join('')}</div></div></div></div>`}
+ if(ui.tab==='rev'){const g=[['flag','Flags','Changes already made from email that need a look.'],['suggest','Suggested changes','Email disagrees with a value that is already filled or locked.'],['merge','Merge suggestions','Possibly the same Opportunity twice.']];
+  return h+`<div class="wrap">${g.map(([t,l,d])=>{const L=S.review.filter(r=>r.type===t);return `<h2 style="margin:14px 0 2px">${l} <span class="mute">${L.length}</span></h2><p class="mute sm" style="margin:0 0 6px">${d}</p><div class="scroll"><table>${L.map(r=>{const [y,no]=btns(r);return `<tr><td><button class="link" data-act="open" data-id="${r.opp}">${esc(name(opp(r.opp)))}</button><div class="sm mute">${esc(opp(r.opp).role.title)}</div></td><td>${revText(r)}</td><td class="sm mute">${r.email?esc(S.emails[r.email].subject)+' · '+fmtD(S.emails[r.email].date):''}</td><td style="white-space:nowrap"><button class="pri" data-act="res" data-r="${r.id}" data-ok="1">${y}</button> <button data-act="res" data-r="${r.id}" data-ok="">${no}</button></td></tr>`}).join('')||'<tr><td class="mute">None.</td></tr>'}</table></div>`}).join('')}</div>`}
+ if(ui.tab==='people'){return h+`<div class="wrap scroll"><table><tr><th>Name</th><th>Works for</th><th>Email</th><th>Opportunities</th></tr>${Object.entries(S.contacts).map(([id,c])=>`<tr><td>${esc(c.name)}</td><td>${esc(c.org)}</td><td>${esc(c.email)||'<span class="empty">none yet</span>'}</td><td>${S.opps.filter(o=>o.parts.some(p=>p[0]===id)).map(o=>esc(name(o))).join(', ')}</td></tr>`).join('')}</table><p class="mute sm">Hand merge of Contacts would work like Opportunities: tick two, Merge.</p></div>`}
+ const q=ui.q.toLowerCase();const L=S.opps.filter(o=>!q||(name(o)+o.role.title+(o.agency||'')+o.stage).toLowerCase().includes(q)).sort((a,b)=>STAGES.indexOf(a.stage)-STAGES.indexOf(b.stage));
+ const cell=(o,f)=>{const sug=S.review.some(r=>r.type==='suggest'&&r.opp===o.id&&r.field===f);return `<td class="${o.locked.has(f)?'locked':''} ${sug?'hasSug':''}" title="${o.locked.has(f)?'Locked: you edited this':''}${sug?' · email suggests a change':''}">${fieldVal(o,f,'corner')}</td>`};
+ return h+`<div class="wrap"><div class="row" style="margin-bottom:10px"><input placeholder="Filter by company, role, stage…" data-q value="${esc(ui.q)}" style="width:280px"><span class="grow"></span>${ui.sel.size===2?'<button class="pri" data-act="selmerge">Merge selected</button>':`<span class="mute sm">Tick two rows to merge them</span>`}</div>
+ <div class="scroll"><table><tr><th></th><th>Company</th><th>Role</th><th>Stage</th><th>Next interview</th><th>Last email</th><th>Comp</th><th>Location</th><th></th></tr>
+ ${L.map(o=>{const n=nextInt(o),le=lastEmail(o),rv=revFor(o.id).length;return `<tr><td><input type="checkbox" data-sel="${o.id}" ${ui.sel.has(o.id)?'checked':''} aria-label="Select"></td><td><button class="link" style="color:inherit;font-weight:600" data-act="open" data-id="${o.id}">${esc(name(o))}</button>${o.agency?`<div class="sm mute">via ${esc(o.agency)}</div>`:''}</td>${cell(o,'title')}<td>${stageSel(o)}</td><td class="sm">${n?esc(n.kind)+'<br>'+fmtT(n.start):o.ints.some(i=>i.status==='proposed')?'<span class="mute">proposed</span>':''}</td><td class="sm">${le?fmtD(le.date)+'<br><span class="mute">'+esc(le.subject)+'</span>':''}</td>${cell(o,'comp')}${cell(o,'location')}<td>${rv?`<span class="badge">${rv}</span>`:''}</td></tr>`}).join('')}</table></div>
+ <p class="mute sm">Yellow left bar: locked by your edit. Pink right bar: email suggests a different value.</p></div>`}
+const fieldListB=o=>fieldList(o,'corner');
+
+/* ---------- Variant C: review-first, one timeline ---------- */
+function VC(){const n=S.review.length;const up=S.opps.flatMap(o=>o.ints.filter(i=>i.status==='scheduled'&&i.start>='2026-12-08').map(i=>[o,i])).sort((a,b)=>a[1].start<b[1].start?-1:1);
+ let rail=`<a class="${ui.view==='review'?'on':''}" data-act="view" data-v="review"><b>Needs you</b> ${n?`<span class="badge">${n}</span>`:''}</a><h3>Coming up</h3>${up.map(([o,i])=>`<a data-act="open" data-id="${o.id}"><span class="sm">${fmtT(i.start)}</span><br>${esc(name(o))} · ${esc(i.kind)}</a>`).join('')||'<span class="mute sm">Nothing scheduled</span>'}`;
+ STAGES.forEach(s=>{const L=S.opps.filter(o=>o.stage===s);if(L.length)rail+=`<h3>${s} · ${L.length}</h3>${L.map(o=>`<a class="${ui.view==='opp'&&ui.open===o.id?'on':''}" data-act="open" data-id="${o.id}">${esc(name(o))}${revFor(o.id).length?' <span class="badge">•</span>':''}<div class="sm mute">${esc(o.role.title)}</div></a>`).join('')}`});
+ let main='';
+ if(ui.view==='opp'&&opp(ui.open)){const o=opp(ui.open);main=`<div class="big"><div class="row"><div class="grow"><h1>${esc(name(o))}</h1><div class="mute">${esc(o.role.title)}${o.agency?' · via '+esc(o.agency):''}</div></div>${stageSel(o)}</div>
+  <div class="panel" style="padding:12px;margin:14px 0">${fieldList(o,'chip',FIELDS.filter(([f])=>['title','location','remote','comp','link'].includes(f)||o.role[f]))}<details style="margin-top:8px"><summary class="sm mute">All Role fields, people, merge</summary><div style="margin-top:8px">${fieldList(o,'chip',FIELDS.filter(([f])=>!o.role[f]&&!['title','location','remote','comp','link'].includes(f)))}<h3 style="margin:10px 0 4px">People</h3>${people(o)}<div style="margin-top:10px"><b class="sm">Merge into another Opportunity:</b> <input data-into placeholder="Search…" value="${esc(ui.into||'')}">${ui.into!==null?S.opps.filter(x=>x!==o&&(name(x)+x.role.title).toLowerCase().includes((ui.into||'').toLowerCase())).slice(0,5).map(x=>`<div><button class="link" data-act="pickinto" data-a="${x.id}" data-b="${o.id}">${esc(name(x))} · ${esc(x.role.title)}</button></div>`).join(''):''}</div></div></details></div>
+  <h2 style="margin-bottom:6px">Everything that happened</h2><p class="mute sm" style="margin-top:0">Newest first. Review items sit on the email that caused them.</p>${timeline(o,true)}</div>`}
+ else{const r=S.review[Math.min(ui.feed,n-1)];
+  if(!r)main=`<div class="big"><h1>All clear</h1><p class="mute">Nothing needs you. ${S.lookalikes} Lookalikes were checked and set aside.</p></div>`;
+  else{const o=opp(r.opp),m=r.email&&S.emails[r.email];const [y,no]=btns(r);
+   main=`<div class="big"><div class="row"><h1 class="grow">Needs you</h1><span class="mute">${Math.min(ui.feed,n-1)+1} of ${n}</span></div><p class="mute sm">Changes from email already took effect. <kbd>Y</kbd> ${y} · <kbd>N</kbd> ${no} · <kbd>J</kbd> skip</p>
+   <div class="feed"><div class="panel" style="padding:16px"><div class="sm mute"><button class="link" data-act="open" data-id="${o.id}">${esc(name(o))} · ${esc(o.role.title)}</button> ${stage(o.stage)}</div><div style="font-size:16px;margin:10px 0">${revText(r)}</div>
+   ${r.type==='merge'?`<div class="sm">${[o,opp(r.other)].map(x=>`<div style="margin:4px 0">${esc(name(x))} · ${esc(x.role.title)} · ${stage(x.stage)} · ${x.emails.length} emails</div>`).join('')}</div>`:''}
+   <div class="row" style="margin-top:14px"><button class="pri" data-act="res" data-r="${r.id}" data-ok="1">${y}</button><button data-act="res" data-r="${r.id}" data-ok="">${no}</button><button class="link" data-act="skip">skip</button></div></div>
+   <div>${m?`<div class="sm mute">${esc(m.from)} · ${m.inbox} · ${fmtD(m.date)}</div><h3 style="margin:4px 0 8px">${esc(m.subject)}</h3><div class="mail">${esc(m.body)}</div>`:'<p class="mute">Suggested by the tracker, not by one email.</p>'}</div></div></div>`}}
+ return header()+`<div class="cshell"><nav class="rail">${rail}</nav><main>${main}</main></div>`}
+
+/* ---------- switcher, render, events ---------- */
+const V={A:['Pipeline board',VA],B:['Spreadsheet + pages',VB],C:['Review-first timeline',VC]};const KEYS=Object.keys(V);
+function render(){document.getElementById('app').innerHTML=V[ui.variant][1]();document.getElementById('modal').innerHTML=mergeModal();document.getElementById('swl').textContent=ui.variant+' ('+V[ui.variant][0]+')';const f=document.querySelector('[data-save]');if(f){f.focus();f.select&&f.select()}}
+function go(v){ui.variant=v;ui.open=null;ui.drawer=false;ui.editing=null;ui.view='review';try{const u=new URL(location.href);u.searchParams.set('variant',v);u.hash=v.toLowerCase();history.replaceState(null,'',u)}catch(e){location.hash=v.toLowerCase()}render()}
+const step=d=>go(KEYS[(KEYS.indexOf(ui.variant)+d+KEYS.length)%KEYS.length]);
+document.getElementById('reset').onclick=()=>{S=seed();ui.sel.clear();ui.merge=null;ui.feed=0;go(ui.variant);toast('Sample data reset')};
+document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
+const typing=()=>{const a=document.activeElement;return a&&(a.matches('input,textarea,select')||a.isContentEditable)};
+document.addEventListener('keydown',e=>{if(typing())return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);
+ if(ui.variant==='C'&&ui.view==='review'&&S.review.length){const r=S.review[Math.min(ui.feed,S.review.length-1)];if(e.key==='y')resolve(r.id,true);if(e.key==='n')resolve(r.id,false);if(e.key==='j'){ui.feed=(ui.feed+1)%S.review.length;render()}}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,o=t.dataset.id&&opp(t.dataset.id);
+ if(a==='open'){ui.open=t.dataset.id;ui.drawer=false;ui.view='opp';ui.into=null}
+ else if(a==='close'){ui.open=null}else if(a==='drawer'){ui.drawer=!ui.drawer;ui.open=null}
+ else if(a==='edit'){ui.editing={id:t.dataset.id,f:t.dataset.f}}else if(a==='unlock'){unlock(o,t.dataset.f)}
+ else if(a==='res'){resolve(t.dataset.r,!!t.dataset.ok);return}else if(a==='tab'){ui.tab=t.dataset.t;ui.open=null}else if(a==='ctab'){ui.ctab=t.dataset.t}
+ else if(a==='view'){ui.view=t.dataset.v;ui.feed=0}else if(a==='skip'){ui.feed=(ui.feed+1)%Math.max(1,S.review.length)}
+ else if(a==='sync'){S.synced=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});toast('Synced both inboxes: no new interview email')}
+ else if(a==='ics'){toast('Would download an .ics file for this Interview');return}
+ else if(a==='handmerge'){ui.into='';if(ui.variant!=='C'){const others=S.opps.filter(x=>x!==o);document.getElementById('modal').innerHTML=`<div class="modal"><div class="panel"><h2>Merge ${esc(name(o))} · ${esc(o.role.title)} with…</h2>${others.map(x=>`<div><button class="link" data-act="pickinto" data-a="${o.id}" data-b="${x.id}">${esc(name(x))} · ${esc(x.role.title)} (${x.stage})</button></div>`).join('')}<div class="row" style="justify-content:flex-end"><button data-act="mcancel">Cancel</button></div></div></div>`;return}}
+ else if(a==='pickinto'){openMerge(t.dataset.a,t.dataset.b);return}else if(a==='selmerge'){const [x,y]=[...ui.sel];openMerge(x,y);return}
+ else if(a==='mcancel'){ui.merge=null}else if(a==='mgo'){doMerge();return}
+ render()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.stage){setStage(opp(t.dataset.stage),t.value);render()}else if(t.dataset.sel){t.checked?ui.sel.add(t.dataset.sel):ui.sel.delete(t.dataset.sel);if(ui.sel.size>2){ui.sel.delete([...ui.sel][0])}render()}else if(t.dataset.mp){ui.merge.pick[t.dataset.mp]=t.value}});
+document.addEventListener('input',e=>{const t=e.target;if(t.hasAttribute('data-q')){ui.q=t.value;const p=t.selectionStart;render();const n=document.querySelector('[data-q]');n.focus();n.setSelectionRange(p,p)}if(t.hasAttribute('data-into')){ui.into=t.value;render();const n=document.querySelector('[data-into]');n.focus();n.closest('details').open=true;n.setSelectionRange(t.value.length,t.value.length)}});
+function save(t){if(!ui.editing)return;const [id,f]=t.dataset.save.split('|');const o=opp(id),old=f==='note'?o.note:o.role[f];ui.editing=null;if(t.value!==old)editField(o,f,t.value);render()}
+document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.save){if(e.key==='Enter'&&t.tagName==='INPUT'){e.preventDefault();save(t)}if(e.key==='Escape'){ui.editing=null;render()}}},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.save)setTimeout(()=>{if(document.contains(t))save(t)},0)});
+/* drag and drop (variant A) */
+let drag=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-card]');if(c){drag=c.dataset.card;e.dataTransfer.setData('text/plain',drag)}});
+document.addEventListener('dragover',e=>{if(!drag)return;const c=e.target.closest('[data-card]'),col=e.target.closest('[data-col]');document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(c&&c.dataset.card!==drag){c.classList.add('over');e.preventDefault()}else if(col){col.classList.add('over');e.preventDefault()}});
+document.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const c=e.target.closest('[data-card]'),col=e.target.closest('[data-col]'),o=opp(drag);const d=drag;drag=null;
+ if(c&&c.dataset.card!==d){openMerge(c.dataset.card,d);return}
+ if(col){if(col.dataset.col==='closed'){document.getElementById('modal').innerHTML=`<div class="modal"><div class="panel"><h2>Close ${esc(name(o))}</h2><div class="row">${['Rejected','Withdrawn','Ghosted'].map(s=>`<button data-act="closeas" data-id="${o.id}" data-s="${s}">${s}</button>`).join('')}<button data-act="mcancel">Cancel</button></div></div></div>`;return}setStage(o,col.dataset.col)}render()});
+document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act="closeas"]');if(t){setStage(opp(t.dataset.id),t.dataset.s);render()}});
+const start=(new URLSearchParams(location.search).get('variant')||location.hash.slice(1)||'A').toUpperCase();
+go(V[start]?start:'A');
+}
+</script>
+</body>
+</html>
