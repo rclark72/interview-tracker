@@ -68,7 +68,7 @@ class ExtractionCall
       errors.empty? ? extraction.answer = answer.parsed : extraction.error = errors.join("\n")
     rescue LlmClient::Failed => failure
       extraction.assign_attributes(error: failure.message, duration_ms: failure.duration_ms, key_failure: failure.key_failure)
-      Setting.current.llm_key_failing!(failure.provider, failure.key_failure) if failure.key_failure
+      Setting.current.llm_call_failed!(failure)
     end
     extraction.tap(&:save!)
   end

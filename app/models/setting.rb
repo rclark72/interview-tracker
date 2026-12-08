@@ -109,6 +109,23 @@ class Setting < ApplicationRecord
     update!(KEY_FAILURE_COLUMNS.fetch(provider) => failure.to_s)
   end
 
+  # A call failed (LlmClient::Failed). A wrong key or no credits marks the key failing; a search
+  # refused for want of billing marks it unable to search. Only while the key that made the call is
+  # still the one saved: a key saved since isn't blamed for the old one's refusal. Returns whether
+  # the failure was put down to the key saved; any other failure is not.
+  def llm_call_failed!(failure)
+    return false unless failure.key_failure || failure.kind == :cant_search
+
+    with_lock do
+      next false unless LlmClient::Failed.digest(decryptable_key(KEY_COLUMNS.fetch(failure.provider))) == failure.key_digest
+
+      if failure.key_failure then llm_key_failing!(failure.provider, failure.key_failure)
+      elsif failure.kind == :cant_search then llm_key_cant_search!(failure.provider)
+      end
+      true
+    end
+  end
+
   # A call that searched the web was refused for want of billing (LlmClient::Failed kind :cant_search).
   def llm_key_cant_search!(provider)
     update!(KEY_CAN_SEARCH_COLUMNS.fetch(provider) => "no")

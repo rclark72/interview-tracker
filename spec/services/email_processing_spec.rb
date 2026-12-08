@@ -108,6 +108,17 @@ RSpec.describe EmailProcessing do
       expect(processing.waiting).to eq([ email ])
     end
 
+    it "doesn't blame a new key saved while a call made with the old one was being refused" do
+      stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return do
+        Setting.current.update!(anthropic_api_key: "sk-ant-new")
+        anthropic_wrong_key
+      end
+
+      processing.process(waiting_email)
+
+      expect(Setting.current).not_to be_llm_key_failing
+    end
+
     it "doesn't blame the key when the provider fails for another reason" do
       # https://platform.claude.com/docs/en/api/errors: 400 invalid_request_error, not the key's fault.
       stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(anthropic_error(400, "invalid_request_error", "bad request"))

@@ -31,17 +31,12 @@ class LookUpCompanyProfileJob < ApplicationJob
 
     CompanyProfileLookup.call(company)
   rescue LlmClient::Failed => failure
-    return cant_search(company, failure.provider) if failure.kind == :cant_search
-    raise unless failure.key_failure
+    # Any other failure, or a refusal of a key replaced since, is tried again.
+    raise unless Setting.current.llm_call_failed!(failure)
+    return CompanyProfile.skipped!(company, failure.provider) if failure.kind == :cant_search
 
-    Setting.current.llm_key_failing!(failure.provider, failure.key_failure)
     reason = format(KEY_FAILURE_REASONS.fetch(failure.key_failure), provider: Setting::LLM_PROVIDERS.fetch(failure.provider))
     failed(company, "The lookup was refused: #{reason}", key_failure: failure.key_failure)
-  end
-
-  def cant_search(company, provider)
-    Setting.current.llm_key_cant_search!(provider)
-    CompanyProfile.skipped!(company, provider)
   end
 
   def failed(company, reason, key_failure: nil)

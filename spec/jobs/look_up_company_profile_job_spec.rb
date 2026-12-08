@@ -34,6 +34,31 @@ RSpec.describe LookUpCompanyProfileJob do
     expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
   end
 
+  it "doesn't blame a new key saved while the lookup made with the old one was being refused" do
+    company
+    key_test_setting("gemini")
+    refusals = [
+      anthropic_no_credits,
+      # https://ai.google.dev/gemini-api/docs/api-errors: 400 failed_precondition, billing isn't
+      # enabled on the project.
+      { status: 400, headers: { "Content-Type" => "application/json" },
+        body: { error: { code: 400, message: "Search grounding requires billing.", status: "FAILED_PRECONDITION" } }.to_json }
+    ]
+    [ [ "claude-haiku-5-5", LlmSpecHelpers::ANTHROPIC_URL, refusals.first ], [ "gemini-3.5-flash-lite", LlmSpecHelpers::GEMINI_URL, refusals.last ] ]
+      .each do |model, url, refusal|
+        provider = Setting::LLM_MODELS.dig(model, :provider)
+        Setting.current.update!(llm_model: model, Setting::KEY_COLUMNS.fetch(provider) => "old-key")
+        stub_request(:post, url).to_return do
+          Setting.current.update!(Setting::KEY_COLUMNS.fetch(provider) => "new-key")
+          refusal
+        end
+
+        described_class.perform_now(company)
+
+        expect(Setting.current).to have_attributes(llm_key_failing?: false, llm_key_can_search: :unknown)
+      end
+  end
+
   it "doesn't blame the key for a failure it tries again" do
     llm_setting
     stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(status: 500, body: "{}")
