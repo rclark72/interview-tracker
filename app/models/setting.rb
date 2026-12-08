@@ -7,6 +7,7 @@
 # outcomes of the same names), and working again once a new key is saved or a test passes. Rate
 # limits and network errors don't count. Whether the key can search the web is known only from
 # its last test: yes, no (billing, a free Gemini key) or unknown.
+# When the key in use passes again, what waited for it catches up (LlmKeyCatchUpJob).
 class Setting < ApplicationRecord
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
