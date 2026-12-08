@@ -54,6 +54,23 @@ RSpec.describe ExtractEmailJob do
 
     expect(email.reload).to have_attributes(processing_state: "checked", relevant: false)
   end
+
+  it "pauses once the key runs out of credits: Emails already queued make no LLM call and stay unprocessed" do
+    llm_setting
+    refusal = stub_request(:post, LlmSpecHelpers::ANTHROPIC_URL).to_return(
+      status: 402, headers: { "Content-Type" => "application/json" },
+      body: { type: "error", error: { type: "billing_error", message: "Your credit balance is too low" } }.to_json
+    )
+    raw_source = file_fixture("emails/plain.eml").read.gsub("\n", "\r\n")
+    first, second = 2.times.map { Email.create!(email_attributes(raw_source:)) }
+
+    described_class.perform_now(first)
+    described_class.perform_now(second)
+
+    expect(refusal).to have_been_requested.once
+    expect([ first.reload, second.reload ]).to all(be_unprocessed)
+    expect(EmailProcessing.new.waiting).to include(first, second)
+  end
 end
 
 RSpec.describe ExtractEmailJob, "queue" do
