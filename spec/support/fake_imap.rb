@@ -21,7 +21,9 @@ class FakeImap
   # mailboxes: names that exist from the start, empty. Delivering to another creates it.
   # unknown_attrs: fetch attributes this server answers with BAD, as a server without the
   # extension would.
-  def initialize(mailboxes: [ "INBOX", "Sent", "[Gmail]/All Mail" ], unknown_attrs: [])
+  # refuse_login: the text of the NO a server answers a bad password with.
+  def initialize(mailboxes: [ "INBOX", "Sent", "[Gmail]/All Mail" ], unknown_attrs: [], refuse_login: nil)
+    @refuse_login = refuse_login
     @mailboxes = Hash.new { |hash, name| hash[name] = { uidvalidity: 1, next_uid: 1, messages: [] } }
     mailboxes.each { @mailboxes[_1] }
     @unknown_attrs = unknown_attrs
@@ -50,7 +52,11 @@ class FakeImap
 
   def commands = calls.map(&:first)
 
-  def login(*) = record(:login)
+  def login(*)
+    record(:login)
+    raise FakeImap.no(@refuse_login) if @refuse_login
+  end
+
   def logout = record(:logout)
   def disconnect = record(:disconnect)
   def disconnected? = false

@@ -6,11 +6,14 @@
 # SINCE scan runs instead: the 2-month backfill on the first sync, or from the newest stored
 # Email after a UIDVALIDITY change. Messages already stored are recognised by X-GM-MSGID and
 # Message-ID, so a re-scan never duplicates them.
+#
+# A refused login marks the Inbox failing, and it stays failing until the owner saves a new
+# password or Test connection succeeds. A network error only records the error: the next poll
+# tries again.
 class InboxSync
   BACKFILL = 2.months
   # IMAP SINCE has whole-day granularity and ignores zones: start a day early.
   RESCAN_OVERLAP = 1.day
-  NETWORK_ERRORS = [ Net::IMAP::Error, IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError, Timeout::Error ].freeze
 
   Result = Data.define(:created, :error) do
     def ok? = error.nil?
@@ -34,8 +37,11 @@ class InboxSync
     end
     @inbox.connected!
     Result.new(created:, error: nil)
-  rescue *NETWORK_ERRORS => error
+  rescue Imap::Session::LoginRefused => error
     @inbox.failing!(error.message)
+    Result.new(created:, error:)
+  rescue *Imap::Session::NETWORK_ERRORS => error
+    @inbox.update!(last_error: error.message.truncate(1_000))
     Result.new(created:, error:)
   end
 

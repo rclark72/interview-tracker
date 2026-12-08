@@ -24,6 +24,16 @@
   </head>
 
   <body>
-    <%= yield %>
+    <header class="app-header">
+      <%= link_to "Interview Tracker", root_path, class: "app-header__name" %>
+      <nav><%= link_to "Settings", settings_path %></nav>
+    </header>
+    <%= render "layouts/banners" %>
+    <% flash.each do |kind, message| %>
+      <div class="flash flash--<%= kind %>" role="status"><%= message %></div>
+    <% end %>
+    <main>
+      <%= yield %>
+    </main>
   </body>
 </html>
