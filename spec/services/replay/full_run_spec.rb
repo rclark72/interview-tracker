@@ -105,6 +105,15 @@ RSpec.describe Replay::FullRun do
     expect(row(report, "gmail/g-7.eml")).to include("sent")
   end
 
+  it "counts and lists LLM errors apart from missed interview Emails" do
+    _, report = run(ScriptedLlm.new(answers.merge("Quick update" => LlmClient::Failed.new("Timeout", duration_ms: 120_000))))
+
+    expect(report).to include("Interview Emails: 2 caught, 0 missed", "LLM errors, not classified: 1")
+    expect(report[/## Missed interview Emails.*?\n## /m]).not_to include("gmail/g-3.eml")
+    expect(report[/## LLM errors.*?\n## /m]).to include("gmail/g-3.eml", "Timeout")
+    expect(report.index("## Passed Lookalikes")).to be < report.index("## LLM errors")
+  end
+
   it "scores company, Role and Stage after each Email, and checks each labelled thread lands on one Opportunity" do
     llm = ScriptedLlm.new(answers.merge("Re: Interview at Startup" => relevant(opening(company: "startup INC.", role: "Software Engineer"))))
 

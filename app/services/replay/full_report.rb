@@ -14,6 +14,7 @@ module Replay
       [ heading, changes, summary,
         section("Missed interview Emails", @outcomes.select(&:missed?)),
         section("Passed Lookalikes", @outcomes.select(&:passed_lookalike?)),
+        section("LLM errors", @outcomes.select(&:llm_error?)),
         extraction_misses, threads_split, opportunities, every_email ].join("\n\n") + "\n"
     end
 
@@ -46,6 +47,7 @@ module Replay
         cost_line,
         "- Interview Emails: #{interview.count(&:relevant?)} caught, #{interview.count(&:missed?)} missed",
         "- Lookalikes: #{lookalike.count { !_1.relevant? }} stopped, #{lookalike.count(&:relevant?)} passed",
+        "- LLM errors, not classified: #{@outcomes.count(&:llm_error?)}",
         "- Sent by the owner, not classified: #{@outcomes.count(&:sent)}",
         "- Unlabelled, not scored: #{classified.count { !_1.sample.interview? && !_1.sample.lookalike? }}",
         *Scoring::FIELDS.map { |field| score_line(field) },
@@ -96,7 +98,7 @@ module Replay
       end)
     end
 
-    def classified = @outcomes.reject(&:sent)
+    def classified = @outcomes.reject { _1.sent || _1.llm_error? }
 
     def section(title, outcomes)
       return "## #{title}\n\nNone." if outcomes.empty?

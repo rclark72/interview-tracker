@@ -15,7 +15,10 @@ module Replay
                           :landed, :answer) do
       def classified? = !sent && (filtered || !relevant.nil?)
       def relevant? = relevant == true
-      def missed? = sample.interview? && !sent && !relevant?
+      def incoming_interview? = sample.interview? && !sent
+      # The LLM call failed or its answer was refused, so the Email was not classified.
+      def llm_error? = !sent && !filtered && relevant.nil?
+      def missed? = incoming_interview? && !relevant? && !llm_error?
       def passed_lookalike? = sample.lookalike? && relevant?
 
       # One line for this sample's result, compared between runs.
