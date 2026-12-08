@@ -21,7 +21,8 @@ RSpec.describe Preflight do
       "command -v redis-cli" => "/usr/bin/redis-cli\n",
       "redis-server --version" => "Redis server v=7.0.15 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=d064f9f48c901a92\n",
       "command -v cc" => "/usr/bin/cc\n",
-      "command -v make" => "/usr/bin/make\n"
+      "command -v make" => "/usr/bin/make\n",
+      "xcode-select -p" => "/Library/Developer/CommandLineTools\n"
     }
   end
   let(:env) { { "HOME" => @root, "MISE_SHELL" => "bash" } }
@@ -178,6 +179,77 @@ RSpec.describe Preflight do
         env["REDIS_PORT"] = "6390"
 
         expect(preflight.problems).to be_empty
+      end
+    end
+  end
+
+  describe "C compiler and make" do
+    it "names this distribution's build tools" do
+      outputs["command -v make"] = nil
+      expect(preflight.problems.sole).to have_attributes(title: "A C compiler and make are needed to build gems.",
+                                                         fix: "sudo apt install build-essential")
+
+      outputs["cat /etc/os-release"] = %(ID=fedora\nVERSION_ID=42\n)
+      expect(preflight.problems.sole.fix).to eq("sudo dnf install gcc make")
+    end
+
+    it "asks xcode-select on macOS, where cc is a stub until the Command Line Tools are installed" do
+      outputs.merge!("uname -s" => "Darwin\n", "xcode-select -p" => nil)
+
+      expect(preflight.problems.sole).to have_attributes(fix: "xcode-select --install")
+    end
+  end
+
+  describe "web port" do
+    let(:busy_ports) { [ 3000 ] }
+
+    it "needs PORT, 3000 by default, free" do
+      expect(preflight.problems.sole).to have_attributes(
+        title: "Something is already answering on port 3000, the web port (PORT).",
+        fix: nil, note: "Stop it, or use another port: PORT=3001 bin/setup"
+      )
+      env["PORT"] = "3005"
+      expect(preflight.problems).to be_empty
+    end
+
+    it "isn't checked when the server won't start" do
+      busy_ports << 6379
+
+      expect(preflight(check_ports: false).problems).to be_empty
+    end
+  end
+
+  describe "#report" do
+    let(:ruby_version) { "3.3.6" }
+    let(:busy_ports) { [ 6379 ] }
+
+    it "lists every problem at once with its fix" do
+      outputs["cat /etc/os-release"] = %(NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="22.04"\n)
+      outputs["redis-server --version"] = "Redis server v=6.0.16 sha=00000000:0\n"
+
+      report = preflight.report
+      expect(report).to start_with(<<~TEXT.chomp)
+        bin/setup stopped before installing anything. Fix these, then run bin/setup again:
+
+        1. Ruby 3.3.14 is needed; this is Ruby 3.3.6.
+             mise install
+
+        2. Redis 7.0 or later is needed (Sidekiq 8 requires it); this is Redis 6.0.16.
+             sudo apt-get install lsb-release curl gpg && curl
+      TEXT
+      expect(report).to end_with(<<~TEXT)
+        3. Something is already answering on port 6379, Redis's port (REDIS_PORT).
+             sudo systemctl disable --now redis-server
+           Or use another port: REDIS_PORT=6380 bin/setup
+      TEXT
+    end
+
+    context "on a ready machine" do
+      let(:ruby_version) { "3.3.14" }
+      let(:busy_ports) { [] }
+
+      it "is nil" do
+        expect(preflight.report).to be_nil
       end
     end
   end

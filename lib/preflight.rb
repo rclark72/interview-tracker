@@ -9,14 +9,6 @@ require "open3"
 class Preflight
   Problem = Struct.new(:title, :fix, :note)
 
-  def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, port_free: nil)
-    @root = root
-    @run = run || method(:shell)
-    @env = env
-    @ruby_version = ruby_version
-    @port_free = port_free || method(:bindable?)
-  end
-
   LIBRARIES = %(ruby -e 'require "psych"; require "openssl"; require "zlib"').freeze
 
   # The packages Ruby needs at build time to have psych, openssl and zlib.
@@ -35,8 +27,38 @@ class Preflight
     "| sudo tee /etc/apt/sources.list.d/redis.list && sudo apt-get update && " \
     "sudo apt-get install redis && sudo systemctl disable --now redis-server".freeze
 
+  BUILD_TOOLS = {
+    mac: "xcode-select --install",
+    debian: "sudo apt install build-essential",
+    fedora: "sudo dnf install gcc make",
+    other: "Install a C compiler (cc) and make with your package manager."
+  }.freeze
+
+  # check_ports is false when bin/setup won't start the server.
+  def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, port_free: nil, check_ports: true)
+    @root = root
+    @run = run || method(:shell)
+    @env = env
+    @ruby_version = ruby_version
+    @port_free = port_free || method(:nothing_answering?)
+    @check_ports = check_ports
+  end
+
   def problems
-    ruby_problems + redis_problems
+    @problems ||= ruby_problems + redis_problems + build_tool_problems + web_port_problems
+  end
+
+  # Every problem with its fix, numbered, or nil when there is none.
+  def report
+    return if problems.empty?
+
+    items = problems.each_with_index.map do |problem, index|
+      lines = [ "#{index + 1}. #{problem.title}" ]
+      lines << "     #{problem.fix}" if problem.fix
+      lines << "   #{problem.note}" if problem.note
+      lines.join("\n") + "\n"
+    end
+    "bin/setup stopped before installing anything. Fix these, then run bin/setup again:\n\n#{items.join("\n")}"
   end
 
   def wanted_ruby
@@ -73,7 +95,7 @@ class Preflight
       problems << Problem.new("redis-cli is not on PATH.", redis_install) unless command?("redis-cli")
     end
     port = Integer(@env.fetch("REDIS_PORT", "6379"))
-    unless @port_free.call(port)
+    if @check_ports && !@port_free.call(port)
       problems << Problem.new("Something is already answering on port #{port}, Redis's port (REDIS_PORT).",
                               stop_redis, "Or use another port: REDIS_PORT=#{port + 1} bin/setup")
     end
@@ -104,6 +126,21 @@ class Preflight
     when :fedora then "sudo systemctl disable --now valkey"
     else "sudo systemctl disable --now redis-server"
     end
+  end
+
+  # Twelve locked gems compile C extensions at bundle install. On macOS, cc is a
+  # stub that opens an installer dialog until the Command Line Tools are there.
+  def build_tool_problems
+    ready = mac? ? !@run.call("xcode-select -p").nil? : command?("cc") && command?("make")
+    ready ? [] : [ Problem.new("A C compiler and make are needed to build gems.", BUILD_TOOLS[platform]) ]
+  end
+
+  def web_port_problems
+    port = Integer(@env.fetch("PORT", "3000"))
+    return [] if !@check_ports || @port_free.call(port)
+
+    [ Problem.new("Something is already answering on port #{port}, the web port (PORT).", nil,
+                  "Stop it, or use another port: PORT=#{port + 1} bin/setup") ]
   end
 
   NEW_SHELL = "Then open a new shell.".freeze
@@ -175,11 +212,11 @@ class Preflight
     out if status.success?
   end
 
-  def bindable?(port)
+  def nothing_answering?(port)
     require "socket"
-    TCPServer.new("127.0.0.1", port).close
-    true
-  rescue Errno::EADDRINUSE, Errno::EACCES
+    Socket.tcp("127.0.0.1", port, connect_timeout: 1).close
     false
+  rescue SystemCallError, SocketError
+    true
   end
 end
