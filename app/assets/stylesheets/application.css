@@ -168,3 +168,14 @@ button.val:hover { background: var(--bg); }
 .status-connected { background: var(--okbg); color: var(--ok); }
 .status-failing { background: var(--hotbg); color: var(--hot); }
 >>>>>>> origin/main
+
+/* Filtered emails */
+.filtered-page { max-width: 900px; margin: 18px auto; padding: 0 max(2vw, 14px); }
+.filtered-page .sender { padding: 10px 14px; margin: 12px 0; }
+.filtered-page .sender h2 { font-size: 15px; margin: 0 0 6px; }
+.filtered-page ul { list-style: none; margin: 0; padding: 0; }
+.filtered { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.filtered .subj { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.filtered .rule { padding: 1px 6px; border-radius: 4px; background: var(--bg); }
+.filtered form { margin: 0; }
+form.inline { display: inline; }

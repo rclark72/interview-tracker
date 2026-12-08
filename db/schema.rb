@@ -128,6 +128,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000020) do
     t.text "last_error"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "backfilled_at"
+    t.datetime "syncing_since"
     t.index ["address"], name: "index_inboxes_on_address", unique: true
   end
 
@@ -254,6 +256,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000020) do
     t.string "llm_model", default: "claude-haiku-5-5", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "filtered_senders_prompted_at"
   end
 
   create_table "stage_changes", force: :cascade do |t|

@@ -18,7 +18,9 @@ Every checkout reads that file. Back it up: if it is lost, saved passwords and A
 entered again.
 
 `SYNC_SCHEDULE=0` turns the scheduled sync off. It is on by default in the main checkout and off
-by default in branch worktrees. Nothing is scheduled yet.
+by default in branch worktrees. The schedule runs inside Sidekiq: it polls every Inbox at startup
+(the first poll of an Inbox is its 2-month backfill), then every 15 minutes. "Sync now" on Home
+polls at once, wherever the app runs.
 
 ## Settings
 
