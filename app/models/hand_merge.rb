@@ -94,12 +94,12 @@ class HandMerge
     end
   end
 
-  # A lock goes with its value: a field whose value comes from the other side is locked only if
-  # it was locked there.
-  def move_locks(taken)
-    taken.map(&:field).intersection(Opportunity::HAND_EDITABLE_FIELDS).each do |field|
-      kept.locked_fields.where(field_name: field).destroy_all
-      kept.locked_fields.create!(field_name: field) if other.locked_field?(field)
+  # No lock is lost: the kept side keeps its own locks and takes each of the other side's, except
+  # on a field whose values differ and whose kept value was picked.
+  def move_locks(from_other)
+    kept_over_other = differences.map(&:field) - from_other.map(&:field)
+    (other.locked_field_names - kept.locked_field_names - kept_over_other).each do |field|
+      kept.locked_fields.create!(field_name: field)
     end
     other.locked_fields.destroy_all
     kept.locked_fields.reset

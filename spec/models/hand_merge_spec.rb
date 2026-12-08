@@ -74,14 +74,31 @@ RSpec.describe HandMerge do
       expect(change.reload.record).to eq(kept)
     end
 
-    it "moves a lock with the value it protects" do
+    it "keeps the locks from both sides" do
       kept.edit_by_hand!(:role_title, "Staff Engineer")
       other.edit_by_hand!(:role_compensation, "€120k")
       kept.edit_by_hand!(:role_location, "Berlin")
 
       described_class.new(kept, other).merge!("role_title" => "other")
 
-      expect(kept.reload.locked_field_names).to contain_exactly("role_compensation", "role_location")
+      expect(kept.reload.locked_field_names).to contain_exactly("role_title", "role_compensation", "role_location")
+    end
+
+    it "leaves the other side's lock behind when the kept side's differing value is picked" do
+      other.edit_by_hand!(:role_title, "Staff Software Engineer")
+
+      described_class.new(kept, other).merge!("role_title" => "kept")
+
+      expect(kept.reload).to have_attributes(role_title: "Staff Engineer", locked_field_names: [])
+    end
+
+    it "keeps the other side's lock on a field whose value is the same on both sides" do
+      kept.update!(role_level: "Staff")
+      other.edit_by_hand!(:role_level, "Staff")
+
+      described_class.new(kept, other).merge!
+
+      expect(kept.reload.locked_field_names).to include("role_level")
     end
 
     it "answers the pair's Merge suggestion and carries the other side's suggestions over" do
