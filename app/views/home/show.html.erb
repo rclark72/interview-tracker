@@ -53,7 +53,7 @@
     <%= form_with url: "", method: :patch, data: { board_target: "closeForm" } do %>
       <div class="row">
         <% (Stage::FINAL + [ Stage::GHOSTED ]).each do |stage| %>
-          <button name="stage" value="<%= stage %>"><%= stage_label(stage) %></button>
+          <button name="stage" value="<%= stage %>"><%= stage == "withdrawn" ? "Withdrawn: not interested" : stage_label(stage) %></button>
         <% end %>
         <button type="button" data-action="board#cancel" autofocus>Cancel</button>
       </div>
