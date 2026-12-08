@@ -44,8 +44,9 @@ module Replay
     end
 
     def run
+      @files = {}
       outcomes = @samples.each_with_index.map { |sample, index| replay(sample, index) }
-      @out.puts FullReport.new(outcomes, dir: @samples.dir, model: @llm.model).to_s
+      @out.puts FullReport.new(outcomes, dir: @samples.dir, model: @llm.model, opportunities:).to_s
       0
     end
 
@@ -71,6 +72,24 @@ module Replay
                   error: extraction&.error, cut: email.prepared_text_cut?, landed: landed.map { snapshot(_1) })
     end
 
+    # What extraction made, for the owner to eyeball: Participants and Interviews have no labels.
+    def opportunities
+      Opportunity.includes(:company, :agency, :emails, participants: :contact, interviews: :contacts).order(:id).map do |opportunity|
+        {
+          id: opportunity.id, name: opportunity.display_name, agency: opportunity.agency&.name,
+          role: opportunity.role_title, stage: opportunity.stage,
+          participants: opportunity.participants.map { "#{_1.contact.display_name} (#{_1.part})" },
+          interviews: opportunity.interviews_in_order.map { interview_text(_1) },
+          files: opportunity.emails.sort_by(&:sent_at).map { @files[_1.id] }
+        }
+      end
+    end
+
+    def interview_text(interview)
+      [ interview.kind, interview.status, interview.local_starts_at&.iso8601,
+        interview.contacts.map(&:display_name).join(" and ").presence ].compact.join(", ")
+    end
+
     def snapshot(opportunity)
       opportunity.reload
       { id: opportunity.id, company: opportunity.company_name, role: opportunity.role_title, stage: opportunity.stage }
@@ -81,7 +100,7 @@ module Replay
       from = headers.from
       inbox = inbox_for(sample.inbox)
       sent = @owner_addresses.include?(ContactAddress.normalize(from[:address]))
-      inbox.emails.create!(
+      email = inbox.emails.create!(
         message_id: unique_message_id(headers), from_address: from[:address], from_name: from[:name],
         to_addresses: headers.to, cc_addresses: headers.cc, subject: headers.subject,
         sent_at: headers.date || Time.current, time_zone_offset: headers.date&.zone,
@@ -89,6 +108,8 @@ module Replay
         thread_key: sample.thread_key, direction: sent ? :sent : :incoming, bulk: headers.bulk?,
         mailbox: inbox.mailboxes.first, uidvalidity: 1, uid: index + 1, raw_source: sample.source
       )
+      @files[email.id] = sample.file
+      email
     end
 
     # The same message saved twice, from two Inboxes, is kept as two Emails.

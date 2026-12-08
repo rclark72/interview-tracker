@@ -2,8 +2,9 @@ module Replay
   # The Markdown report of a full replay: classification misses (missed interview mail first, then
   # passed Lookalikes), then every sample with its result.
   class FullReport
-    def initialize(outcomes, dir:, model:)
+    def initialize(outcomes, dir:, model:, opportunities:)
       @outcomes = outcomes
+      @opportunities = opportunities
       @dir = dir
       @model = model
     end
@@ -12,7 +13,7 @@ module Replay
       [ heading, summary,
         section("Missed interview Emails", @outcomes.select(&:missed?)),
         section("Passed Lookalikes", @outcomes.select(&:passed_lookalike?)),
-        extraction_misses, threads_split, every_email ].join("\n\n") + "\n"
+        extraction_misses, threads_split, opportunities, every_email ].join("\n\n") + "\n"
     end
 
     private
@@ -29,6 +30,7 @@ module Replay
         "- Interview Emails: #{interview.count(&:relevant?)} caught, #{interview.count(&:missed?)} missed",
         "- Lookalikes: #{lookalike.count { !_1.relevant? }} stopped, #{lookalike.count(&:relevant?)} passed",
         "- Sent by the owner, not classified: #{@outcomes.count(&:sent)}",
+        "- Unlabelled, not scored: #{classified.count { !_1.sample.interview? && !_1.sample.lookalike? }}",
         *Scoring::FIELDS.map { |field| score_line(field) },
         "- Threads on one Opportunity: #{threads.count(&:consistent?)} of #{threads.size}"
       ].join("\n")
@@ -68,9 +70,19 @@ module Replay
                                 outcomes.map { [ date(_1), _1.sample.file, _1.why, _1.sample.from_address, _1.sample.subject ] })
     end
 
+    def opportunities
+      return "## Opportunities, not scored\n\nNone." if @opportunities.empty?
+
+      "## Opportunities, not scored\n\n" + table(%w[Opportunity Role Stage Participants Interviews Emails], @opportunities.map do |o|
+        [ "##{o[:id]} #{o[:name]}#{" via #{o[:agency]}" if o[:agency] && o[:agency] != o[:name]}", o[:role], o[:stage],
+          o[:participants].join("; "), o[:interviews].join("; "), o[:files].join(", ") ]
+      end)
+    end
+
+    # Cut marks an Email whose body was cut to length before the LLM saw it.
     def every_email
-      "## Every Email\n\n" + table(%w[Date File Label Result From Subject],
-                                   @outcomes.map { [ date(_1), _1.sample.file, _1.sample.label, _1.verdict, _1.sample.from_address, _1.sample.subject ] })
+      "## Every Email\n\n" + table(%w[Date File Label Result Cut From Subject],
+                                   @outcomes.map { [ date(_1), _1.sample.file, _1.sample.label, _1.verdict, ("cut" if _1.cut), _1.sample.from_address, _1.sample.subject ] })
     end
 
     def date(outcome)

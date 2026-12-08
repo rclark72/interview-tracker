@@ -74,6 +74,11 @@ RSpec.describe Replay::FullRun do
     [ status, out.string ]
   end
 
+  def append_label(file, eml, label:, thread: "")
+    File.binwrite(File.join(@dir, file), eml.gsub("\n", "\r\n"))
+    File.open(File.join(@dir, "labels.csv"), "a") { _1.puts("#{file},gmail,#{label},,,,,#{thread},") }
+  end
+
   def row(report, file)
     report.split("## Every Email").last.lines.find { _1.start_with?("| ") && _1.include?(file) }
   end
@@ -115,5 +120,30 @@ RSpec.describe Replay::FullRun do
 
     expect(report).to include("Company: 2 of 3 right", "Stage: 2 of 3 right")
     expect(report[/## Extraction misses.*?\n## /m]).to include("gmail/g-3.eml", "Startup", "no Opportunity")
+  end
+
+  it "shows the Participants and Interviews it made for eyeballing, without scoring them" do
+    _, report = run
+
+    shown = report[/## Opportunities, not scored.*?\n## /m]
+    expect(shown).to include("#1 Startup", "Engineer", "screening", "Jo Recruiter (recruiter)",
+                             "technical, proposed, Sam CTO", "gmail/g-1.eml, gmail/g-2.eml, gmail/g-3.eml")
+  end
+
+  it "shows unlabelled samples without counting them, and marks Emails cut to length" do
+    append_label("gmail/g-8.eml", <<~EML, label: "")
+      From: Jo Recruiter <jo@startup.example>
+      Subject: The long one
+      Date: Thu, 5 Nov 2026 10:00:00 +0000
+      Message-ID: <eight@startup.example>
+
+      #{'All the details. ' * 1_000}
+    EML
+
+    _, report = run(ScriptedLlm.new(answers.merge("The long one" => relevant(opening(match: "__CANDIDATE__")))))
+
+    expect(report).to include("Unlabelled, not scored: 1", "Interview Emails: 3 caught, 0 missed")
+    expect(row(report, "gmail/g-8.eml")).to include("cut", "relevant: #1")
+    expect(row(report, "gmail/g-1.eml")).not_to include("cut")
   end
 end
