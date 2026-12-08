@@ -9,6 +9,7 @@ module Replay
       def sent? = decision.nil?
       def verdict = sent? ? "sent" : decision.verdict.to_s
       def rule = decision&.rule
+      def stopped_interview? = sample.interview? && decision&.stop? == true
     end
 
     # What replay knows so far: the senders and threads of interview Emails already replayed.
@@ -42,7 +43,7 @@ module Replay
     def run
       rows = decide_all
       @out.puts PrefilterReport.new(rows, dir: @samples.dir).to_s
-      rows.any? { _1.sample.interview? && _1.decision&.stop? } ? 1 : 0
+      rows.any?(&:stopped_interview?) ? 1 : 0
     end
 
     private
@@ -52,7 +53,7 @@ module Replay
       @samples.map do |sample|
         next Row.new(sample:, decision: nil) if @owner_addresses.include?(sample.from_address)
 
-        decision = Prefilter.decide(email_for(sample), content: content_for(sample), known:)
+        decision = Prefilter.decide(email_for(sample), content: sample.known_content, known:)
         known.learn(sample) if sample.interview?
         Row.new(sample:, decision:)
       end
@@ -61,11 +62,6 @@ module Replay
     def email_for(sample)
       ReplayEmail.new(from_address: sample.from_address, subject: sample.subject,
                       inbox: sample.inbox, thread_key: sample.thread_key)
-    end
-
-    def content_for(sample)
-      Prefilter::KnownContent.new(calendar_invite: Prefilter.calendar_part?(Mail.new(sample.source)),
-                                  text: Prefilter.text_of(sample.source))
     end
   end
 end

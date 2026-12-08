@@ -8,12 +8,21 @@ module Replay
   class Samples
     include Enumerable
 
-    Sample = Data.define(:file, :inbox, :label, :thread_key, :source, :headers) do
+    # company, role and stage are the owner's labels for the Opportunity an interview Email is about;
+    # labelled_thread is the thread column, blank when the owner gave none.
+    Sample = Data.define(:file, :inbox, :label, :thread_key, :source, :headers, :company, :role, :stage,
+                         :labelled_thread) do
       def interview? = label == "interview"
       def lookalike? = label == "lookalike"
       def sent_at = headers.date
       def from_address = ContactAddress.normalize(headers.from[:address])
       def subject = headers.subject
+
+      # What the Prefilter reads from the message beyond the Email's own fields.
+      def known_content
+        Prefilter::KnownContent.new(calendar_invite: Prefilter.calendar_part?(Mail.new(source)),
+                                    text: Prefilter.text_of(source))
+      end
     end
 
     # SAMPLES_DIR, refused when it sits inside a git repository, the sample fetcher's check.
@@ -56,7 +65,12 @@ module Replay
       headers = EmailHeaders.new(source)
       Sample.new(file: row["file"], inbox: row["inbox"].to_s, label: row["label"].to_s.strip.downcase,
                  thread_key: row["thread"].to_s.strip.presence || headers.thread_root || row["file"],
-                 source:, headers:)
+                 source:, headers:, company: label(row, "company"), role: label(row, "role"),
+                 stage: label(row, "stage"), labelled_thread: label(row, "thread"))
+    end
+
+    def label(row, column)
+      row[column].to_s.strip.presence
     end
   end
 end
