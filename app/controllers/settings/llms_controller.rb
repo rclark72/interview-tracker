@@ -6,7 +6,7 @@ module Settings
       save_and_test
     end
 
-    # A saved key's Test button: saves whatever was typed, then tests that provider's key.
+    # A saved key's Test again button: saves whatever was typed, then tests that provider's key.
     def test
       provider = params[:provider].to_s
       return head(:not_found) unless Setting::LLM_PROVIDERS.key?(provider)
@@ -16,12 +16,14 @@ module Settings
 
     private
 
-    def save_and_test(also = nil)
+    # Tests each key typed, plus retest's saved key. The results go through flash as plain hashes;
+    # LlmKeyTestsHelper#llm_key_test_results reads them back.
+    def save_and_test(retest = nil)
       setting = Setting.current
       return render_settings(status: :unprocessable_content, setting:) unless setting.update(llm_params)
 
-      tested = typed_providers | [ also ].compact.select { setting.llm_key_saved?(_1) }
-      results = tested.to_h { |provider| [ provider, LlmKeyTest.call(provider).to_h.slice(:outcome, :reason) ] }
+      tested = typed_providers | [ retest ].compact.select { setting.llm_key_saved?(_1) }
+      results = tested.map { LlmKeyTest.call(_1).to_h }
       redirect_to settings_path(anchor: "llm"), status: :see_other,
                   notice: "LLM settings saved.", flash: { llm_key_tests: results.presence }.compact
     end

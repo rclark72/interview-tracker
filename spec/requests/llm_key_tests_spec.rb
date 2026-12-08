@@ -14,7 +14,7 @@ RSpec.describe "LLM key tests in Settings", type: :request do
   end
 
   # Each row: provider, outcome, the result's colour, its text and its fix link (text, URL).
-  [
+  rows = [
     [ "anthropic", :works, "ok", "Works. Reading mail and searching the web for Company profiles both passed.", nil ],
     [ "anthropic", :cant_search, "warn",
       "Works for reading your mail. Company profiles need billing on this key. Open Billing " \
@@ -54,8 +54,19 @@ RSpec.describe "LLM key tests in Settings", type: :request do
     [ "gemini", :no_network, "warn",
       "Couldn't reach Gemini. Check this computer is online, then Test again. #{saved_anyway}", nil ],
     [ "anthropic", :failed, "bad",
-      "Anthropic couldn't answer the test (overloaded). Test again in a minute. #{saved_anyway}", nil ]
-  ].each do |provider, outcome, colour, text, link|
+      "Anthropic couldn't answer the test (overloaded). Test again in a minute. #{saved_anyway}", nil ],
+    # Not in #113: a saved key this computer can no longer decrypt, so nothing was sent.
+    [ "openai", :key_unreadable, "bad",
+      "The saved OpenAI key can't be read. This computer's encryption keys have changed since it was saved. " \
+      "Paste the key again, or create a new one. Open API keys",
+      [ "Open API keys", "https://platform.openai.com/api-keys" ] ]
+  ]
+
+  it "has a row for every outcome" do
+    expect(rows.map(&:second).uniq).to match_array(LlmKeyTest::OUTCOMES.keys)
+  end
+
+  rows.each do |provider, outcome, colour, text, link|
     it "shows #{provider} #{outcome} with its copy#{' and fix link' if link}" do
       reason = { search_failed: "web search is not enabled", failed: "overloaded" }[outcome]
       stub_test(outcome, reason:)
@@ -101,12 +112,12 @@ RSpec.describe "LLM key tests in Settings", type: :request do
     expect(LlmKeyTest).not_to have_received(:call)
   end
 
-  it "tests a saved key again from its Test button" do
+  it "tests a saved key again from its Test again button" do
     Setting.create!(openai_api_key: "sk-openai-saved")
     stub_test(:rate_limited)
 
     get settings_path
-    expect(Nokogiri::HTML(response.body).at_css("button[formaction='#{test_settings_llm_path(provider: "openai")}']").text).to eq("Test")
+    expect(Nokogiri::HTML(response.body).at_css("button[formaction='#{test_settings_llm_path(provider: "openai")}']").text).to eq("Test again")
 
     post test_settings_llm_path(provider: "openai")
     follow_redirect!
@@ -115,7 +126,18 @@ RSpec.describe "LLM key tests in Settings", type: :request do
     expect(result_box("openai").text).to include("OpenAI is busy right now.")
   end
 
-  it "offers no Test button for a provider with no saved key" do
+  it "reports a saved key it can't decrypt instead of failing" do
+    Setting.create!(anthropic_api_key: "sk-ant-saved")
+    allow_any_instance_of(Setting).to receive(:anthropic_api_key).and_raise(ActiveRecord::Encryption::Errors::Decryption)
+
+    post test_settings_llm_path(provider: "anthropic")
+    follow_redirect!
+
+    expect(response).to have_http_status(:ok)
+    expect(result_box("anthropic").text).to include("The saved Anthropic key can't be read.")
+  end
+
+  it "offers no Test again button for a provider with no saved key" do
     get settings_path
 
     expect(Nokogiri::HTML(response.body).at_css("button[formaction^='#{test_settings_llm_path}']")).to be_nil

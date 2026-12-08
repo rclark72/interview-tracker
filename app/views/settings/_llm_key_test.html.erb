@@ -1,13 +1,13 @@
 <%# What one LLM key test said, below that provider's key. Copy from #113 and the prototype it
-    keeps (onboarding spec, section 5). Locals: provider, outcome, reason. %>
-<% name = Setting::LLM_PROVIDERS.fetch(provider) %>
+    keeps (onboarding spec, section 5); the colour is the outcome's tone (LlmKeyTest::OUTCOMES).
+    Locals: result, an LlmKeyTest::Result. %>
+<% provider, name, reason = result.provider, result.provider_name, result.reason %>
 <% saved_anyway = tag.span("Saved anyway, so you can Test again without pasting it.", class: "sm") %>
-<%= tag.div id: "llm-test-#{provider}", role: "status",
-            class: "key-test key-test-#{LlmKeyTestsHelper::LLM_KEY_TEST_COLOURS.fetch(outcome)}" do %>
-  <% case outcome %>
-  <% when "works" %>
+<%= tag.div id: "llm-test-#{provider}", role: "status", class: "key-test key-test-#{result.tone}" do %>
+  <% case result.outcome %>
+  <% when :works %>
     <b>Works.</b> Reading mail and searching the web for Company profiles both passed.
-  <% when "cant_search" %>
+  <% when :cant_search %>
     <b>Works for reading your mail.</b> Company profiles need billing on this key.
     <% if provider == "gemini" %>
       On the free tier, Google may use these emails to improve its products, and its reviewers may
@@ -15,25 +15,29 @@
     <% end %>
     <%= llm_key_test_link(provider, :billing) %><br>
     <span class="sm">You can carry on: Companies will show without a profile until billing is on.</span>
-  <% when "search_failed" %>
+  <% when :search_failed %>
     <b>Works for reading your mail.</b> The web search test failed (<%= reason %>); Company profiles will retry later.
-  <% when "wrong_key" %>
+  <% when :wrong_key %>
     <b><%= name %> doesn't recognise this key.</b> Check you copied all of it, or create a new one.
     <%= llm_key_test_link(provider, :keys) %><br>
     <%= saved_anyway %>
-  <% when "no_credits" %>
+  <% when :no_credits %>
     <b>This key has no credits.</b> <%= name %> needs prepaid credit before it answers. Buy the $5 minimum, then Test again.
     <%= llm_key_test_link(provider, :billing) %><br>
     <%= saved_anyway %>
-  <% when "rate_limited" %>
+  <% when :rate_limited %>
     <b><%= name %> is busy right now.</b> The key looks fine; it hit a rate limit. Test again in a minute.<br>
     <%= saved_anyway %>
-  <% when "no_network" %>
+  <% when :no_network %>
     <b>Couldn't reach <%= name %>.</b> Check this computer is online, then Test again.<br>
     <%= saved_anyway %>
-  <% when "failed" %>
+  <% when :failed %>
     <%# Not in #113: any other error from the structured call. %>
     <b><%= name %> couldn't answer the test (<%= reason %>).</b> Test again in a minute.<br>
     <%= saved_anyway %>
+  <% when :key_unreadable %>
+    <%# Not in #113: the saved key can't be decrypted, so nothing was sent. %>
+    <b>The saved <%= name %> key can't be read.</b> This computer's encryption keys have changed since it was saved.
+    Paste the key again, or create a new one. <%= llm_key_test_link(provider, :keys) %>
   <% end %>
 <% end %>
