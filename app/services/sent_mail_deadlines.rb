@@ -5,37 +5,34 @@
 # Stage, and was asked for no later than the message was sent, when the message is in a thread
 # linked to that Opportunity, or goes to its Company's or Agency's domains, one of its Contacts,
 # or an applicant tracking system. Each pair is checked once per model and prompt, and left alone
-# after ExtractUnprocessedEmailsJob::MAX_FAILURES failed calls.
+# after EmailProcessing::MAX_FAILURES failed calls.
 class SentMailDeadlines
-  def self.pending(setting: Setting.current)
-    new(setting).pending
-  end
-
-  # Whether one sent message still waits to be checked against one Opportunity.
-  def self.pending?(email, opportunity, setting: Setting.current)
-    new(setting).pending(Email.where(id: email.id), FollowUp.where(opportunity:)).any?
+  # [Email, Opportunity] pairs still to check with model, from the given sent mail (all of it by
+  # default).
+  def self.pending(emails = Email.all, model: Setting.current.llm_model)
+    new(model).pending(emails)
   end
 
   # The related sent mail of one Inbox whose text is still to be fetched.
-  def self.needing_source(inbox, setting: Setting.current)
-    new(setting).related(inbox.emails.sent.where(raw_source: nil)).map(&:first).uniq
+  def self.needing_source(inbox)
+    new(nil).related(inbox.emails.sent.where(raw_source: nil)).map(&:first).uniq
   end
 
-  # Runs the call for one pair and closes the Deadlines it reports done. Returns the Extraction,
-  # or nil when the Opportunity has no open Deadline left.
-  def self.check(email, opportunity, **options)
+  # Makes the call through calls (see EmailProcessing) for one pair and closes the Deadlines it
+  # reports done. Returns the Extraction, or nil when the Opportunity has no open Deadline left.
+  def self.check(email, opportunity, calls:)
     deadlines = opportunity.open_deadlines.to_a
     return if deadlines.empty?
 
-    extraction = ExtractionCall.sent_mail(email, opportunity:, deadlines:, **options)
+    extraction = calls.sent_mail(email, opportunity:, deadlines:)
     if extraction.answered?
       ExtractionApplier::FollowUps.complete_deadlines!(opportunity, extraction.answer["completed_follow_ups"], email:)
     end
     extraction
   end
 
-  def initialize(setting)
-    @setting = setting
+  def initialize(model)
+    @model = model
   end
 
   # [Email, Opportunity] pairs to check, oldest message first, from the given mail and Follow-ups.
@@ -78,8 +75,8 @@ class SentMailDeadlines
   end
 
   def done?(email, opportunity)
-    calls = Extraction.sent_mail.where(email:, opportunity:, model: @setting.llm_model,
+    calls = Extraction.sent_mail.where(email:, opportunity:, model: @model,
                                        prompt_version: Extraction::Prompt::VERSION)
-    calls.answered.exists? || calls.where.not(error: nil).count >= ExtractUnprocessedEmailsJob::MAX_FAILURES
+    calls.answered.exists? || calls.where.not(error: nil).count >= EmailProcessing::MAX_FAILURES
   end
 end

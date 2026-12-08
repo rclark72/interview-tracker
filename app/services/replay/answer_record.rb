@@ -1,8 +1,8 @@
 module Replay
   # One LLM call of a replay, as saved in the run's JSON: what it answered (AnswerKey), the raw
   # answer, tokens and time, whether it was reused from an earlier run, and its error if any.
-  AnswerRecord = Data.define(:model, :prompt_version, :prepared_text_sha256, :raw_answer, :input_tokens,
-                             :output_tokens, :duration_ms, :reused, :error) do
+  AnswerRecord = Data.define(:model, :prompt_version, :prepared_text_sha256, :sent_mail_input_sha256, :raw_answer,
+                             :input_tokens, :output_tokens, :duration_ms, :reused, :error) do
     def self.from_json(hash) = new(**members.index_with { hash[_1.to_s] })
 
     def self.from_extraction(extraction, key:, reused:)
@@ -11,7 +11,9 @@ module Replay
           error: extraction.error)
     end
 
-    def key = AnswerKey.new(model:, prompt_version:, prepared_text_sha256:)
+    def key = AnswerKey.new(model:, prompt_version:, prepared_text_sha256:, sent_mail_input_sha256:)
+
+    def sent_mail? = !sent_mail_input_sha256.nil?
 
     # The call failed: no answer came back.
     def failed? = raw_answer.nil?

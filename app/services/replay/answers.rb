@@ -1,8 +1,8 @@
 module Replay
-  # Makes the main extraction call for each Email of a replay. An answer saved by an earlier run is
-  # given again when the model, prompt version and prepared text are unchanged (AnswerKey), so
-  # re-scoring after a scoring or applying change costs nothing; otherwise, or when fresh, the LLM
-  # is called.
+  # Makes the LLM calls of a replay for EmailProcessing, as ExtractionCall does in the app, and
+  # keeps an AnswerRecord of each. An answer saved by an earlier run is given again when its
+  # AnswerKey is unchanged, so re-scoring after a scoring or applying change costs nothing;
+  # otherwise, or when fresh, the LLM is called.
   class Answers
     # A saved answer, given as if the LLM had just said it.
     Recorded = Data.define(:provider, :model, :saved) do
@@ -24,17 +24,35 @@ module Replay
     def initialize(llm, saved:, fresh: false)
       @llm = llm
       @saved = fresh ? {} : saved
+      @records = {}
     end
 
     def provider = @llm.provider
     def model = @llm.model
 
-    # The Email must be prepared already: its prepared text is part of what an answer answers.
-    def call(email)
-      key = AnswerKey.for(model, email.prepared_text)
+    def main(email)
+      EmailPreparer.call(email) unless email.prepared_text?
+      ask(email, AnswerKey.for(model, email.prepared_text)) { ExtractionCall.main(email, client: _1) }
+    end
+
+    def sent_mail(email, opportunity:, deadlines:)
+      EmailPreparer.call(email) unless email.prepared_text?
+      input = Extraction::Prompt.sent_mail_input(email, opportunity:, deadlines:)
+      key = AnswerKey.for(model, email.prepared_text, sent_mail_input: input)
+      ask(email, key) { ExtractionCall.sent_mail(email, opportunity:, deadlines:, client: _1) }
+    end
+
+    # The AnswerRecords of the calls made for one Email since last asked, in order. Taken, as each
+    # set of samples numbers its Emails from 1 again.
+    def take_records(email) = @records.delete(email.id) || []
+
+    private
+
+    def ask(email, key)
       saved = @saved[key]
-      client = saved ? Recorded.new(provider:, model:, saved:) : Live.new(@llm)
-      AnswerRecord.from_extraction(ExtractionCall.main(email, client:), key:, reused: !saved.nil?)
+      extraction = yield(saved ? Recorded.new(provider:, model:, saved:) : Live.new(@llm))
+      (@records[email.id] ||= []) << AnswerRecord.from_extraction(extraction, key:, reused: !saved.nil?)
+      extraction
     end
   end
 end

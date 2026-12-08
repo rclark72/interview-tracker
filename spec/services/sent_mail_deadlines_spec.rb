@@ -70,8 +70,8 @@ RSpec.describe SentMailDeadlines do
     end
   end
 
-  describe ".pending?" do
-    it "says whether one message still waits to be checked against one Opportunity" do
+  describe ".pending, for given sent mail" do
+    it "says which Opportunities one message still waits to be checked against" do
       llm_setting
       waiting = sent(to: [ "jo@acme.example" ])
       unrelated = sent(to: [ "friend@gmail.com" ])
@@ -81,9 +81,10 @@ RSpec.describe SentMailDeadlines do
                          prompt_version: Extraction::Prompt::VERSION, input: "x", answer: { "completed_follow_ups" => [] })
       other = Opportunity.start!(stage: :interviewing, company: acme)
 
-      expect(described_class.pending?(waiting, opportunity)).to be(true)
-      expect([ unrelated, early, checked ].map { described_class.pending?(_1, opportunity) }).to all(be(false))
-      expect(described_class.pending?(waiting, other)).to be(false)
+      other.follow_ups.create!(kind: :deadline, what: "Call back", due_on: Date.new(2026, 12, 10), source: :by_hand)
+
+      expect(described_class.pending(Email.where(id: waiting.id))).to eq([ [ waiting, opportunity ] ])
+      expect(described_class.pending(Email.where(id: [ unrelated, early, checked ].map(&:id)))).to be_empty
     end
   end
 
@@ -98,7 +99,7 @@ RSpec.describe SentMailDeadlines do
         { "id" => deadline.id.to_s, "supporting_sentence" => "Attached is my take-home.", "confidence" => "low" }
       ] }))
 
-      expect { described_class.check(email, opportunity) }.not_to change(Flag, :count)
+      expect { described_class.check(email, opportunity, calls: ExtractionCall.new) }.not_to change(Flag, :count)
 
       expect(deadline.reload).to have_attributes(state: "done", closed_reason: "deadline_done", closed_by_email: email,
                                                  closed_at: email.sent_at)
@@ -111,7 +112,7 @@ RSpec.describe SentMailDeadlines do
       email = sent(to: [ "jo@acme.example" ])
       deadline.done!
 
-      expect(described_class.check(email, opportunity)).to be_nil
+      expect(described_class.check(email, opportunity, calls: ExtractionCall.new)).to be_nil
       expect(Extraction.count).to eq(0)
     end
   end

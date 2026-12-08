@@ -21,6 +21,8 @@ class ExtractionCall
     @client = client
   end
 
+  def model = @client.model
+
   def main(email)
     raise ArgumentError, "Email #{email.id} is the owner's own; use the sent-mail call" if email.sent?
 

@@ -1,0 +1,75 @@
+# What happens to an Email once it is stored and has passed the Prefilter, and what happens as time
+# passes (release one spec, sections 8 to 11). The jobs and Replay both go through here, so a
+# replay runs the same steps, in the same order, as the app.
+#
+# process: an incoming Email gets the main extraction call and its answer applied; one of the
+# owner's sent messages gets the narrow sent-mail call for each Opportunity it may close Deadlines
+# on (SentMailDeadlines). Then the Follow-up rules run, so a new Reply owed meets a reply already
+# sent. An Email that is not waiting is left alone.
+#
+# tick: the Follow-up rules, then the Quiet period. A Quiet period can only be known to have run
+# out up to the oldest incoming Email still waiting, as that Email may restart it.
+#
+# calls makes the LLM calls and stores them as Extractions: ExtractionCall in the app, the
+# recorded or live answers in Replay. Waiting means no answer yet from calls' model and the
+# current prompt, and fewer than MAX_FAILURES failed calls.
+class EmailProcessing
+  MAX_FAILURES = 3
+
+  # What processing one Email did: its Extractions, and the Opportunities its main answer landed on.
+  Processed = Data.define(:extractions, :landed) do
+    def self.nothing = new(extractions: [], landed: [])
+  end
+
+  def initialize(calls: ExtractionCall.new)
+    @calls = calls
+  end
+
+  # Every Email waiting, incoming or sent, oldest first.
+  def waiting
+    sent = SentMailDeadlines.pending(model: @calls.model).map(&:first)
+    (waiting_incoming.order(:sent_at).to_a + sent).uniq.sort_by { [ _1.sent_at, _1.id ] }
+  end
+
+  # When the oldest incoming Email still waiting was sent, or nil.
+  def oldest_waiting_at
+    waiting_incoming.minimum(:sent_at)
+  end
+
+  def process(email, now: Time.current)
+    processed = email.sent? ? process_sent(email) : process_incoming(email)
+    FollowUpSweep.call(now:) unless processed.extractions.empty?
+    processed
+  end
+
+  def tick(now: Time.current)
+    FollowUpSweep.call(now:)
+    QuietPeriodSweep.call(now: [ now, oldest_waiting_at ].compact.min)
+  end
+
+  private
+
+  def waiting_incoming
+    current = Extraction.main.where(model: @calls.model, prompt_version: Extraction::Prompt::VERSION)
+    gave_up = current.where.not(error: nil).group(:email_id).having("COUNT(*) >= ?", MAX_FAILURES).select(:email_id)
+
+    Email.incoming.unprocessed.where.not(raw_source: nil)
+         .where.not(id: current.answered.select(:email_id))
+         .where.not(id: gave_up)
+  end
+
+  def process_incoming(email)
+    return Processed.nothing unless waiting_incoming.exists?(email.id)
+
+    extraction = @calls.main(email)
+    landed = extraction.answered? ? ExtractionApplier.call(extraction) : []
+    Processed.new(extractions: [ extraction ], landed:)
+  end
+
+  def process_sent(email)
+    extractions = SentMailDeadlines.pending(Email.where(id: email.id), model: @calls.model).filter_map do |_, opportunity|
+      SentMailDeadlines.check(email, opportunity, calls: @calls)
+    end
+    Processed.new(extractions:, landed: [])
+  end
+end

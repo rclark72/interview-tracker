@@ -2,11 +2,10 @@ module Replay
   # The Markdown report of a full replay: changes since an earlier run, then the owner's samples
   # and, apart, the synthetic Emails, each with its counts, classification misses (missed
   # interview mail first, then passed Lookalikes, then LLM errors), extraction misses, the
-  # Opportunities made, and every sample with its result.
+  # Opportunities made with their Stage changes and Follow-ups, and every sample with its result.
   class FullReport
     include Markdown
 
-    FOLLOW_UPS_NOT_SHOWN = "Follow-ups are not shown yet: they need Deadlines, which come with the Follow-ups slice.".freeze
     REUSED_IDS = "- Reused answers name Opportunities by the ids of the run that saved them. If earlier Emails " \
                  "now make different Opportunities, a reused answer can match the wrong one; --fresh calls again.".freeze
 
@@ -83,7 +82,8 @@ module Replay
         interview = classified.select { _1.sample.interview? }
         lookalike = classified.select { _1.sample.lookalike? }
         [
-          "- LLM calls: #{@outcomes.count(&:new_call?)} new, #{@outcomes.count(&:reused?)} reused, #{@outcomes.count(&:failed?)} failed",
+          "- LLM calls: #{calls.count { !_1.reused && !_1.failed? }} new, #{calls.count(&:reused)} reused, " \
+          "#{calls.count(&:failed?)} failed, #{calls.count(&:sent_mail?)} of them on sent mail",
           (REUSED_IDS if @outcomes.any?(&:reused?)),
           tokens_line,
           cost_line,
@@ -97,8 +97,11 @@ module Replay
         ].compact.join("\n")
       end
 
+      # Every LLM call, the sent-mail ones included.
+      def calls = @outcomes.flat_map(&:answers)
+
       # Answers that came back from the LLM, now or in the run that saved them.
-      def answered = @outcomes.filter_map(&:answer).reject(&:failed?)
+      def answered = calls.reject(&:failed?)
 
       def tokens_line
         seconds = answered.sum { _1.duration_ms.to_i } / 1000.0
@@ -153,10 +156,11 @@ module Replay
 
       def opportunities
         rows = @opportunities.map do |shown|
-          [ shown.title, shown.role, shown.stage, shown.participants.join("; "), shown.interviews.join("; "), shown.files.join(", ") ]
+          [ shown.title, shown.role, shown.stage, shown.stage_changes.join("; "), shown.participants.join("; "),
+            shown.interviews.join("; "), shown.follow_ups.join("; "), shown.files.join(", ") ]
         end
-        section("Opportunities, not scored", table(%w[Opportunity Role Stage Participants Interviews Emails], rows)) +
-          "\n\n#{FOLLOW_UPS_NOT_SHOWN}"
+        section("Opportunities, not scored",
+                table([ "Opportunity", "Role", "Stage", "Stage changes", "Participants", "Interviews", "Follow-ups", "Emails" ], rows))
       end
 
       # Cut marks an Email whose body was cut to length before the LLM saw it.
