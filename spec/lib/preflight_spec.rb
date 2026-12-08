@@ -173,12 +173,14 @@ RSpec.describe Preflight do
     context "with something already on REDIS_PORT" do
       let(:busy_ports) { [ 6379 ] }
 
-      it "names the system Redis service to stop, or another port" do
+      it "names the system Redis service to stop, or another port that bin/dev and the app keep using" do
         expect(preflight.problems.sole).to have_attributes(
           title: "Something is already answering on port 6379, Redis's port (REDIS_PORT).",
           fix: "sudo systemctl disable --now redis-server",
-          note: "Or use another port: REDIS_PORT=6380 bin/setup"
+          note: "Or use another port from now on: echo 'export REDIS_PORT=6380' >> ~/.bashrc, then open a new shell."
         )
+        env["SHELL"] = "/bin/zsh"
+        expect(preflight.problems.sole.note).to include(">> ~/.zshrc")
       end
 
       it "stops Valkey on Fedora and Homebrew's service on macOS" do
@@ -217,13 +219,21 @@ RSpec.describe Preflight do
   describe "web port" do
     let(:busy_ports) { [ 3000 ] }
 
-    it "needs PORT, 3000 by default, free" do
+    it "needs PORT, 3000 by default, free, and names the command that shows what is on it" do
       expect(preflight.problems.sole).to have_attributes(
         title: "Something is already answering on port 3000, the web port (PORT).",
-        fix: nil, note: "Stop it, or use another port: PORT=3001 bin/setup"
+        fix: "ss -ltnp 'sport = :3000'",
+        note: "That shows what is listening; stop it, or use another port from now on: " \
+              "echo 'export PORT=3001' >> ~/.bashrc, then open a new shell."
       )
       env["PORT"] = "3005"
       expect(preflight.problems).to be_empty
+    end
+
+    it "uses lsof on macOS" do
+      outputs["uname -s"] = "Darwin\n"
+
+      expect(preflight.problems.sole.fix).to eq("lsof -nP -iTCP:3000 -sTCP:LISTEN")
     end
 
     it "isn't checked when the server won't start, though Redis's port still is" do
@@ -267,7 +277,7 @@ RSpec.describe Preflight do
       expect(report).to end_with(<<~TEXT)
         3. Something is already answering on port 6379, Redis's port (REDIS_PORT).
              sudo systemctl disable --now redis-server
-           Or use another port: REDIS_PORT=6380 bin/setup
+           Or use another port from now on: echo 'export REDIS_PORT=6380' >> ~/.bashrc, then open a new shell.
       TEXT
     end
 

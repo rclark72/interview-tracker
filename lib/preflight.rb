@@ -115,7 +115,7 @@ class Preflight
     port = Integer(@env.fetch("REDIS_PORT", "6379"))
     unless @port_free.call(port)
       problems << Problem.new("Something is already answering on port #{port}, Redis's port (REDIS_PORT).",
-                              stop_redis, "Or use another port: REDIS_PORT=#{port + 1} bin/setup")
+                              stop_redis, "Or #{another_port('REDIS_PORT', port)}")
     end
     problems
   end
@@ -157,8 +157,19 @@ class Preflight
     port = Integer(@env.fetch("PORT", "3000"))
     return [] if !@check_web_port || @port_free.call(port)
 
-    [ Problem.new("Something is already answering on port #{port}, the web port (PORT).", nil,
-                  "Stop it, or use another port: PORT=#{port + 1} bin/setup") ]
+    listening = mac? ? "lsof -nP -iTCP:#{port} -sTCP:LISTEN" : "ss -ltnp 'sport = :#{port}'"
+    [ Problem.new("Something is already answering on port #{port}, the web port (PORT).", listening,
+                  "That shows what is listening; stop it, or #{another_port('PORT', port)}") ]
+  end
+
+  # bin/setup, bin/dev, the Procfile and Sidekiq all read the variable from the
+  # environment, so it goes in the shell's startup file to last.
+  def another_port(variable, port)
+    "use another port from now on: echo 'export #{variable}=#{port + 1}' >> ~/.#{shell_name}rc, then open a new shell."
+  end
+
+  def shell_name
+    File.basename(@env["SHELL"].to_s) == "zsh" ? "zsh" : "bash"
   end
 
   # The install command for the version manager found, and whether a new shell
@@ -177,10 +188,9 @@ class Preflight
     when :chruby
       [ "ruby-install ruby #{version} && echo #{version} > .ruby-version", NEW_SHELL ]
     else
-      shell = File.basename(@env["SHELL"].to_s) == "zsh" ? "zsh" : "bash"
       install = mac? ? "brew install mise" : "curl https://mise.run | sh"
       mise = mac? ? "mise" : "~/.local/bin/mise"
-      [ %(#{install} && echo 'eval "$(#{mise} activate #{shell})"' >> ~/.#{shell}rc),
+      [ %(#{install} && echo 'eval "$(#{mise} activate #{shell_name})"' >> ~/.#{shell_name}rc),
         "No Ruby version manager found, so this installs mise. Then open a new shell and run `mise install`." ]
     end
   end
