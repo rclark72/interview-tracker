@@ -115,6 +115,17 @@ RSpec.describe QuietPeriodSweep do
       expect(opportunity.reload.stage).to eq("ghosted")
     end
 
+    it "restarts when an Interview marked done took place, counting from its time" do
+      opportunity = started(:interviewing)
+      opportunity.interviews.create!(kind: :onsite, status: :done, starts_at: start + 10.days)
+
+      sweep(at: start + 15.days)
+      expect(opportunity.reload.stage).to eq("interviewing")
+
+      sweep(at: start + 24.days)
+      expect(opportunity.reload.stage).to eq("ghosted")
+    end
+
     it "holds off while a scheduled Interview is still ahead" do
       opportunity = started(:interviewing)
       opportunity.interviews.create!(kind: :onsite, status: :scheduled, starts_at: start + 30.days)
