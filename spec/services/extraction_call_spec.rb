@@ -18,8 +18,8 @@ RSpec.describe ExtractionCall do
         "match" => { "id" => match, "confidence" => "high" },
         "company" => { "name" => "Acme", "domain" => "acme.example" },
         "agency" => { "name" => nil, "domain" => nil },
-        "role" => { "title" => nil, "level" => nil, "location" => nil, "remote" => nil, "employment_type" => nil,
-                    "compensation" => nil, "posting_link" => nil, "other_details" => nil },
+        "role" => { "title" => "", "level" => "", "location" => "", "remote" => "", "employment_type" => nil,
+                    "compensation" => "", "posting_link" => "", "other_details" => "" },
         "stage_change" => nil, "participants" => [], "interviews" => [], "follow_ups" => [],
         "completed_follow_ups" => []
       }.merge(overrides) ]

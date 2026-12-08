@@ -5,7 +5,12 @@ class Extraction
   # structured output and checked again on every answer. Every property is required and nullable
   # ones say so, which is what strict structured output on every provider asks for. Confidence is
   # always high, medium or low, never a number. Ids are strings: a candidate's id, or "new".
+  #
+  # Anthropic allows at most UNION_LIMIT properties that are nullable or anyOf in one schema, so
+  # the Role's free-text fields are plain strings, empty when the email doesn't say.
   module Schema
+    UNION_LIMIT = 16
+
     CONFIDENCE = { type: "string", enum: %w[high medium low] }.freeze
 
     def self.object(properties)
@@ -19,6 +24,8 @@ class Extraction
     def self.nullable_enum(values) = { anyOf: [ { type: "string", enum: values }, { type: "null" } ] }
 
     def self.array(items) = { type: "array", items: }
+
+    def self.text_or_empty = { type: "string", description: "empty when not stated" }
 
     ORGANIZATION = object(name: nullable("string"), domain: nullable("string"))
 
@@ -36,11 +43,9 @@ class Extraction
       company: ORGANIZATION,
       agency: ORGANIZATION,
       role: object(
-        title: nullable("string"), level: nullable("string"), location: nullable("string"),
-        remote: nullable("string"),
+        title: text_or_empty, level: text_or_empty, location: text_or_empty, remote: text_or_empty,
         employment_type: nullable_enum(Opportunity::EMPLOYMENT_TYPES.values),
-        compensation: nullable("string"), posting_link: nullable("string"),
-        other_details: nullable("string")
+        compensation: text_or_empty, posting_link: text_or_empty, other_details: text_or_empty
       ),
       stage_change: {
         anyOf: [

@@ -16,6 +16,13 @@ RSpec.describe Extraction::Schema do
     end
   end
 
+  [ described_class::MAIN, described_class::SENT_MAIL ].each do |schema|
+    it "keeps #{schema.fetch('name')} within Anthropic's limit on nullable and anyOf properties" do
+      unions = nodes(schema).count { _1["type"].is_a?(Array) || _1.key?("anyOf") }
+      expect(unions).to be <= described_class::UNION_LIMIT
+    end
+  end
+
   describe ".nullable_enum" do
     let(:schema) { { "schema" => described_class.nullable_enum(%w[full_time contract]).deep_stringify_keys } }
 

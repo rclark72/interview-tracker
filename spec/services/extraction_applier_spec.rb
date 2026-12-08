@@ -146,6 +146,13 @@ RSpec.describe ExtractionApplier do
       expect(SuggestedChange.count).to eq(0)
     end
 
+    it "treats an empty role field as not stated" do
+      apply(entry(match: opportunity.id, role: { "title" => "", "level" => "" }))
+
+      expect(opportunity.reload).to have_attributes(role_title: "Staff Engineer", role_level: nil)
+      expect(SuggestedChange.count).to eq(0)
+    end
+
     it "fills empty fields on a final Opportunity too" do
       opportunity.move_by_email!(:rejected, email: email)
 

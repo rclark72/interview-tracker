@@ -2,13 +2,14 @@ class Extraction
   # The words the LLM is given. Bump VERSION whenever the instructions or the layout of the input
   # change, so stored answers say which prompt produced them and replay re-runs what it affects.
   module Prompt
-    VERSION = 1
+    VERSION = 2
 
     MAIN_INSTRUCTIONS = <<~TEXT.freeze
       You read one email from the owner's inbox for a personal job-search tracker. Decide whether it
       is about the owner's own job search, and if so, what it says about each job opening
       ("Opportunity") it concerns. Answer only from what the email, its thread summary and the
-      calendar invites say. Never guess a value that isn't stated: use null.
+      calendar invites say. Never guess a value that isn't stated: use null, or an empty string
+      for the role's text fields.
 
       Relevance
       - relevant is true only for mail about the owner's own candidacy: a recruiter or company
