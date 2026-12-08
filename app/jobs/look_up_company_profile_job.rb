@@ -2,7 +2,8 @@
 # more times, then the profile says why it has nothing. With no LLM key saved yet it stops at
 # once: the owner can look it up again once one is. A call refused because of the key (wrong key
 # or no credits) also stops at once: it marks the key failing, and the profile as failed because
-# of the key, to be tried again once the key is fixed.
+# of the key, to be tried again once the key is fixed. A search refused for want of billing (a
+# Gemini key without it) marks the key as unable to search and the lookup as skipped, not failed.
 class LookUpCompanyProfileJob < ApplicationJob
   ATTEMPTS = 3
 
@@ -26,11 +27,17 @@ class LookUpCompanyProfileJob < ApplicationJob
   def perform(company)
     CompanyProfileLookup.call(company)
   rescue LlmClient::Failed => failure
+    return cant_search(company, failure.provider) if failure.kind == :cant_search
     raise unless failure.key_failure
 
     Setting.current.llm_key_failing!(failure.provider, failure.key_failure)
     reason = format(KEY_FAILURE_REASONS.fetch(failure.key_failure), provider: Setting::LLM_PROVIDERS.fetch(failure.provider))
     failed(company, "The lookup was refused: #{reason}", key_failure: failure.key_failure)
+  end
+
+  def cant_search(company, provider)
+    Setting.current.llm_key_cant_search!(provider)
+    CompanyProfile.skipped!(company, provider)
   end
 
   def failed(company, reason, key_failure: nil)

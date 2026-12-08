@@ -102,6 +102,11 @@ class Setting < ApplicationRecord
     update!(KEY_FAILURE_COLUMNS.fetch(provider) => failure.to_s)
   end
 
+  # A call that searched the web was refused for want of billing (LlmClient::Failed kind :cant_search).
+  def llm_key_cant_search!(provider)
+    update!(KEY_CAN_SEARCH_COLUMNS.fetch(provider) => "no")
+  end
+
   # Records an LlmKeyTest::Result. A key that reads mail is working, and its search outcome says
   # whether it can search (a search that failed for another reason leaves that unknown). A wrong
   # key or no credits is failing. Any other outcome says nothing about the key, so changes nothing.

@@ -2,7 +2,10 @@
 # with the sources and when it was looked up (docs/adr/0001-company-profiles-from-the-web.md).
 # The owner can't edit it, only say it is the wrong company and give the right website.
 class CompanyProfile < ApplicationRecord
-  STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed" }.freeze
+  # skipped: not looked up, because the LLM key in use is known not to search the web (a Gemini
+  # key without billing). Looked up once the key can search.
+  STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed", skipped: "skipped" }.freeze
+  SKIPPED_REASON = "Company profile needs billing on your %<provider>s key.".freeze
   # What the lookup was anchored on: the website the owner gave, the Company's email domain, or
   # its name alone.
   LOOKED_UP_BY = { website: "website", domain: "domain", name: "name" }.freeze
@@ -44,6 +47,14 @@ class CompanyProfile < ApplicationRecord
   def self.looking_up!(company)
     (company.profile || company.build_profile).tap do |profile|
       profile.update!(status: :looking_up, failure_reason: nil, key_failure: nil)
+    end
+  end
+
+  # Not looked up, because provider's key, the one in use, can't search. What the profile showed stays.
+  def self.skipped!(company, provider)
+    (company.profile || company.build_profile).tap do |profile|
+      profile.update!(status: :skipped, key_failure: nil,
+                      failure_reason: format(SKIPPED_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider)))
     end
   end
 

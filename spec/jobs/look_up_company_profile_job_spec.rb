@@ -47,4 +47,21 @@ RSpec.describe LookUpCompanyProfileJob do
     expect(CompanyProfile.failed_because_of_key).to be_empty
     expect(Setting.current).not_to be_llm_key_failing
   end
+  it "skips the lookup without trying again when the Gemini key is refused search for want of billing" do
+    company
+    key_test_setting("gemini")
+    # https://ai.google.dev/gemini-api/docs/api-errors: 400 failed_precondition, the free tier
+    # isn't available in the region or billing isn't enabled on the project.
+    stub_key_test_call("gemini", { status: 400, error: { status: "FAILED_PRECONDITION",
+                                                         message: "Search grounding requires billing." } }, search: true)
+
+    described_class.perform_now(company)
+
+    expect(company.profile.reload).to be_skipped
+    expect(company.profile.failure_reason).to eq("Company profile needs billing on your Gemini key.")
+    expect(Setting.current.llm_key_can_search).to eq(:no)
+    expect(Setting.current).not_to be_llm_key_failing
+    expect(company.flags).to be_empty
+    expect(enqueued_jobs.count { _1["job_class"] == described_class.name }).to eq(0)
+  end
 end
