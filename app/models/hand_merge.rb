@@ -15,6 +15,12 @@ class HandMerge
       super
     end
 
+    # Whether the owner picks between the two values. An Opportunity's Stage is never picked: the
+    # furthest along is always kept.
+    def pickable?
+      field != "stage"
+    end
+
     # Which side's value a merge takes unless the owner picks: the preferred side if the field has
     # one, otherwise the kept one, unless it is blank.
     def default_pick
@@ -56,6 +62,19 @@ class HandMerge
 
   attr_reader :kept, :other, :kind
 
+  # A merge of two records where the right one carries on: of two Opportunities, the one whose
+  # Stage is furthest along, or the older one when neither is further; of two Companies or two
+  # Contacts, the first.
+  def self.between(first, second)
+    return new(first, second) unless first.is_a?(Opportunity) && second.is_a?(Opportunity)
+
+    new(*[ first, second ].sort_by { |opportunity| [ -progress(opportunity), opportunity.id ] })
+  end
+
+  def self.progress(opportunity)
+    Stage.progress(opportunity.stage, before_ghosted: StageChanges.before_ghosted(opportunity))
+  end
+
   def initialize(kept, other)
     raise NotMergeable, "only two records of one kind merge" unless kept.class == other.class && KINDS.key?(kept.class)
     raise NotMergeable, "a record cannot merge with itself" if kept == other
@@ -77,10 +96,13 @@ class HandMerge
     end
   end
 
-  # picks: field => "kept" or "other". A field left out takes its default pick. Returns the
-  # kept record.
+  # picks: field => "kept" or "other". A field left out, or one that is not pickable, takes its
+  # default pick. Returns the kept record.
   def merge!(picks = {})
-    from_other = differences.select { picks.fetch(_1.field, _1.default_pick).to_s == "other" }
+    from_other = differences.select do |difference|
+      pick = difference.pickable? ? picks.fetch(difference.field, difference.default_pick) : difference.default_pick
+      pick.to_s == "other"
+    end
 
     kept.transaction do
       move_associations
@@ -124,10 +146,7 @@ class HandMerge
 
   # The side whose Stage is furthest along; the kept side on a tie.
   def furthest_stage
-    kept_progress, other_progress = [ kept, other ].map do |opportunity|
-      Stage.progress(opportunity.stage, before_ghosted: StageChanges.before_ghosted(opportunity))
-    end
-    other_progress > kept_progress ? "other" : "kept"
+    self.class.progress(other) > self.class.progress(kept) ? "other" : "kept"
   end
 
   def take_values(from_other)

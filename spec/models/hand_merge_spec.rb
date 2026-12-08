@@ -74,10 +74,29 @@ RSpec.describe HandMerge do
       expect(kept.stage_changes.last).to have_attributes(from_stage: "applied", to_stage: "screening", cause: "by_hand")
     end
 
-    it "keeps the kept Stage when the owner picks it, though the other is further along" do
+    it "keeps the Stage furthest along even when a pick says otherwise" do
       described_class.new(kept, other).merge!("stage" => "kept")
 
-      expect(kept.reload.stage).to eq("applied")
+      expect(kept.reload.stage).to eq("screening")
+    end
+
+    describe ".between" do
+      it "carries on with the Opportunity furthest along, whichever is named first" do
+        expect(described_class.between(kept, other)).to have_attributes(kept: other, other: kept)
+        expect(described_class.between(other, kept)).to have_attributes(kept: other, other: kept)
+      end
+
+      it "carries on with the older Opportunity when both are as far along" do
+        StageChanges.by_hand!(other, "applied")
+
+        expect(described_class.between(other, kept)).to have_attributes(kept:, other:)
+      end
+
+      it "carries on with the first of two Companies" do
+        freight = Company.create!(name: "Northwind Freight GmbH")
+
+        expect(described_class.between(freight, northwind)).to have_attributes(kept: freight, other: northwind)
+      end
     end
 
     it "keeps the kept Stage when it is the furthest along" do

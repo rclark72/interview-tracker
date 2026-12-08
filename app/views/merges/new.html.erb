@@ -1,56 +1,104 @@
 <% kind = @record.model_name.human %>
 <% content_for :title, "Merge #{merge_label(@record)} · Interview tracker" %>
+<% content_for :no_merge_dialog, true %>
+<% close_path = @return_to || after_merge_path(@record) %>
 
-<header class="top">
-  <%= link_to "←", after_merge_path(@record), class: "back", aria: { label: "Back" } %>
-  <h1>Merge <%= merge_label(@record) %></h1>
-  <span class="grow"></span>
-  <% if notice || alert %>
-    <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
-  <% end %>
-</header>
-
-<main class="merge">
-  <% if @merge %>
-    <p>
-      <b><%= merge_label(@other) %></b> goes into <b><%= merge_label(@record) %></b>.
-      The merge keeps <%= @merge.kind.keeps %> from both.
-    </p>
-    <%= form_with url: polymorphic_path([ @record, :merge ]), method: :post do %>
-      <%= hidden_field_tag :other_id, @other.id %>
-      <%= hidden_field_tag :from, params[:from] if params[:from].present? %>
-      <% if @merge.differences.empty? %>
-        <p class="mute">Nothing else differs.</p>
-      <% else %>
-        <p class="mute">Where they differ, pick the value to keep.</p>
-      <% end %>
-      <% @merge.differences.each do |difference| %>
-        <fieldset class="panel pad pick">
-          <legend><%= field_label(difference.field) %></legend>
-          <% { "kept" => difference.kept_value, "other" => difference.other_value }.each do |side, value| %>
-            <label>
-              <%= radio_button_tag "picks[#{difference.field}]", side, difference.default_pick == side %>
-              <%= value_display(difference.field, value) %>
-              <span class="sm mute">from <%= side == "kept" ? merge_label(@record) : merge_label(@other) %></span>
-            </label>
-          <% end %>
-        </fieldset>
-      <% end %>
-      <div class="row">
-        <button class="pri">Merge</button>
-        <%= link_to "Cancel", after_merge_path(@record), class: "btn" %>
-      </div>
-    <% end %>
-  <% else %>
-    <p>Which <%= kind %> is the same as <b><%= merge_label(@record) %></b>?</p>
-    <% if @candidates.any? %>
-      <ul class="plain picks">
-        <% @candidates.each do |candidate| %>
-          <li><%= link_to merge_label(candidate), url_for(other_id: candidate.id, from: params[:from]) %></li>
+<main class="mg-page">
+  <%= turbo_frame_tag "merge_dialog" do %>
+    <div class="mg panel">
+      <header class="mg-head">
+        <% if @merge %>
+          <h2 id="merge-title" class="grow">Merge two <%= kind.pluralize %></h2>
+        <% else %>
+          <h2 id="merge-title" class="grow">Which <%= kind %> is the same as <%= merge_label(@record) %>?</h2>
         <% end %>
-      </ul>
-    <% else %>
-      <p class="mute">There is no other <%= kind %> to merge with.</p>
-    <% end %>
+        <%= link_to "×", close_path, class: "btn mg-x", aria: { label: "Close" },
+                    data: { turbo_frame: "_top", action: "merge-dialog#close:prevent" } %>
+      </header>
+      <% if notice || alert %>
+        <p class="flash <%= "flash-alert" if alert %>" role="status"><%= notice || alert %></p>
+      <% end %>
+
+      <% if @merge %>
+        <%= form_with url: polymorphic_path([ @record, :merge ]), method: :post, data: { turbo_frame: "_top" } do %>
+          <%= hidden_field_tag :other_id, @other.id %>
+          <%= hidden_field_tag :from, params[:from] if params[:from].present? %>
+          <%= hidden_field_tag :return_to, @return_to if @return_to %>
+          <div class="mg-body">
+            <div class="mg-grid">
+              <div class="mg-spacer"></div>
+              <% [ @merge.kept, @merge.other ].each do |record| %>
+                <div class="panel mg-col">
+                  <%= merge_identity(record, size: 34) %>
+                  <div class="row">
+                    <%= merge_stage(record) if record.is_a?(Opportunity) %>
+                    <% if record == @merge.kept %>
+                      <span class="mg-keep">Carries on</span>
+                    <% else %>
+                      <span class="sm mute">goes into it</span>
+                    <% end %>
+                  </div>
+                  <%= merge_counts(record) %>
+                </div>
+              <% end %>
+
+              <% @merge.differences.each do |difference| %>
+                <div class="mg-label"><%= field_label(difference.field) %></div>
+                <% if difference.pickable? %>
+                  <% { "kept" => difference.kept_value, "other" => difference.other_value }.each do |side, value| %>
+                    <label class="mg-tile">
+                      <%= radio_button_tag "picks[#{difference.field}]", side, difference.default_pick == side %>
+                      <span><%= value_display(difference.field, value) %></span>
+                    </label>
+                  <% end %>
+                <% else %>
+                  <div class="mg-fixed">
+                    <b><%= value_display(difference.field, difference.default_pick == "kept" ? difference.kept_value : difference.other_value) %></b>
+                    <span class="mute">· the furthest along, always kept</span>
+                  </div>
+                <% end %>
+              <% end %>
+            </div>
+            <% if (same = merge_same_labels(@merge)).any? %>
+              <p class="mg-same">Same on both: <%= same.to_sentence %></p>
+            <% end %>
+          </div>
+          <footer class="mg-foot">
+            <span class="sm mute grow">The merge keeps <%= @merge.kind.keeps %> from both.</span>
+            <%= link_to "Back", url_for(return_to: @return_to, from: params[:from]), class: "btn" %>
+            <button class="pri">Merge</button>
+          </footer>
+        <% end %>
+      <% else %>
+        <div class="mg-body" data-controller="merge-search">
+          <% if @groups.any? %>
+            <input type="search" class="mg-search" placeholder="Search <%= kind.pluralize %>" aria-label="Search <%= kind.pluralize %>"
+                   data-action="merge-search#filter" data-merge-search-target="input" autofocus>
+            <% @groups.each do |title, records| %>
+              <section class="mg-group" data-merge-search-target="group">
+                <% if title %><h3><%= title %> <span class="mute">· <%= records.size %></span></h3><% end %>
+                <div class="mg-cards">
+                  <% records.each do |record| %>
+                    <%= link_to url_for(other_id: record.id, from: params[:from], return_to: @return_to), class: "card mg-card",
+                                data: { merge_search_target: "card", text: merge_search_text(record) } do %>
+                      <%= merge_identity(record) %>
+                      <% if record.is_a?(Opportunity) %>
+                        <div class="row mg-meta">
+                          <%= merge_stage(record) %>
+                          <% if (interview = record.next_interview) %><span class="sm mute"><%= interview_label(interview) %></span><% end %>
+                        </div>
+                        <% if (reason = @reasons&.dig(record.id)) %><div class="mg-why"><%= reason %></div><% end %>
+                      <% end %>
+                    <% end %>
+                  <% end %>
+                </div>
+              </section>
+            <% end %>
+          <% else %>
+            <p class="mute">There is no other <%= kind %> to merge with.</p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
   <% end %>
 </main>
