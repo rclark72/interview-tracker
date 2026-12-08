@@ -119,4 +119,11 @@ RSpec.describe DemoLoader do
 
     expect(Setting.current.time_zone).to eq("Central Time (US & Canada)")
   end
+
+  it "takes a browser time zone Rails has no name for, keeping one with the same clock" do
+    travel_to(Time.utc(2027, 3, 10, 17, 30)) { load_demo(time_zone: "America/Boise") }
+
+    expect(Setting.current.time_zone).to eq("Mountain Time (US & Canada)")
+    expect(Interview.where.not(time_zone: nil).pluck(:time_zone).uniq).to eq([ "America/Boise" ])
+  end
 end

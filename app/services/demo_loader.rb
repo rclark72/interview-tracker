@@ -386,9 +386,19 @@ class DemoLoader
     TEXT
   end
 
-  # The browser gives a zone such as America/Chicago; Settings keeps Rails' name for it.
+  # The browser gives a zone such as America/Chicago; Settings keeps one of Rails' names. Rails
+  # names only some zones, so one it doesn't (America/Boise) gets a named zone whose clock reads
+  # the same all year (Mountain Time), else one that reads the same now.
   def setting_zone_name
-    ActiveSupport::TimeZone::MAPPING.key(@zone.tzinfo.name) || @zone.name
+    named = ActiveSupport::TimeZone.all
+    named.find { _1 == @zone }&.name ||
+      named.find { _1.tzinfo.name == @zone.tzinfo.name }&.name ||
+      named.find { |zone| year_of_months.all? { _1.in_time_zone(zone).utc_offset == _1.in_time_zone(@zone).utc_offset } }&.name ||
+      named.find { now.in_time_zone(_1).utc_offset == now.utc_offset }.name
+  end
+
+  def year_of_months
+    (0..11).map { now.beginning_of_year + _1.months + 14.days }
   end
 
   def company(name, *domains, notes: nil)
