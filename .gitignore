@@ -26,3 +26,7 @@ labels.csv
 /public/assets
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# rbenv and chruby read it; bin/setup tells their owners to write one.
+# .tool-versions is the version the repo pins.
+/.ruby-version
