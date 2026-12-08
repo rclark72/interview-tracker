@@ -1,6 +1,6 @@
 # The app's single row of settings: one LLM API key per provider, kept encrypted, the model in
-# use, and the Quiet period of each Stage past Prospect. Saved keys are never shown again, only
-# replaced.
+# use, the Quiet period of each Stage past Prospect, and the time zone pages show times in. Saved
+# keys are never shown again, only replaced.
 class Setting < ApplicationRecord
   LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
   # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
@@ -24,6 +24,7 @@ class Setting < ApplicationRecord
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
   validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
+  validates :time_zone, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name), message: "is not a known time zone" }
 
   def self.current
     first || new
@@ -52,6 +53,9 @@ class Setting < ApplicationRecord
     column = QUIET_DAYS_COLUMNS[stage.to_s]
     public_send(column).days if column
   end
+
+  # The zone every page shows dates and times in. Stored times stay in UTC.
+  def display_time_zone = ActiveSupport::TimeZone[time_zone]
 
   # Extraction runs only when the model in use has a key; until then Emails wait as unprocessed.
   def llm_ready? = llm_key_saved?

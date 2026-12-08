@@ -53,7 +53,8 @@
   <p class="mute">One API key per provider. Emails that pass the prefilter wait until the model
     in use has a key. Saved keys are never shown again; type a new one to replace it.</p>
 
-  <% quiet_errors, llm_errors = @setting.errors.partition { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
+  <% zone_errors, other_errors = @setting.errors.partition { _1.attribute == :time_zone } %>
+  <% quiet_errors, llm_errors = other_errors.partition { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
   <%= form_with model: @setting, url: settings_llm_path, method: :patch, id: "llm", class: "settings-card panel" do |form| %>
     <% if llm_errors.any? %>
       <ul class="form-errors"><% llm_errors.each do |error| %><li><%= error.full_message %></li><% end %></ul>
@@ -95,6 +96,25 @@
         <%= form.number_field column, min: 1, step: 1, required: true %>
       </div>
     <% end %>
+    <div class="row"><%= form.submit "Save" %></div>
+  <% end %>
+</section>
+
+<section class="settings-section">
+  <h2>Time zone</h2>
+  <p class="mute">Every date and time in the tracker is shown in this zone, including Interviews
+    set in another one.</p>
+
+  <%= form_with model: @setting, url: settings_time_zone_path, method: :patch, id: "time-zone",
+                class: "settings-card panel" do |form| %>
+    <% if zone_errors.any? %>
+      <ul class="form-errors"><% zone_errors.each do |error| %><li><%= error.full_message %></li><% end %></ul>
+    <% end %>
+
+    <div class="field">
+      <%= form.label :time_zone, "Show times in" %>
+      <%= form.time_zone_select :time_zone, ActiveSupport::TimeZone.us_zones %>
+    </div>
     <div class="row"><%= form.submit "Save" %></div>
   <% end %>
 </section>

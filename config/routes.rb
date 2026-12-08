@@ -53,5 +53,6 @@ Rails.application.routes.draw do
     end
     resource :llm, only: :update, module: :settings
     resource :quiet_periods, only: :update, module: :settings
+    resource :time_zone, only: :update, module: :settings
   end
 end

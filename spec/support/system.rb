@@ -13,7 +13,8 @@ RSpec.configure do |config|
   config.around(:each, type: :system) do |example|
     WebMock.disable_net_connect!(allow_localhost: true)
     driven_by :cuprite, screen_size: [ 1400, 1000 ], options: CUPRITE_OPTIONS.dup
-    example.run
+    # Times are made in the zone pages show them in (Settings' default), so a spec reads as it writes.
+    Time.use_zone(Setting.current.time_zone) { example.run }
   ensure
     WebMock.disable_net_connect!
   end
