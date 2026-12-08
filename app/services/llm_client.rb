@@ -22,8 +22,13 @@ class LlmClient
   # An answer is a few hundred tokens; this only bounds a runaway one.
   MAX_OUTPUT_TOKENS = 8_000
 
-  def initialize(setting: Setting.current, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
+  MAX_RETRIES = 2
+
+  # max_retries: how often a rate limit, server error or dropped connection is tried again. The
+  # LLM key test asks for none, so it reports what happened at once.
+  def initialize(setting: Setting.current, max_retries: MAX_RETRIES, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
     @setting = setting
+    @max_retries = max_retries
     @clock = clock
   end
 
@@ -59,10 +64,11 @@ class LlmClient
 
   def context
     key = @setting.llm_key
+    retries = @max_retries
     RubyLLM.context do |config|
       config.public_send(:"#{provider}_api_key=", key)
       config.request_timeout = REQUEST_TIMEOUT
-      config.max_retries = 2
+      config.max_retries = retries
     end
   end
 

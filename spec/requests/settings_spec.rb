@@ -3,7 +3,11 @@ require "rails_helper"
 RSpec.describe "Settings", type: :request do
   let(:server) { FakeImap.new }
 
-  before { allow(Imap::Session).to receive(:connect).and_return(server) }
+  before do
+    allow(Imap::Session).to receive(:connect).and_return(server)
+    # Saving an LLM key tests it; spec/requests/llm_key_tests_spec.rb covers what that shows.
+    allow(LlmKeyTest).to receive(:call) { |provider| LlmKeyTest::Result.new(provider:, outcome: :works, reason: nil) }
+  end
 
   it "shows an Add an Inbox form and the LLM, with a banner listing what's left to set up" do
     get root_path
