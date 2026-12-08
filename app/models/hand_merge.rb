@@ -1,7 +1,8 @@
 # The owner merging two duplicates by hand (release one spec, sections 3 and 12): two
 # Opportunities, two Companies or two Contacts. The other record goes into the kept one, which
 # takes the picked value of each field that differs. Nothing that hangs off either side is lost:
-# every Email, Interview, Participant, Stage change and Follow-up moves to the kept record.
+# every Email, Interview, Participant, Stage change and Follow-up moves to the kept record. Two
+# Interviews that are the same conversation become one (see InterviewDuplicates).
 #
 # A merged-away Opportunity stays, pointing at the one it went into, so Emails that still reach
 # it find their way. A merged-away Company or Contact is deleted once emptied.
@@ -73,6 +74,7 @@ class HandMerge
 
     kept.transaction do
       move_associations
+      InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
       move_locks(from_other) if moved_separately?(:locked_fields)
       MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
       take_values(from_other)
