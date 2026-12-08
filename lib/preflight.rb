@@ -174,14 +174,16 @@ class Preflight
 
   # The install command for the version manager found, and whether a new shell
   # is needed before it switches Ruby. rbenv and chruby don't read
-  # .tool-versions, so their command selects the version too.
+  # .tool-versions, so their command selects the version too. bin/setup's sh
+  # preflight repeats this for when there is no Ruby to run it; keep them alike
+  # (spec/bin/setup_spec.rb checks).
   def ruby_fix
     version = wanted_ruby
     case version_manager
     when :mise
       [ "mise install", (NEW_SHELL unless @env["MISE_SHELL"]) ]
     when :asdf
-      plugin = installed?("asdf plugin list", /^ruby$/) ? "" : "asdf plugin add ruby && "
+      plugin = @run.call("asdf plugin list").to_s.match?(/^ruby$/) ? "" : "asdf plugin add ruby && "
       [ "#{plugin}asdf install ruby #{version}", (NEW_SHELL unless @env["PATH"].to_s.include?("asdf/shims")) ]
     when :rbenv
       [ "rbenv install #{version} && rbenv local #{version}", (NEW_SHELL unless @env["RBENV_SHELL"]) ]
@@ -202,10 +204,6 @@ class Preflight
 
   def command?(name)
     !@run.call("command -v #{name}").nil?
-  end
-
-  def installed?(command, pattern)
-    @run.call(command).to_s.match?(pattern)
   end
 
   def mac?

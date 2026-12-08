@@ -18,9 +18,21 @@ RSpec.describe "bin/setup" do
     File.chmod(0o755, path)
   end
 
-  def setup(*args)
-    env = { "PATH" => @bin, "HOME" => @bin, "SHELL" => "/bin/bash", "RUBY_ROOT" => nil, "MISE_SHELL" => nil }
-    Open3.capture2e(env, "/bin/sh", Rails.root.join("bin/setup").to_s, *args, unsetenv_others: false)
+  def machine(variables = {})
+    { "PATH" => @bin, "HOME" => @bin, "SHELL" => "/bin/bash" }.merge(variables)
+  end
+
+  def setup(*args, env: machine)
+    Open3.capture2e(env, "/bin/sh", Rails.root.join("bin/setup").to_s, *args, unsetenv_others: true)
+  end
+
+  # What Preflight says about a wrong Ruby on the same stubbed machine.
+  def preflight_hint(env)
+    run = lambda do |command|
+      out, status = Open3.capture2e(env, "/bin/sh", "-c", command, unsetenv_others: true)
+      out if status.success?
+    end
+    Preflight.new(root: Rails.root.to_s, run: run, env: env, ruby_version: "0").problems.first
   end
 
   let(:ruby) { File.read(Rails.root.join(".tool-versions"))[/^ruby (\S+)/, 1] }
@@ -38,5 +50,35 @@ RSpec.describe "bin/setup" do
     output, status = setup("--skip-server")
     expect(status).to be_success
     expect(output).to eq("ruby #{Rails.root.join('bin/setup.rb')} --skip-server\n")
+  end
+
+  {
+    "mise with its shell hook" => [ { "mise" => "exit 0" }, { "MISE_SHELL" => "bash" } ],
+    "mise without its shell hook" => [ { "mise" => "exit 0" }, {} ],
+    "asdf with its Ruby plugin" => [ { "asdf" => %([ "$1" = plugin ] && printf 'nodejs\\nruby\\n') }, {} ],
+    "asdf without its Ruby plugin" => [ { "asdf" => %([ "$1" = plugin ] && printf 'nodejs\\n') }, {} ],
+    "asdf with its shims on PATH" => [ { "asdf" => "exit 0" }, { "PATH" => :asdf_shims } ],
+    "rbenv with its shell hook" => [ { "rbenv" => "exit 0" }, { "RBENV_SHELL" => "zsh" } ],
+    "rbenv without its shell hook" => [ { "rbenv" => "exit 0" }, {} ],
+    "chruby" => [ {}, { "RUBY_ROOT" => "/opt/rubies/ruby-3.3.6" } ],
+    "no version manager" => [ {}, { "SHELL" => "/bin/zsh" } ],
+    "no version manager on macOS" => [ { "uname" => "echo Darwin" }, {} ]
+  }.each do |name, (stubs, variables)|
+    it "gives the same Ruby install command and note as Preflight for #{name}" do
+      stub("uname", "echo Linux")
+      stubs.each { |command, script| stub(command, script) }
+      env = machine(variables.transform_values { |value| value == :asdf_shims ? "#{@bin}:#{@bin}/.asdf/shims" : value })
+
+      hint = preflight_hint(env)
+      expect(hint.title).to eq("Ruby #{ruby} is needed; this is Ruby 0.")
+      output, = setup(env: env)
+      expect(output).to eq(<<~TEXT)
+        bin/setup needs Ruby #{ruby}, and there is no working ruby on PATH. Install it with:
+
+          #{hint.fix}
+
+        #{[ hint.note, 'Then run bin/setup again.' ].compact.join("\n")}
+      TEXT
+    end
   end
 end

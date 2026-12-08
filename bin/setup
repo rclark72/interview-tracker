@@ -6,7 +6,7 @@
 # version in .tool-versions and stops. Otherwise bin/setup.rb does the rest,
 # starting with lib/preflight.rb's checks.
 
-# Shell builtins only, apart from uname: this must work on a bare machine.
+# Shell builtins only, apart from uname and the version manager itself: this must work on a bare machine.
 case "$0" in */*) bin="${0%/*}" ;; *) bin=. ;; esac
 root="$(cd "$bin/.." && pwd)"
 
@@ -19,13 +19,22 @@ while read -r tool value _; do
   if [ "$tool" = "ruby" ]; then version="$value"; fi
 done < "$root/.tool-versions"
 
-after="Then open a new shell and run bin/setup again."
+# The same command and note as Preflight#ruby_fix gives for a wrong Ruby;
+# spec/bin/setup_spec.rb checks they agree.
+new_shell="Then open a new shell."
+note="$new_shell"
 if command -v mise >/dev/null 2>&1; then
   fix="mise install"
+  if [ -n "$MISE_SHELL" ]; then note=""; fi
 elif command -v asdf >/dev/null 2>&1; then
-  fix="asdf plugin add ruby; asdf install ruby $version"
+  fix="asdf plugin add ruby && asdf install ruby $version"
+  for plugin in $(asdf plugin list 2>/dev/null); do
+    if [ "$plugin" = "ruby" ]; then fix="asdf install ruby $version"; fi
+  done
+  case "$PATH" in *asdf/shims*) note="" ;; esac
 elif command -v rbenv >/dev/null 2>&1; then
   fix="rbenv install $version && rbenv local $version"
+  if [ -n "$RBENV_SHELL" ]; then note=""; fi
 elif [ -n "$RUBY_ROOT" ] || [ -d /opt/rubies ] || [ -d "$HOME/.rubies" ]; then
   fix="ruby-install ruby $version && echo $version > .ruby-version"
 else
@@ -35,9 +44,10 @@ else
   else
     fix="curl https://mise.run | sh && echo 'eval \"\$(~/.local/bin/mise activate $shell)\"' >> ~/.${shell}rc"
   fi
-  after="No Ruby version manager found, so this installs mise. Then open a new shell, run mise install, and run bin/setup again."
+  note='No Ruby version manager found, so this installs mise. Then open a new shell and run `mise install`.'
 fi
 
-printf 'bin/setup needs Ruby %s, and there is no working ruby on PATH. Install it with:\n\n  %s\n\n%s\n' \
-  "$version" "$fix" "$after" >&2
+printf 'bin/setup needs Ruby %s, and there is no working ruby on PATH. Install it with:\n\n  %s\n\n' "$version" "$fix" >&2
+if [ -n "$note" ]; then printf '%s\n' "$note" >&2; fi
+printf 'Then run bin/setup again.\n' >&2
 exit 1
