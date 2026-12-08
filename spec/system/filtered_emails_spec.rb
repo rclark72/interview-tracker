@@ -15,6 +15,7 @@ RSpec.describe "Filtered emails", type: :system do
     header = mail_header(message_id:, from:, subject:)
     server.deliver("INBOX", header:, raw: "#{header}#{body}")
     InboxSync.call(inbox, today: Date.new(2026, 12, 8))
+    inbox.update!(backfilled_at: Time.current) # as InboxPoll records once the first sync is done
     Email.find_by!(message_id:).tap { _1.update!(processing_state: :filtered, prefilter_rule: rule) }
   end
 

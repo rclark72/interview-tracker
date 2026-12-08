@@ -2,7 +2,7 @@
 # one on to the LLM by hand.
 class FilteredEmailsController < ApplicationController
   def index
-    Setting.current.filtered_senders_prompted! if MailboxCursor.exists?
+    Setting.current.filtered_senders_prompted! if Inbox.backfilled.exists?
     @senders = FilteredSender.all
   end
 
