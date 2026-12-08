@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require_relative "../lib/sample_fetcher"
+
+opts = { days: 60, force: false }
+parser = OptionParser.new do |o|
+  o.banner = <<~TEXT
+    Usage: bin/samples list [--days N] [--force]
+           bin/samples fetch
+
+    Env: GMAIL_ADDRESS, GMAIL_APP_PASSWORD, FASTMAIL_ADDRESS, FASTMAIL_APP_PASSWORD
+         FASTMAIL_MAILBOXES (comma-separated, default INBOX)
+         SAMPLES_DIR (default ~/interview-tracker-samples, must be outside any git repo)
+  TEXT
+  o.on("--days N", Integer, "How far back `list` looks (default 60)") { |v| opts[:days] = v }
+  o.on("--force", "Overwrite an existing candidates.csv") { opts[:force] = true }
+end
+parser.parse!
+
+begin
+  accounts = SampleFetcher::Accounts.from_env
+  abort "No accounts configured.\n\n#{parser.banner}" if accounts.empty?
+
+  dir = SampleFetcher.samples_dir
+  case ARGV.first
+  when "list" then SampleFetcher.list(accounts:, dir:, days: opts[:days], force: opts[:force])
+  when "fetch" then SampleFetcher.fetch(accounts:, dir:)
+  else abort parser.banner
+  end
+rescue SampleFetcher::Error => e
+  abort "error: #{e.message}"
+rescue Net::IMAP::NoResponseError => e
+  abort "IMAP refused: #{e.message.strip}. Check the address and app password, and that IMAP is on."
+end
