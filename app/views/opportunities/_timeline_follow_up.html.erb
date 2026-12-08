@@ -1,0 +1,5 @@
+<%= item.kind.humanize %>: <%= item.what %>
+<span class="mute sm"><%= item.state.humanize(capitalize: false) %></span>
+<% if item.closed_by_email %>
+  <span class="mute sm">closed by <%= link_to item.closed_by_email.subject.presence || "(no subject)", "##{dom_id(item.closed_by_email)}" %></span>
+<% end %>

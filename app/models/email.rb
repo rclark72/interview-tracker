@@ -14,6 +14,10 @@ class Email < ApplicationRecord
   has_many :extractions, dependent: :destroy
   has_many :flags, dependent: :destroy
   has_many :suggested_changes, dependent: :destroy
+  # The Follow-ups read from it and closed by it stay in their Opportunity's timeline if it goes.
+  has_many :follow_ups, dependent: :nullify
+  has_many :closed_follow_ups, class_name: "FollowUp", foreign_key: :closed_by_email_id, inverse_of: :closed_by_email,
+                               dependent: :nullify
 
   enum :direction, DIRECTIONS, validate: true
   enum :processing_state, PROCESSING_STATES, validate: true
@@ -32,9 +36,21 @@ class Email < ApplicationRecord
     Email.where(inbox_id:, thread_key:).order(:sent_at)
   end
 
+  # When it was sent, in the zone its Date header gave.
+  def local_sent_at
+    sent_at.getlocal(time_zone_offset.presence || "+00:00")
+  rescue ArgumentError
+    sent_at.utc
+  end
+
   # A checked Email that relates to no Opportunity.
   def lookalike?
     checked? && relevant == false
+  end
+
+  # Its To and Cc addresses, normalised as ContactAddress keeps them.
+  def recipient_addresses
+    [ *to_addresses, *cc_addresses ].map { ContactAddress.normalize(_1) }
   end
 
   def from_domain

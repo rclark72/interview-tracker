@@ -1,7 +1,8 @@
 # Queues the main extraction call for every incoming Email that passed the prefilter and still
 # waits: unprocessed, with its source fetched, and with no answer yet from the model and prompt in
-# use. With no key for the model in use, Emails wait until one is saved. An Email whose calls
-# keep failing is left alone after MAX_FAILURES, until the model or prompt changes.
+# use. The owner's sent mail related to an open Deadline is queued for the narrow sent-mail call
+# (SentMailDeadlines). With no key for the model in use, Emails wait until one is saved. An Email
+# whose calls keep failing is left alone after MAX_FAILURES, until the model or prompt changes.
 class ExtractUnprocessedEmailsJob < ApplicationJob
   MAX_FAILURES = 3
 
@@ -20,5 +21,6 @@ class ExtractUnprocessedEmailsJob < ApplicationJob
     return unless Setting.current.llm_ready?
 
     self.class.waiting.order(:sent_at).each { |email| ExtractEmailJob.perform_later(email) }
+    SentMailDeadlines.pending.each { |email, opportunity| CheckSentMailJob.perform_later(email, opportunity) }
   end
 end

@@ -68,6 +68,41 @@ RSpec.describe SyncInboxesJob do
     expect(inbox.reload.backfilled_at).to eq(Time.utc(2026, 12, 8, 12))
   end
 
+  describe "Follow-ups" do
+    let(:acme) { Company.new(name: "Acme").tap { _1.add_domain("acme.example") }.tap(&:save!) }
+    let(:opportunity) { Opportunity.start!(stage: :interviewing, company: acme) }
+
+    def ask(message_id, kind:, due_on:)
+      deliver(message_id, from: "jo@acme.example", subject: "Interview next week?", at: Time.utc(2026, 12, 2, 9))
+      poll(at: Time.utc(2026, 12, 2, 10))
+      opportunity.opportunity_emails.create!(email: email(message_id))
+      opportunity.follow_ups.create!(kind:, what: "Answer Jo", due_on:, source: :email, email: email(message_id))
+    end
+
+    it "closes a Reply owed from the owner's sent mail once the poll has read it" do
+      reply_owed = ask("<call@acme>", kind: :reply_owed, due_on: Date.new(2026, 12, 3))
+      deliver("<reply@x>", mailbox: "Sent", from: "owner@fastmail.example", to: "jo@acme.example",
+                           in_reply_to: "<call@acme>", references: "<call@acme>", at: Time.utc(2026, 12, 3, 9))
+
+      poll
+
+      expect(reply_owed.reload).to have_attributes(state: "done", closed_by_email: email("<reply@x>"))
+    end
+
+    it "fetches the text of sent mail to the Company while a Deadline is open, for the sent-mail call" do
+      ask("<task@acme>", kind: :deadline, due_on: Date.new(2026, 12, 10))
+      deliver("<done@x>", mailbox: "Sent", from: "owner@fastmail.example", to: "jo@acme.example",
+                          subject: "My take-home", body: "Attached", at: Time.utc(2026, 12, 7, 9))
+      deliver("<chat@x>", mailbox: "Sent", from: "owner@fastmail.example", to: "pat@friend.example",
+                          subject: "Dinner", at: Time.utc(2026, 12, 7, 9))
+
+      poll
+
+      expect(email("<done@x>").raw_source).to include("Attached")
+      expect(email("<chat@x>").raw_source).to be_nil
+    end
+  end
+
   it "leaves Emails that passed waiting unprocessed while there is no LLM key" do
     deliver("<call@acme>", subject: "Interview next week?")
 

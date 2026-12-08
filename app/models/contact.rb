@@ -16,6 +16,11 @@ class Contact < ApplicationRecord
     joins(:addresses).find_by(contact_addresses: { address: ContactAddress.normalize(address) })
   end
 
+  # Every address of the given Contacts. Reads loaded addresses when they are loaded.
+  def self.addresses_of(contacts)
+    contacts.flat_map { _1.addresses.map(&:address) }
+  end
+
   def add_address(address)
     addresses.build(address: address)
   end

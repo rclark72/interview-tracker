@@ -1,5 +1,6 @@
-# Polls every Inbox that can be read, one after another, then queues extraction for whatever is
-# waiting. Runs every 15 minutes when SYNC_SCHEDULE is on (SyncSchedule) and on "Sync now".
+# Polls every Inbox that can be read, one after another, runs the Follow-up rules (FollowUpSweep),
+# then queues extraction for whatever is waiting. Runs every 15 minutes when SYNC_SCHEDULE is on
+# (SyncSchedule) and on "Sync now".
 # Inboxes with no password, or whose login was refused, are skipped. The first poll of an Inbox
 # is its 2-month backfill.
 class SyncInboxesJob < ApplicationJob
@@ -16,6 +17,8 @@ class SyncInboxesJob < ApplicationJob
       inbox.update_columns(last_error: "Sync failed: #{error.message}".truncate(1_000))
     end
 
+    # The owner's sent mail just read may close Follow-ups, and time has passed for the rest.
+    FollowUpSweep.call
     ExtractUnprocessedEmailsJob.perform_later
   end
 end

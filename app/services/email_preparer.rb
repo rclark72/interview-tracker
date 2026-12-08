@@ -86,7 +86,7 @@ class EmailPreparer
 
   def thread_line(email)
     sender = email.from_name.present? ? "#{email.from_name} <#{email.from_address}>" : email.from_address
-    date = local_time(email).strftime("%a, %-d %b %Y %H:%M %:z")
+    date = email.local_sent_at.strftime("%a, %-d %b %Y %H:%M %:z")
     line = "#{date}, #{sender}, #{email.sent? ? "owner's" : 'theirs'}"
 
     if email.filtered?
@@ -97,12 +97,6 @@ class EmailPreparer
       text = EmailPreparer.new(email).new_text.squish
       "#{line}: #{text[0, THREAD_TEXT_LIMIT].strip}"
     end
-  end
-
-  def local_time(email)
-    email.sent_at.getlocal(email.time_zone_offset.presence || "+00:00")
-  rescue ArgumentError
-    email.sent_at.utc
   end
 
   def pluralize(count, noun)

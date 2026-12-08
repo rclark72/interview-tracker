@@ -21,6 +21,7 @@ class Opportunity < ApplicationRecord
   has_many :participants, dependent: :destroy
   has_many :contacts, -> { distinct }, through: :participants
   has_many :interviews, dependent: :destroy
+  has_many :follow_ups, dependent: :destroy
   has_many :opportunity_emails, dependent: :destroy
   has_many :emails, through: :opportunity_emails
   has_many :flags, as: :record, dependent: :destroy
@@ -145,6 +146,11 @@ class Opportunity < ApplicationRecord
     interviews.select { _1.scheduled? && _1.starts_at >= now }.min_by(&:starts_at)
   end
 
+  # Its open Deadline Follow-ups, soonest first.
+  def open_deadlines
+    follow_ups.open.deadline.order(:due_on, :id)
+  end
+
   # Interviews with a time first, in time order, then proposed ones in the order they came.
   def interviews_in_order
     interviews.sort_by { [ _1.starts_at ? 0 : 1, _1.starts_at || _1.created_at, _1.id ] }
@@ -157,9 +163,15 @@ class Opportunity < ApplicationRecord
     @setting_stage = true
     update!(stage: to)
     stage_changes.reset
+    close_follow_ups!(email:, at:) if Stage.final?(to)
     change
   ensure
     @setting_stage = false
+  end
+
+  # Every open Follow-up closes when the Opportunity reaches a final Stage.
+  def close_follow_ups!(email:, at:)
+    follow_ups.open.each { _1.close!(:not_needed, reason: :final_stage, email:, at:) }
   end
 
   def stage_set_through_rules

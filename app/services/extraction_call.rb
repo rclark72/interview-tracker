@@ -9,9 +9,6 @@
 # to has open Deadlines. It is told the message is the owner's own, sees only that Opportunity's
 # open Deadlines, and can only report which of them are done.
 class ExtractionCall
-  # No Follow-ups exist until their slice lands, so no Opportunity has open Deadlines yet.
-  NO_DEADLINES = ->(_opportunity) { [] }
-
   def self.main(email, **options)
     new(**options).main(email)
   end
@@ -20,9 +17,8 @@ class ExtractionCall
     new(**options).sent_mail(email, opportunity:, deadlines:)
   end
 
-  def initialize(client: LlmClient.new, deadlines: NO_DEADLINES)
+  def initialize(client: LlmClient.new)
     @client = client
-    @deadlines = deadlines
   end
 
   def main(email)
@@ -31,8 +27,7 @@ class ExtractionCall
     prepare(email)
     candidates = Extraction::Candidates.for(email)
     opportunities = Opportunity.where(id: candidates.ids).includes(:interviews, company: :domains, agency: :domains).order(:id)
-    input = Extraction::Prompt.main_input(email, candidates: opportunities, invites: CalendarInvite.read(email.raw_source),
-                                                 deadlines: @deadlines)
+    input = Extraction::Prompt.main_input(email, candidates: opportunities, invites: CalendarInvite.read(email.raw_source))
     run(email, kind: :main, input:, instructions: Extraction::Prompt::MAIN_INSTRUCTIONS, schema: Extraction::Schema::MAIN,
                candidate_ids: candidates.ids, candidate_source: candidates.source) do |answer|
       contract_errors(answer, opportunities)
@@ -84,7 +79,7 @@ class ExtractionCall
 
       opportunity = by_id[match]
       open_interviews = opportunity ? opportunity.interviews.select { _1.proposed? || _1.scheduled? }.map { _1.id.to_s } : []
-      deadline_ids = opportunity ? @deadlines.call(opportunity).map { _1.id.to_s } : []
+      deadline_ids = opportunity ? opportunity.open_deadlines.map { _1.id.to_s } : []
       bad_interviews = entry["interviews"].map { _1["id"] } - [ "new", *open_interviews ]
       bad_deadlines = entry["completed_follow_ups"].map { _1["id"] } - deadline_ids
       [
