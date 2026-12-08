@@ -136,6 +136,27 @@ RSpec.describe Flag do
       expect(other.reload.company).to eq(northwind)
       expect(subject.reload).to be_undone
     end
+
+    it "removes a new Interview the Email added" do
+      opportunity = Opportunity.start!(stage: "interviewing")
+      interview = opportunity.interviews.create!(kind: :phone_screen, status: :proposed)
+      subject = flag(interview, change_kind: :created)
+
+      subject.undo!
+
+      expect(Interview.exists?(interview.id)).to be(false)
+      expect(Opportunity.exists?(opportunity.id)).to be(true)
+    end
+
+    it "refuses to undo an Email's update to a known Interview" do
+      opportunity = Opportunity.start!(stage: "interviewing")
+      interview = opportunity.interviews.create!(kind: :phone_screen, status: :proposed)
+      subject = flag(interview)
+
+      expect { subject.undo! }.to raise_error(Flag::CannotUndo)
+      expect(Interview.exists?(interview.id)).to be(true)
+      expect(subject.reload).to be_open
+    end
   end
 
   describe "#opportunity" do
@@ -145,6 +166,13 @@ RSpec.describe Flag do
       link(opportunity)
 
       expect(flag(northwind, change_kind: :created, reason: :new_company).opportunity).to eq(opportunity)
+    end
+
+    it "is an Interview's own Opportunity" do
+      opportunity = Opportunity.start!(stage: "interviewing")
+      interview = opportunity.interviews.create!(kind: :technical, status: :proposed)
+
+      expect(flag(interview, change_kind: :created).opportunity).to eq(opportunity)
     end
   end
 end
