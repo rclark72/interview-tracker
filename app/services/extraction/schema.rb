@@ -66,6 +66,7 @@ class Extraction
         starts_at: { type: %w[string null], description: "ISO 8601 with its UTC offset" },
         time_zone: { type: %w[string null], description: "IANA zone name when known" },
         duration_minutes: nullable("integer"),
+        reschedule_needed: { type: "boolean", description: "the email says its set time is off, and gives no new one" },
         people: array({ type: "string" }),
         confidence: CONFIDENCE
       )),

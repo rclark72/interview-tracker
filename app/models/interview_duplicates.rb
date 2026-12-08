@@ -1,16 +1,21 @@
 # Folds together the Interviews of one Opportunity that are the same conversation. Duplicates
 # come from Emails about one Interview that were read before their Opportunities were known to be
-# the same: each made its own Interview, and a hand merge then brought them together.
+# the same: each made its own Interview, and a merge then brought them together. Mail read out of
+# order, from several Inboxes, does the same.
 #
 # Two Interviews are the same when:
 # - they carry the same calendar invite UID. The one with the latest SEQUENCE wins, since it holds
 #   the latest reschedule or cancellation.
-# - one has no invite UID and both start at the same time, of the same kind or with one of kind
-#   "other" (what a reading that can't tell the kind gives). The one with an invite wins, else the
-#   older one, and it takes the other's kind if its own is "other".
+# - one has no invite UID and its time is the other's time, now or before (a time it was moved
+#   from), and they are of the same kind or one is of kind "other" (what a reading that can't tell
+#   the kind gives). The one with an invite wins, else the one that was moved, else the older one,
+#   and it takes the other's kind if its own is "other".
+# - one is proposed, with no invite, and there is exactly one scheduled or invite-backed open
+#   Interview of a matching kind that shares a Contact with it. That fold leaves a Flag, since it
+#   is a guess; undoing the Flag splits the two apart again, and they are never folded again.
 #
-# The kept Interview takes the other's Contacts, Flags and notes. The other's Prep or Thank-you
-# goes when the kept one has its own of that kind, and moves to it otherwise.
+# The kept Interview takes the other's Contacts, Flags, notes and times. The other's Prep or
+# Thank-you goes when the kept one has its own of that kind, and moves to it otherwise.
 class InterviewDuplicates
   def self.collapse!(opportunity)
     new(opportunity).collapse!
@@ -26,9 +31,54 @@ class InterviewDuplicates
     ApplicationRecord.transaction do
       folded += fold_same_time
       folded += fold_same_invite
+      folded += fold_earlier_time
+      folded += fold_proposed
     end
     @opportunity.interviews.reset
     folded
+  end
+
+  # Folds other into keeper and returns what it takes to split them apart again.
+  def fold!(other, into:)
+    keeper = into
+    journal = {
+      "interview" => other.attributes.except("updated_at"),
+      "contact_ids" => other.contacts.ids,
+      "added_contact_ids" => (other.contacts - keeper.contacts).map(&:id),
+      "flag_ids" => other.flags.ids,
+      "follow_up_ids" => [],
+      "keeper" => keeper.attributes.slice("kind", "notes", "earlier_starts_at")
+    }
+    journal["added_contact_ids"].each { keeper.interview_contacts.create!(contact_id: _1) }
+    other.flags.update_all(record_id: keeper.id)
+    other.follow_ups.each do |follow_up|
+      if follow_up.from_interview? && keeper.follow_ups.reload.exists?(kind: follow_up.kind)
+        follow_up.destroy!
+      else
+        follow_up.update!(interview: keeper)
+        journal["follow_up_ids"] << follow_up.id
+      end
+    end
+    keeper.kind = other.kind if keeper.other?
+    keeper.notes = [ keeper.notes, other.notes ].compact_blank.uniq.join("\n\n").presence
+    ([ other.starts_at ] + other.earlier_times).each { keeper.add_earlier_time(_1) }
+    keeper.save! if keeper.changed?
+    other.reload.destroy!
+    journal
+  end
+
+  # Undoes a fold!: the folded Interview comes back, with its own id, Contacts, Flags and
+  # Follow-ups, and the kept one loses what it took, where it hasn't changed since.
+  def self.split!(keeper, journal)
+    ApplicationRecord.transaction do
+      other = keeper.opportunity.interviews.create!(journal["interview"])
+      journal["contact_ids"].each { other.interview_contacts.create!(contact_id: _1) }
+      keeper.interview_contacts.where(contact_id: journal["added_contact_ids"]).destroy_all
+      Flag.where(id: journal["flag_ids"]).update_all(record_id: other.id)
+      FollowUp.where(id: journal["follow_up_ids"], interview_id: keeper.id).update_all(interview_id: other.id)
+      keeper.update!(journal["keeper"])
+      other
+    end
   end
 
   private
@@ -54,7 +104,7 @@ class InterviewDuplicates
 
     keeper = group.find { _1.calendar_uid.present? } || group.min_by(&:id)
     folding = without_invite - [ keeper ]
-    folding.each { fold(_1, into: keeper) }
+    folding.each { fold!(_1, into: keeper) }
     folding
   end
 
@@ -63,25 +113,49 @@ class InterviewDuplicates
       next [] if group.size < 2
 
       keeper = group.max_by { [ _1.calendar_sequence || -1, -_1.id ] }
-      (group - [ keeper ]).each { fold(_1, into: keeper) }
+      (group - [ keeper ]).each { fold!(_1, into: keeper) }
     end
   end
 
-  def fold(other, into:)
-    keeper = into
-    (other.contacts - keeper.contacts).each { keeper.interview_contacts.create!(contact: _1) }
-    other.flags.update_all(record_id: keeper.id)
-    other.follow_ups.each do |follow_up|
-      if follow_up.from_interview? && keeper.follow_ups.reload.exists?(kind: follow_up.kind)
-        follow_up.destroy!
-      else
-        follow_up.update!(interview: keeper)
-      end
+  # One without an invite at a time another was moved from.
+  def fold_earlier_time
+    folded = []
+    loop do
+      live = interviews.reject(&:cancelled?)
+      pair = live.lazy.filter_map do |other|
+        next if other.calendar_uid.present? || other.starts_at.nil?
+
+        keeper = live.find { _1 != other && same_kind?(_1, other) && _1.earlier_times.include?(other.starts_at) }
+        [ other, keeper ] if keeper
+      end.first
+      break folded unless pair
+
+      fold!(pair[0], into: pair[1])
+      folded << pair[0]
     end
-    keeper.kind = other.kind if keeper.other?
-    keeper.notes = [ keeper.notes, other.notes ].compact_blank.uniq.join("\n\n").presence
-    keeper.save! if keeper.changed?
-    other.reload.destroy!
-    other
+  end
+
+  def fold_proposed
+    live = interviews.reject(&:cancelled?)
+    firm = live.select { (_1.scheduled? || _1.calendar_uid.present?) && !_1.done? }
+    live.select { _1.proposed? && _1.calendar_uid.blank? }.filter_map do |other|
+      keepers = firm.select { same_kind?(_1, other) && (_1.contacts & other.contacts).any? && !split_before?(_1, other) }
+      next unless keepers.one?
+
+      keeper = keepers.first
+      journal = fold!(other, into: keeper.reload)
+      Flag.create!(record: keeper, change_kind: :folded, reason: :same_interview,
+                   before_value: journal.to_json, after_value: other.id.to_s)
+      other
+    end
+  end
+
+  def same_kind?(one, other)
+    one.kind == other.kind || one.other? || other.other?
+  end
+
+  # The owner undid a fold of these two before.
+  def split_before?(keeper, other)
+    Flag.undone.folded.exists?(record: keeper, after_value: other.id.to_s)
   end
 end

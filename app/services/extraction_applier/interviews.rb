@@ -6,7 +6,11 @@ class ExtractionApplier
   #   invite whose UID an Interview of this Opportunity already has is that Interview, whatever the
   #   LLM said; a later SEQUENCE moves it, and an earlier one is ignored.
   # - Otherwise the LLM names an open Interview, or "new". A new firm time moves the same
-  #   Interview. With no invite, an Interview with no firm time is proposed.
+  #   Interview, which keeps the time it was moved from. With no invite, an Interview with no firm
+  #   time is proposed. An Email saying its time is off, with no new one, makes it proposed again,
+  #   even when it came from an invite; a later invite or Email schedules it again.
+  # - An Email sent before the one that last set the Interview's time doesn't move it: mail can be
+  #   read out of order, from several Inboxes. A time it names is kept as an earlier time.
   # - A low-confidence reading raises a Flag on the Interview.
   class Interviews
     Reading = Data.define(:item, :invite)
@@ -65,6 +69,7 @@ class ExtractionApplier
     end
 
     def read_invite(interview, invite, item)
+      interview.time_read_at = [ interview.time_read_at, @email.sent_at ].compact.max
       interview.calendar_uid = invite.uid
       interview.calendar_sequence = invite.sequence
       if invite.cancellation?
@@ -82,6 +87,28 @@ class ExtractionApplier
     def read_item(interview, item)
       starts_at = parse_time(item["starts_at"])
       zone = item["time_zone"].presence if ActiveSupport::TimeZone[item["time_zone"].to_s]
+      return read_stale_item(interview, item, starts_at) if stale?(interview)
+
+      interview.time_read_at = @email.sent_at if starts_at || item["reschedule_needed"]
+      if item["reschedule_needed"] && !starts_at && item["status"] != "cancelled"
+        unschedule(interview)
+      else
+        read_status(interview, item, starts_at)
+      end
+      interview.time_zone = zone if zone && interview.starts_at
+      interview.time_zone = nil if interview.proposed?
+      interview.duration_minutes = positive(item["duration_minutes"]) || interview.duration_minutes
+    end
+
+    # Its time is off and no new one is set yet. A done Interview took place, so it stays.
+    def unschedule(interview)
+      return unless interview.new_record? || interview.scheduled? || interview.proposed?
+
+      interview.status = "proposed"
+      interview.starts_at = nil
+    end
+
+    def read_status(interview, item, starts_at)
       case item["status"]
       when "cancelled"
         interview.status = "cancelled"
@@ -94,9 +121,17 @@ class ExtractionApplier
           interview.starts_at = starts_at
         end
       end
-      interview.time_zone = zone if zone && interview.starts_at
-      interview.time_zone = nil if interview.proposed?
-      interview.duration_minutes = positive(item["duration_minutes"]) || interview.duration_minutes
+    end
+
+    # An Email older than the one that last set the time: the time it names is an earlier one. It
+    # can still fill what is empty.
+    def read_stale_item(interview, item, starts_at)
+      interview.add_earlier_time(starts_at)
+      interview.duration_minutes ||= positive(item["duration_minutes"])
+    end
+
+    def stale?(interview)
+      interview.persisted? && interview.time_read_at && @email.sent_at && @email.sent_at < interview.time_read_at
     end
 
     # With an invite its attendees are the Interview's people; without, the names the Email gives

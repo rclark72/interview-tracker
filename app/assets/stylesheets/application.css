@@ -131,6 +131,9 @@ form.notes { display: grid; gap: 6px; justify-items: start; margin-top: 10px; }
 .rc.done { border-top-color: var(--ok); }
 .rc.scheduled { border-top-color: var(--hot); }
 .rc.proposed { border-top-style: dashed; border-top-color: var(--mute); }
+.rc .fold { margin-top: 4px; }
+.rc .fold form { display: grid; gap: 4px; margin-top: 4px; }
+.rc .fold select { max-width: 100%; width: 100%; }
 
 .tl { list-style: none; margin: 0; padding: 0; }
 .tl li { display: grid; grid-template-columns: 56px 18px minmax(0, 1fr); gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
