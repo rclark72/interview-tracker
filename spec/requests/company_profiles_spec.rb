@@ -63,6 +63,33 @@ RSpec.describe "The Company profile", type: :request do
   end
 end
 
+RSpec.describe "A Company profile while the LLM key in use can't search", type: :request do
+  include ActiveJob::TestHelper
+
+  before do
+    Setting.current.update!(llm_model: "gemini-3.5-flash-lite", gemini_api_key: "gem-spec")
+    Setting.current.llm_key_cant_search!("gemini")
+  end
+
+  it "says it needs billing on the key, links to the key, and isn't looked up on request" do
+    company = Company.create!(name: "Northwind")
+    opportunity = Opportunity.start!(stage: "applied", company:)
+    clear_enqueued_jobs
+
+    post company_profile_path(company), headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(LookUpCompanyProfileJob).not_to have_been_enqueued
+    expect(flash[:notice]).to eq("Company profile needs billing on your Gemini key.")
+
+    get opportunity_path(opportunity)
+
+    panel = Nokogiri::HTML(response.body).at_css("#company-profile")
+    expect(panel.text.squish).to include("Company profile needs billing on your Gemini key.")
+    expect(panel.at_css(%(a[href="#{settings_path(anchor: 'llm')}"]))).to be_present
+    expect(panel.text).not_to include("Looking up")
+  end
+end
+
 RSpec.describe "A Company made before an LLM key is saved", type: :request do
   it "shows no profile yet and offers to look it up, rather than saying it is being looked up" do
     opportunity = Opportunity.start!(stage: "applied", company: Company.create!(name: "Northwind"))
