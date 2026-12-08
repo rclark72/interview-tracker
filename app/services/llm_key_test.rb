@@ -74,8 +74,9 @@ class LlmKeyTest
 
   # The client says what kind of failure it was; a failure of another kind is kept with its reason.
   def outcome(provider, failure:, search:)
-    outcome, reason = failure.kind == :failed ? [ search ? :search_failed : :failed, reason(failure.cause || failure) ] : failure.kind
-    Result.new(provider:, outcome:, reason:)
+    return Result.new(provider:, outcome: failure.kind) unless failure.kind == :failed
+
+    Result.new(provider:, outcome: search ? :search_failed : :failed, reason: reason(failure.cause || failure))
   end
 
   def reason(error) = LlmClient::Failed.message_of(error).truncate(REASON_LENGTH)

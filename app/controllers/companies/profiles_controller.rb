@@ -10,7 +10,7 @@ class Companies::ProfilesController < ApplicationController
 
   def update
     company = Company.find(params[:company_id])
-    profile = company.profile || company.build_profile
+    profile = CompanyProfile.of(company)
     profile.wrong_company!(given_website: params[:website])
     if profile.given_website
       profile = company.look_up_profile_later

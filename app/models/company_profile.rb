@@ -45,16 +45,19 @@ class CompanyProfile < ApplicationRecord
     nil
   end
 
+  # The Company's profile, built if it has none yet.
+  def self.of(company) = company.profile || company.build_profile
+
   # Marks the profile as being looked up, keeping what it showed until the new answer lands.
   def self.looking_up!(company)
-    (company.profile || company.build_profile).tap do |profile|
+    of(company).tap do |profile|
       profile.update!(status: :looking_up, failure_reason: nil, key_failure: nil)
     end
   end
 
   # Not looked up, because provider's key, the one in use, can't search. What the profile showed stays.
   def self.skipped!(company, provider)
-    (company.profile || company.build_profile).tap do |profile|
+    of(company).tap do |profile|
       profile.update!(status: :skipped, key_failure: nil,
                       failure_reason: format(SKIPPED_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider)))
     end
@@ -74,7 +77,7 @@ class CompanyProfile < ApplicationRecord
   # The lookup failed, for reason; key_failure says when the LLM key is to blame. What the profile
   # showed stays.
   def self.failed!(company, reason, key_failure: nil)
-    (company.profile || company.build_profile).tap do |profile|
+    of(company).tap do |profile|
       profile.update!(status: :failed, failure_reason: reason, key_failure:, looked_up_at: Time.current)
     end
   end
