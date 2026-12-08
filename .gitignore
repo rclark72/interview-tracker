@@ -5,6 +5,9 @@
 !/spec/fixtures/files/emails/*.eml
 candidates.csv
 labels.csv
+# The made-up sample set for the bin/rails replay specs.
+!/spec/fixtures/files/replay/labels.csv
+!/spec/fixtures/files/replay/gmail/*.eml
 
 # Rails
 /.bundle
