@@ -150,6 +150,51 @@ RSpec.describe InboxSync do
     end
   end
 
+  describe "providers without a thread id" do
+    let(:icloud) { Inbox.create!(provider: :icloud, address: "owner@icloud.example", app_password: "x") }
+
+    it "reads INBOX and the Sent and Archive folders the server names, grouping threads by reply headers" do
+      server = FakeImap.new(mailboxes: [ "INBOX", "Sent Messages", "Archive", "Junk" ],
+                            special_use: { "Sent Messages" => :Sent, "Archive" => :Archive, "Junk" => :Junk })
+      server.deliver("INBOX", header: mail_header(message_id: "<ask@acme>", date: Time.utc(2026, 12, 1, 9).rfc2822))
+      server.deliver("Sent Messages", header: mail_header(message_id: "<reply@me>", from: "owner@icloud.example",
+                                                          in_reply_to: "<ask@acme>", references: "<ask@acme>",
+                                                          date: Time.utc(2026, 12, 1, 10).rfc2822))
+      server.deliver("Archive", header: mail_header(message_id: "<filed@acme>", date: Time.utc(2026, 11, 1, 9).rfc2822))
+
+      sync(icloud, server)
+
+      expect(icloud.reload.mailboxes).to eq([ "INBOX", "Sent Messages", "Archive" ])
+      expect(server.calls.select { _1.first == :examine }.map(&:last)).to eq([ "INBOX", "Sent Messages", "Archive" ])
+      expect(Email.find_by!(message_id: "<reply@me>")).to have_attributes(direction: "sent", thread_key: "<ask@acme>")
+      expect(Email.find_by!(message_id: "<filed@acme>")).to have_attributes(mailbox: "Archive", direction: "incoming")
+    end
+
+    it "falls back on the usual folder names when the server flags none, and skips an Archive it doesn't have" do
+      server = FakeImap.new(mailboxes: [ "INBOX", "Sent Messages" ])
+
+      sync(icloud, server)
+
+      expect(icloud.reload.mailboxes).to eq([ "INBOX", "Sent Messages" ])
+    end
+  end
+
+  it "reads the first time a folder is read after the backfill as a Backfill of its own" do
+    server = FakeImap.new(mailboxes: [ "INBOX", "Sent" ])
+    sync(fastmail, server)
+    fastmail.update!(backfilled_at: Time.current - 1.day)
+    sync(fastmail, server)
+    expect(fastmail.reload.backfilled_at).to be_present
+
+    archived = FakeImap.new(mailboxes: [ "INBOX", "Sent", "Archive" ], special_use: { "Sent" => :Sent, "Archive" => :Archive })
+    archived.deliver("Archive", header: mail_header(message_id: "<filed@acme>", date: Time.utc(2026, 11, 1, 9).rfc2822))
+    sync(fastmail, archived)
+
+    expect(fastmail.reload).to have_attributes(backfilled_at: nil, backfill_from: be_present,
+                                               first_backfilled_at: be_present, mailboxes: %w[INBOX Sent Archive])
+    expect(fastmail.backfilled_email?(Email.find_by!(message_id: "<filed@acme>"))).to be(true)
+  end
+
   it "stores a message seen in two mailboxes once" do
     deliver("INBOX", "<self@fm>", from: "owner@fastmail.example")
     deliver("Sent", "<self@fm>", from: "owner@fastmail.example")

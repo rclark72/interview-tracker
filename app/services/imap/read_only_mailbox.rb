@@ -7,7 +7,7 @@ module Imap
   class ReadOnlyMailbox
     class WriteAttempt < StandardError; end
 
-    READ_ONLY_COMMANDS = %i[clear_responses examine responses uid_search uid_fetch].freeze
+    READ_ONLY_COMMANDS = %i[clear_responses examine list responses uid_search uid_fetch].freeze
     HEADER_ATTR = "BODY.PEEK[HEADER.FIELDS (#{EmailHeaders::FIELDS.join(' ')})]".freeze
     RAW_ATTR = "BODY.PEEK[]".freeze
 
@@ -28,6 +28,11 @@ module Imap
       @uidvalidity = command(:responses, "UIDVALIDITY") { |r| r.last }&.to_i
       @uidnext = command(:responses, "UIDNEXT") { |r| r.last }&.to_i
       self
+    end
+
+    # Every folder on the server as [name, flags], flags such as :Sent or :Archive (RFC 6154).
+    def folders
+      Array(command(:list, "", "*")).map { [ _1.name, Array(_1.attr) ] }
     end
 
     def uids_since(date)

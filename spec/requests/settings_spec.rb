@@ -51,6 +51,26 @@ RSpec.describe "Settings", type: :request do
     expect(Setting.current).to have_attributes(gemini_api_key: "gem-key", llm_model: "gemini-3.5-flash-lite", llm_ready?: true)
   end
 
+  it "adds an Other IMAP server Inbox with its own server settings, and links each provider's app-password help" do
+    get settings_path
+    expect(response.body).to include("Yahoo", "AOL", "iCloud", "Zoho", "Proton Mail (Bridge)", "Other IMAP server",
+                                     "https://support.apple.com/102654", "Bridge must be running on this Mac")
+
+    post settings_inboxes_path, params: { inbox: { provider: "other", address: "me@work.example", app_password: "pw" } }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("Host can&#39;t be blank")
+
+    post settings_inboxes_path, params: { inbox: { provider: "other", address: "me@work.example", app_password: "pw",
+                                                   host: "mail.work.example", port: "143", security: "starttls",
+                                                   login: "me", sent_mailbox: "Sent Items" } }
+    inbox = Inbox.other.sole
+    expect(inbox).to have_attributes(host: "mail.work.example", port: 143, security: "starttls", login_name: "me",
+                                     sent_folder: "Sent Items")
+
+    patch settings_inbox_path(inbox), params: { inbox: { login: "", sent_mailbox: "" } }
+    expect(inbox.reload).to have_attributes(login_name: "me@work.example", sent_folder: "Sent")
+  end
+
   it "never changes an Inbox's provider" do
     inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example")
 
@@ -115,7 +135,7 @@ RSpec.describe "Settings", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("Address has already been taken")
 
-    post settings_inboxes_path, params: { inbox: { provider: "yahoo", address: "x@yahoo.example" } }
+    post settings_inboxes_path, params: { inbox: { provider: "hotmail", address: "x@hotmail.example" } }
     expect(response).to have_http_status(:unprocessable_content)
     expect(Inbox.count).to eq(1)
   end

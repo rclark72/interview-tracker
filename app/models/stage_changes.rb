@@ -62,7 +62,7 @@ module StageChanges
   end
 
   def sweep_quiet_periods!(now:, setting: Setting.current)
-    first_backfill_finished_at = Inbox.minimum(:backfilled_at)
+    first_backfill_finished_at = Inbox.minimum(:first_backfilled_at)
     inboxes = Inbox.all.to_a
     Opportunity.unmerged.where(stage: Stage::CAN_GO_QUIET).find_each do |opportunity|
       clock = QuietPeriod.new(opportunity, setting:)

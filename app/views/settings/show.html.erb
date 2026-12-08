@@ -36,11 +36,15 @@
       <% elsif inbox.failing? && inbox.last_error.present? %>
         <p class="form-errors">Last error: <%= inbox.last_error %></p>
       <% end %>
+      <%= render "settings/provider_help", provider: inbox.provider %>
 
       <div class="field">
         <%= form.label :address, for: "inbox_#{inbox.id}_address" %>
         <%= form.email_field :address, id: "inbox_#{inbox.id}_address", autocomplete: "off", required: true %>
       </div>
+      <% if inbox.other? %>
+        <%= render "settings/server_fields", form:, inbox:, prefix: "inbox_#{inbox.id}" %>
+      <% end %>
       <div class="field">
         <%= form.label :app_password, "App password", for: "inbox_#{inbox.id}_app_password" %>
         <%= form.password_field :app_password, id: "inbox_#{inbox.id}_app_password", autocomplete: "new-password",
@@ -67,7 +71,7 @@
   <% end %>
 
   <%= form_with model: @new_inbox, url: settings_inboxes_path, method: :post,
-                id: "new-inbox", class: "settings-card panel" do |form| %>
+                id: "new-inbox", class: "settings-card panel", data: { controller: "provider-fields" } do |form| %>
     <h3>Add an Inbox</h3>
 
     <% if @new_inbox.errors.any? %>
@@ -76,11 +80,20 @@
 
     <div class="field">
       <%= form.label :provider, for: "new_inbox_provider" %>
-      <%= form.select :provider, Inbox::PROVIDER_NAMES.invert, {}, id: "new_inbox_provider" %>
+      <%= form.select :provider, Inbox::PROVIDER_NAMES.invert, {}, id: "new_inbox_provider",
+            data: { provider_fields_target: "select", action: "provider-fields#change" } %>
     </div>
+    <% Inbox::PROVIDERS.each_key do |provider| %>
+      <div data-provider-fields-target="part" data-providers="<%= provider %>" <%= "hidden" unless provider == @new_inbox.provider %>>
+        <%= render "settings/provider_help", provider: %>
+      </div>
+    <% end %>
     <div class="field">
       <%= form.label :address, for: "new_inbox_address" %>
       <%= form.email_field :address, id: "new_inbox_address", autocomplete: "off", required: true %>
+    </div>
+    <div data-provider-fields-target="part" data-providers="other" <%= "hidden" unless @new_inbox.other? %>>
+      <%= render "settings/server_fields", form:, inbox: @new_inbox, prefix: "new_inbox" %>
     </div>
     <div class="field">
       <%= form.label :app_password, "App password", for: "new_inbox_app_password" %>

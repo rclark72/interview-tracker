@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000050) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000051) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -194,6 +194,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000050) do
     t.datetime "paused_at"
     t.datetime "backfill_from"
     t.datetime "filtered_senders_prompted_at"
+    t.string "host"
+    t.integer "port"
+    t.string "security"
+    t.string "login"
+    t.string "sent_mailbox"
+    t.json "special_mailboxes", default: {}, null: false
+    t.datetime "first_backfilled_at"
     t.index ["address"], name: "index_inboxes_on_address", unique: true
   end
 

@@ -1,0 +1,31 @@
+<%# Other IMAP server's own settings. prefix keeps the field ids unique on the page. %>
+<% locked = inbox.persisted? && inbox.emails.exists? %>
+<div class="field">
+  <%= form.label :host, "IMAP server", for: "#{prefix}_host" %>
+  <%= form.text_field :host, id: "#{prefix}_host", placeholder: "imap.example.com", autocomplete: "off",
+        required: true, readonly: locked %>
+</div>
+<div class="row server-row">
+  <div class="field">
+    <%= form.label :port, for: "#{prefix}_port" %>
+    <%= form.number_field :port, id: "#{prefix}_port", value: inbox.port || Inbox::PORT, min: 1, max: 65_535,
+          required: true, readonly: locked %>
+  </div>
+  <div class="field">
+    <%= form.label :security, "Connection security", for: "#{prefix}_security" %>
+    <%= form.select :security, Inbox::SECURITIES.invert, {}, id: "#{prefix}_security" %>
+  </div>
+</div>
+<div class="field">
+  <%= form.label :login, "Login name", for: "#{prefix}_login" %>
+  <%= form.text_field :login, id: "#{prefix}_login", autocomplete: "off", readonly: locked,
+        placeholder: "Leave blank to log in with the address" %>
+</div>
+<div class="field">
+  <%= form.label :sent_mailbox, "Sent folder", for: "#{prefix}_sent_mailbox" %>
+  <%= form.text_field :sent_mailbox, id: "#{prefix}_sent_mailbox", autocomplete: "off",
+        placeholder: "Leave blank to use the one the server names, or Sent" %>
+</div>
+<% if locked %>
+  <p class="mute sm">Server, port and login name are locked once mail has been read. To move to another server, add a new Inbox.</p>
+<% end %>

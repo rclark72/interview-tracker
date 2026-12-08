@@ -53,8 +53,8 @@ RSpec.describe Imap::ReadOnlyMailbox do
     sources = Rails.root.glob("{app,lib}/**/*.rb").to_h { [ _1.relative_path_from(Rails.root).to_s, _1.read ] }
     calls = sources.transform_values { _1.scan(/(?<![\w."])@?imap&?\.(\w+\??)/).flatten.uniq }.reject { _2.empty? }
 
-    expect(calls.values.flatten.uniq - %w[login logout disconnect disconnected? public_send]).to be_empty
+    expect(calls.values.flatten.uniq - %w[login starttls logout disconnect disconnected? public_send]).to be_empty
     expect(calls.select { _2.include?("public_send") }.keys).to eq([ "app/services/imap/read_only_mailbox.rb" ])
-    expect(described_class::READ_ONLY_COMMANDS).to contain_exactly(:clear_responses, :examine, :responses, :uid_search, :uid_fetch)
+    expect(described_class::READ_ONLY_COMMANDS).to contain_exactly(:clear_responses, :examine, :list, :responses, :uid_search, :uid_fetch)
   end
 end
