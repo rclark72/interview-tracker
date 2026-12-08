@@ -38,6 +38,10 @@ A message from one of the owner's inboxes. It relates to any number of **Opportu
 An **Email** that resembles interview mail but relates to no **Opportunity**, such as a job alert, a newsletter or an agency mailshot. It is kept as checked, with the reason.
 _Avoid_: spam, irrelevant.
 
+**Filtered email**:
+An **Email** the cheap rules kept from the LLM, so it was never checked. Only its sender, subject and date are kept, with the rule that stopped it. The owner can send it on to be checked by hand.
+_Avoid_: lookalike (a **Lookalike** was checked), spam, dropped.
+
 **Stage**:
 Where an **Opportunity** stands: Prospect, Applied, Screening, Interviewing, Offer, Rejected, Withdrawn or Ghosted. Rejected and Withdrawn are final; Ghosted reopens when a new **Email** arrives.
 
