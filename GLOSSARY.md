@@ -17,7 +17,7 @@ An organization that places the owner with a **Company** but would not employ th
 _Avoid_: recruiter (that is a **Contact**), company.
 
 **Role**:
-The description of the position an **Opportunity** is for: title, level, location. It belongs to its **Opportunity** and can change without starting a new one.
+The description of the position an **Opportunity** is for: title, level, location, remote, employment type (full-time, contract or contract-to-hire), compensation as stated, a link to the posting, and other stated details. It belongs to its **Opportunity** and can change without starting a new one.
 _Avoid_: job listing (that is a published posting, out of scope for now).
 
 **Contact**:
@@ -34,6 +34,10 @@ _Avoid_: using "interview" for the whole process; that is the **Opportunity**.
 **Email**:
 A message from one of the owner's inboxes. It relates to any number of **Opportunities**, including none.
 
+**Lookalike**:
+An **Email** that resembles interview mail but relates to no **Opportunity**, such as a job alert, a newsletter or an agency mailshot. It is kept as checked, with the reason.
+_Avoid_: spam, irrelevant.
+
 **Stage**:
 Where an **Opportunity** stands: Prospect, Applied, Screening, Interviewing, Offer, Rejected, Withdrawn or Ghosted. Rejected and Withdrawn are final; Ghosted reopens when a new **Email** arrives.
 
@@ -46,3 +50,19 @@ A move of an **Opportunity** to a new **Stage**, with its date and the **Email**
 
 **Ghosted**:
 The **Stage** an **Opportunity** moves to after a quiet period with no **Email** from its **Company** or **Agency**.
+
+**Locked field**:
+A field the owner has edited by hand. Only the owner changes it until they unlock it; anything read from an **Email** about it becomes a **Suggested change**.
+
+**Suggested change**:
+A change to a field that already has a value, read from an **Email** and waiting for the owner. Empty fields are filled without one.
+
+**Flag**:
+A mark on a change already made from an **Email** that the owner should check, because it was uncertain or consequential. The owner confirms or undoes it.
+
+**Merge suggestion**:
+A proposal that two **Opportunities** are the same, for the owner to merge or dismiss. The tracker never merges on its own.
+
+**Review list**:
+Where the owner sees every open **Flag**, **Suggested change** and **Merge suggestion**.
+_Avoid_: queue, inbox (the **Email** inboxes are different).
