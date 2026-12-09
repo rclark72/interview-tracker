@@ -16,6 +16,14 @@ _Avoid_: employer, client (when an **Agency** says "client" it means a **Company
 What the web says about a **Company**: its logo, brand colour, what it does, industry, size, headquarters, year founded, whether it is public or private, its funding, its website and LinkedIn page, the sources, and when it was looked up. Looked up by the **Company**'s email domain, or by its name when it has no domain. The owner cannot edit it, only say it is the wrong company and give the right website.
 _Avoid_: enrichment, company info, research (none of it comes from the owner's **Emails**).
 
+**Contact profile**:
+What LinkedIn says about a **Contact** whose profile the owner has confirmed: their photo, headline, location, current position, past experience, education, about text and skills, their LinkedIn page, and when it was looked up. It is looked up again only when the owner asks, and then replaces what was there. The owner cannot edit it, only say it is not them, which throws it away for good. **Agency** recruiters have none.
+_Avoid_: LinkedIn data, enrichment, candidate (the owner is the candidate).
+
+**Possible match**:
+A LinkedIn profile that might be a **Contact**'s, found by searching their name, waiting for the owner to say whether it is them. Confirming one makes it the **Contact profile**; the others are kept until the **Contact**'s name or **Company** changes.
+_Avoid_: candidate (the owner is the candidate), suggestion (that is a **Suggested change** or **Merge suggestion**).
+
 **Agency**:
 An organization that places the owner with a **Company** but would not employ them. An **Opportunity** can come via an **Agency**.
 _Avoid_: recruiter (that is a **Contact**), company.
