@@ -13,6 +13,9 @@ class ApifyKeyCatchUpJob < ApplicationJob
 
   def perform
     key = ApifyKey.new
+    # In the Demo this stops before searched_everyone!, so a first key saved there stays due its
+    # search of everyone (Demo.kept_settings keeps that): it runs at the key's first passing test
+    # after Set it up for real, when there are real Contacts to search, not demo ones.
     return unless key.works? && Demo.allows?(:look_up_on_linkedin)
 
     first_key = key.search_everyone_due?
