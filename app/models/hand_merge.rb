@@ -53,6 +53,8 @@ class HandMerge
       fields: %w[name], unique_by: {}, moved_separately: [], leaves_pointer: false,
       keeps: "every Opportunity, Contact and email domain"
     ),
+    # Contact profiles are left to #173: picking one when both Contacts have one, and what happens to
+    # the other.
     Contact => Kind.new(
       fields: %w[name employer],
       unique_by: { participants: %i[opportunity_id part], interview_contacts: %i[interview_id],

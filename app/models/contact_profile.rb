@@ -5,12 +5,13 @@
 # LinkedIn's photo links expire. The owner can't edit it, only look it up again or say "Not them".
 class ContactProfile < ApplicationRecord
   # looking_up: a lookup is under way, or waits to run. failed: see failure_reason, which is
-  # couldnt_reach_linkedin, or the Apify key's fault (ApifyClient::Failed::KEY_FAILURES), to be
+  # ApifyClient::Failed::COULDNT_REACH_LINKEDIN, or the Apify key's fault (ApifyClient::Failed::KEY_FAILURES), to be
   # looked up again once the key works. A failure, or not_found, keeps the facts shown before.
   STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed" }.freeze
   FAILURE_REASONS = ApifyClient::Failed::KINDS.map(&:to_s).freeze
-  # Facts filled by a lookup, all replaced by the next one.
-  FACTS = %w[name headline location current_title current_company_name current_company_linkedin_url raw photo photo_content_type].freeze
+  # Facts filled by a lookup, all replaced by the next one, and cleared when a new URL is pasted.
+  FACTS = %w[name headline location current_title current_company_name current_company_linkedin_url raw photo
+             photo_content_type looked_up_at].freeze
   SKILLS_SHOWN = 10
   PROFILE_URL = %r{\A(?:https?://)?(?:[a-z0-9-]+\.)?linkedin\.com/in/([^/?#\s]+)}i
 
@@ -26,13 +27,20 @@ class ContactProfile < ApplicationRecord
   class Refused < StandardError; end
 
   # Whether contact can be looked up on LinkedIn: someone at a Company on a proposed or scheduled
-  # Interview (section 4), once an Apify key is saved. Never someone at an Agency.
-  def self.eligible?(contact)
-    ApifyKey.saved? && contact.employer_type == "Company" && contact.interviews.open_status.exists?
+  # Interview (section 4), once an Apify key is saved. Never someone at an Agency. Section 4 also
+  # counts a hiring manager on an open Opportunity who is on no Interview; that case is left for the
+  # slice that shows people outside Interviews (the Company panel's People list, section 10).
+  def self.eligible?(contact) = ApifyKey.saved? && eligible_ids([ contact ]).include?(contact.id)
+
+  # The ids of those of contacts at a Company on a proposed or scheduled Interview, in one query,
+  # for a page that shows many people. Leaves the Apify key to the caller.
+  def self.eligible_ids(contacts)
+    Contact.at_company.where(id: contacts).joins(:interviews).merge(Interview.open_status).distinct.pluck(:id).to_set
   end
 
   # Confirms the pasted URL as contact's Contact profile and starts the lookup. A paste counts as
-  # confirmed, even of a URL once said to be not them. Raises Refused for anything but a LinkedIn
+  # confirmed, even of a URL once said to be not them. A new URL clears the facts the old one
+  # brought, so they never show under it. Raises Refused for anything but a LinkedIn
   # profile address, or for one already another Contact's: two Contacts never share one (the
   # merge it calls for is section 8's).
   def self.paste!(contact, pasted)
@@ -43,6 +51,7 @@ class ContactProfile < ApplicationRecord
     profile = contact.profile || contact.build_profile
     transaction do
       contact.rejected_linkedin_urls.where(linkedin_url: url).destroy_all
+      profile.assign_attributes(FACTS.index_with(nil)) unless profile.linkedin_url == url
       profile.update!(linkedin_url: url, slug: url.delete_prefix("https://www.linkedin.com/in/"),
                       status: :looking_up, failure_reason: nil)
     end
@@ -59,6 +68,19 @@ class ContactProfile < ApplicationRecord
   # The lookup failed for reason, one of FAILURE_REASONS. What the profile showed stays.
   def failed!(reason)
     update!(status: :failed, failure_reason: reason.to_s)
+  end
+
+  # A lookup's answer, LinkedIn's record, replacing everything the profile held (section 5). photo
+  # is the small copy, { bytes:, content_type: }, or nil.
+  def replace_with!(record, photo:, looked_up_at:)
+    self.raw = record
+    current = current_position || {}
+    update!(name: [ record["firstName"], record["lastName"] ].join(" ").squish.presence,
+            headline: text_of(record["headline"]), location: text_of(record.dig("location", "linkedinText")),
+            current_title: text_of(current["position"]), current_company_name: text_of(current["companyName"]),
+            current_company_linkedin_url: text_of(current["companyLinkedinUrl"])&.chomp("/"),
+            photo: photo&.fetch(:bytes), photo_content_type: photo&.fetch(:content_type),
+            status: :found, failure_reason: nil, looked_up_at:)
   end
 
   # Look up again (section 5): what it shows stays until the new answer replaces it all.
@@ -80,7 +102,18 @@ class ContactProfile < ApplicationRecord
   def shows_facts? = raw.present?
 
   def waiting_for_key? = failed? && ApifyClient::Failed::KEY_FAILURES.include?(failure_reason&.to_sym)
-  def couldnt_reach_linkedin? = failed? && failure_reason == "couldnt_reach_linkedin"
+  def couldnt_reach_linkedin? = failed? && failure_reason == ApifyClient::Failed::COULDNT_REACH_LINKEDIN.to_s
+
+  # What the Interview row says of the lookup, if anything (section 10): :looking_up,
+  # :looking_up_again (while what it showed stays), :not_found, :couldnt_reach_linkedin or
+  # :waiting_for_key.
+  def display_state
+    if looking_up? then shows_facts? ? :looking_up_again : :looking_up
+    elsif not_found? then :not_found
+    elsif couldnt_reach_linkedin? then :couldnt_reach_linkedin
+    elsif waiting_for_key? then :waiting_for_key
+    end
+  end
 
   # When the current position started, as LinkedIn words it ("Jun 2026").
   def current_since = text_of(current_position&.dig("startDate", "text"))
@@ -108,12 +141,10 @@ class ContactProfile < ApplicationRecord
   # Whether LinkedIn's current company is neither the Contact's Company's name nor its Company
   # profile's LinkedIn page ("LinkedIn says they work at X").
   def works_elsewhere?
-    company = contact.employer if contact.employer_type == "Company"
+    company = contact.company
     return false unless company && current_company_name
 
-    linkedin = company.profile&.linkedin_url&.chomp("/")&.downcase
-    current_company_name.casecmp(company.name.to_s.squish).nonzero? &&
-      (linkedin.nil? || linkedin != current_company_linkedin_url&.downcase)
+    !company.known_on_linkedin_as?(name: current_company_name, linkedin_url: current_company_linkedin_url)
   end
 
   private

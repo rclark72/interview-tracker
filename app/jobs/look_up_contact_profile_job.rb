@@ -3,16 +3,19 @@
 # few more times, then the profile says so. When the Apify key is to blame (a wrong key or no
 # credit), the call has marked the key failing and the profile waits for the key, with no retry;
 # while the key is already failing, it waits with no call at all. Either way what the profile
-# showed stays. Nothing is looked up in the Demo (ADR 0003).
+# showed stays. Nothing is looked up in the Demo (ADR 0003). When the owner said "Not them" while it
+# ran, the profile is gone and it finishes quietly; the Apify run is deleted all the same.
 class LookUpContactProfileJob < ApplicationJob
   ATTEMPTS = 3
 
   queue_as :default
 
   discard_on ActiveJob::DeserializationError
+  # Not them deleted the profile while the lookup ran (ContactProfileLookup).
+  discard_on ContactProfileLookup::Gone
 
   retry_on ApifyClient::Failed, wait: :polynomially_longer, attempts: ATTEMPTS do |job, _error|
-    job.arguments.first.failed!(:couldnt_reach_linkedin)
+    job.arguments.first.failed!(ApifyClient::Failed::COULDNT_REACH_LINKEDIN)
   end
 
   def perform(profile)

@@ -58,6 +58,17 @@ RSpec.describe "Contact profiles", type: :request do
       expect(LookUpContactProfileJob).to have_been_enqueued.with(contact.profile)
     end
 
+    it "clears what the old URL brought when a new one is pasted, so none of it shows under the new one" do
+      contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-9", slug: "fixture-9", status: :not_found,
+                              name: "Someone Else", headline: "Invented headline 9", raw: apify_record("a-full-profile"),
+                              photo: ApifySpecHelpers::PHOTO, photo_content_type: "image/jpeg", looked_up_at: 1.day.ago)
+
+      paste "https://www.linkedin.com/in/fixture-1"
+
+      expect(contact.reload.profile).to have_attributes(linkedin_url: "https://www.linkedin.com/in/fixture-1", name: nil, headline: nil,
+                                                        raw: nil, photo: nil, photo_content_type: nil, looked_up_at: nil)
+    end
+
     it "is refused for someone at an Agency, who is never looked up" do
       contact.update!(employer: Agency.create!(name: "Hays"))
 
@@ -248,6 +259,15 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
     expect(shown.at_css("form.lp-paste")).to be_present
   end
 
+  it "offers the paste box again when LinkedIn has no profile at an address it had one at before" do
+    found_profile(status: :not_found)
+
+    shown = person
+    expect(shown.at_css(".lp-state").text.squish).to eq("LinkedIn has no profile at this address")
+    expect(shown.at_css("form.lp-paste")).to be_present
+    expect(shown.at_css("details.lp")).to be_present
+  end
+
   it "says when it couldn't reach LinkedIn, with Look up again, keeping what it showed" do
     found_profile(status: :failed, failure_reason: "couldnt_reach_linkedin")
 
@@ -271,6 +291,15 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
     shown = person
     expect(shown.text.squish).to eq("AB Avery Blake")
     expect(shown.css("form, details, .lp-state")).to be_empty
+  end
+
+  it "shows nothing of a profile already in once the Apify key is removed: names only" do
+    found_profile
+    Setting.current.update!(apify_api_key: nil)
+
+    shown = person
+    expect(shown.text.squish).to eq("AB Avery Blake")
+    expect(shown.css("img, form, details, .lp-state, .lp-elsewhere")).to be_empty
   end
 
   it "offers no paste box for someone at an Agency, or on no proposed or scheduled Interview" do

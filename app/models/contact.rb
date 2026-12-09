@@ -13,6 +13,8 @@ class Contact < ApplicationRecord
   has_many :rejected_linkedin_urls, dependent: :destroy
 
   validates :employer_type, inclusion: { in: %w[Company Agency] }, allow_nil: true
+
+  scope :at_company, -> { where(employer_type: "Company") }
   validate :known_by_name_or_address
 
   def self.for_address(address)
@@ -29,6 +31,11 @@ class Contact < ApplicationRecord
   end
 
   def profile! = profile || raise(ActiveRecord::RecordNotFound, "#{display_name} has no Contact profile")
+
+  def at_company? = employer_type == "Company"
+
+  # Their employer when it is a Company, not an Agency.
+  def company = (employer if at_company?)
 
   def display_name
     name.presence || addresses.first&.address

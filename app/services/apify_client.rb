@@ -21,13 +21,14 @@ class ApifyClient
 
   # A call that failed, on one of two paths. The key is to blame for a wrong key or no credit left
   # (KEY_FAILURES), which marks it failing (ApifyKey#refused!) before run raises this; blamed? tells
-  # whether it was put down to the saved key. Anything else is :couldnt_reach_linkedin, which may
+  # whether it was put down to the saved key. Anything else is COULDNT_REACH_LINKEDIN, which may
   # pass on its own. key_digest tells which key made the call (Failed.digest), without keeping the
   # key in an error that may be logged. status is the HTTP status Apify answered with, or nil when
   # it couldn't be reached.
   class Failed < StandardError
-    KINDS = %i[wrong_key no_credit couldnt_reach_linkedin].freeze
     KEY_FAILURES = %i[wrong_key no_credit].freeze
+    COULDNT_REACH_LINKEDIN = :couldnt_reach_linkedin
+    KINDS = [ *KEY_FAILURES, COULDNT_REACH_LINKEDIN ].freeze
 
     attr_reader :kind, :key_digest, :status
     attr_writer :blamed
@@ -106,7 +107,7 @@ class ApifyClient
     Rails.logger.warn("Couldn't tidy up Apify run #{run.fetch("id")}: #{error.message}")
   end
 
-  def couldnt_reach(message) = Failed.new(message, kind: :couldnt_reach_linkedin)
+  def couldnt_reach(message) = Failed.new(message, kind: Failed::COULDNT_REACH_LINKEDIN)
 
   # The response's data, or the whole body when it has none (a dataset's items). wait is how long
   # Apify was asked to wait (waitForFinish) before it answers.

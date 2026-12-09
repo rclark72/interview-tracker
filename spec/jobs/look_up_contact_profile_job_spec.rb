@@ -98,7 +98,8 @@ RSpec.describe LookUpContactProfileJob do
     end
 
     it "replaces everything on Look up again, photo included" do
-      stub_apify_profile(record.merge("headline" => "A new headline", "profilePicture" => nil, "photo" => nil, "currentPosition" => []))
+      stub_apify_profile(record.merge("headline" => "A new headline", "profilePicture" => nil, "photo" => nil, "currentPosition" => [],
+                                       "experience" => []))
 
       described_class.perform_now(profile)
 
@@ -111,7 +112,7 @@ RSpec.describe LookUpContactProfileJob do
     it "is not found when LinkedIn has no profile at the address, keeping what it showed" do
       stub_apify_profile(nil)
 
-      described_class.perform_now(profile)
+      expect { described_class.perform_now(profile) }.not_to(change { profile.reload.looked_up_at })
 
       expect(profile.reload).to have_attributes(status: "not_found", headline: "Invented headline 1", photo: ApifySpecHelpers::PHOTO)
       expect_apify_run_deleted
@@ -120,7 +121,7 @@ RSpec.describe LookUpContactProfileJob do
     it "tries again when it couldn't reach LinkedIn, then says so, keeping what it showed" do
       stub_apify_failure(:timed_out)
 
-      perform_enqueued_jobs { described_class.perform_later(profile) }
+      expect { perform_enqueued_jobs { described_class.perform_later(profile) } }.not_to(change { profile.reload.looked_up_at })
 
       expect(WebMock).to have_requested(:post, "#{ApifySpecHelpers::API}/acts/#{ApifyClient::PROFILE_ACTOR}/runs")
         .with(query: hash_including({})).times(LookUpContactProfileJob::ATTEMPTS)
@@ -140,6 +141,26 @@ RSpec.describe LookUpContactProfileJob do
       expect(profile.reload).to have_attributes(status: "failed", failure_reason: "no_credit", headline: "Invented headline 1")
       expect(ApifyKey.new).to be_failing
     end
+  end
+
+  it "finishes quietly when Not them deleted the profile while it was looked up, still deleting the run" do
+    contact.update!(name: nil, addresses: [ ContactAddress.new(address: "avery@example.com") ])
+    stub_apify_profile(record)
+    stub_profile_photo(photo_url)
+    stub_request(:get, "#{ApifySpecHelpers::API}/actor-runs/#{ApifySpecHelpers::RUN_ID}").with(query: hash_including({}))
+      .to_return do
+        profile.not_them!
+        { status: 200, headers: { "Content-Type" => "application/json" },
+          body: { data: { id: ApifySpecHelpers::RUN_ID, status: "SUCCEEDED", defaultDatasetId: ApifySpecHelpers::DATASET_ID } }.to_json }
+      end
+
+    perform_enqueued_jobs { described_class.perform_later(profile) }
+
+    expect(ContactProfile.where(contact:)).to be_empty
+    expect(contact.reload.name).to be_nil
+    expect(WebMock).to have_requested(:post, "#{ApifySpecHelpers::API}/acts/#{ApifyClient::PROFILE_ACTOR}/runs")
+      .with(query: hash_including({})).once
+    expect_apify_run_deleted
   end
 
   it "waits for the Apify key with no call while the key is failing" do

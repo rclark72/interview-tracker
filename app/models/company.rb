@@ -31,6 +31,13 @@ class Company < ApplicationRecord
     look_up_profile_later if domains.empty? && saved_change_to_name?
   end
 
+  # Whether a company LinkedIn names, by name or company page URL, is this one: the same name in any
+  # case, or its Company profile's LinkedIn page (contact profiles spec, section 5).
+  def known_on_linkedin_as?(name:, linkedin_url:)
+    page = profile&.linkedin_url&.chomp("/")
+    name.to_s.squish.casecmp?(self.name.to_s.squish) || (page.present? && page.casecmp?(linkedin_url.to_s))
+  end
+
   # Held back, with no LLM call, while the key in use can't make it (CompanyProfile.held_back!),
   # so the owner hears why at once. The job checks again when it runs, as the key may have changed
   # meanwhile. Returns the profile; looking_up? tells whether a lookup was queued.
