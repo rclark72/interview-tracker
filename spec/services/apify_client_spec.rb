@@ -113,6 +113,15 @@ RSpec.describe ApifyClient do
     end
   end
 
+  it "deletes a run that succeeded when its dataset can't be read" do
+    apify_setting
+    stub_apify_run(actor, [ record ])
+    stub_request(:get, %r{/datasets/#{ApifySpecHelpers::DATASET_ID}/items}).to_return(status: 500)
+
+    expect { client.run(actor, input) }.to raise_error(described_class::Failed) { expect(_1.kind).to eq(:couldnt_reach_linkedin) }
+    expect_apify_run_deleted
+  end
+
   it "doesn't fail the call when the run can't be deleted" do
     apify_setting
     stub_apify_run(actor, [ record ])

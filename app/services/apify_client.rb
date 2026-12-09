@@ -62,9 +62,11 @@ class ApifyClient
       raise couldnt_reach("Apify run #{run.fetch("id")} ended #{run.fetch("status")}")
     end
 
-    items = request(:get, "/datasets/#{run.fetch("defaultDatasetId")}/items?clean=true")
-    delete(run)
-    items
+    begin
+      request(:get, "/datasets/#{run.fetch("defaultDatasetId")}/items?clean=true")
+    ensure
+      delete(run)
+    end
   rescue *NetworkErrors => error
     raise couldnt_reach("#{error.class}: #{error.message}")
   rescue Failed => failure
