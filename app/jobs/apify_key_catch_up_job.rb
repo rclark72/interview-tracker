@@ -4,10 +4,10 @@
 # A lookup that found no profile, or couldn't reach LinkedIn, is left alone. After a first key (or
 # one added after the last was removed) everyone who would have been searched on their own had a key
 # been there is searched too (LinkedinSearch.start_if_due): Contacts on a proposed Interview, or a
-# scheduled one still ahead, of an open Opportunity; and the lookups and searches the last key left
-# under way when it was removed run now. It is queued once for each test that passes
-# (ApifyKey#test!), and checks the key again when it runs: one failing again since catches up on
-# nothing. Nothing catches up in the Demo, which never calls Apify (section 11).
+# scheduled one still ahead, of an open Opportunity, and its hiring managers (section 4); and the
+# lookups and searches the last key left under way when it was removed run now. It is queued once
+# for each test that passes (ApifyKey#test!), and checks the key again when it runs: one failing
+# again since catches up on nothing. Nothing catches up in the Demo, which never calls Apify (section 11).
 class ApifyKeyCatchUpJob < ApplicationJob
   queue_as :default
 
@@ -36,8 +36,9 @@ class ApifyKeyCatchUpJob < ApplicationJob
   end
 
   def search_everyone(key)
-    interviews = Interview.ahead_on_open_opportunities
-    Contact.at_company.where(id: InterviewContact.where(interview: interviews).select(:contact_id))
+    on_interviews = InterviewContact.where(interview: Interview.ahead_on_open_opportunities).select(:contact_id)
+    hiring_managers = Participant.hiring_manager.joins(:opportunity).merge(Opportunity.open_stage.unmerged).select(:contact_id)
+    Contact.at_company.where(id: on_interviews).or(Contact.at_company.where(id: hiring_managers))
            .find_each { LinkedinSearch.start_if_due(_1) }
     key.searched_everyone!
   end

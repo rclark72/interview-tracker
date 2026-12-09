@@ -1,10 +1,10 @@
-<%# A person's Contact profile on an Interview row (contact profiles spec, sections 4, 5 and 10):
-    the lookup's state; finding them on LinkedIn and the paste box (_possible_matches) until a
-    profile is in or while LinkedIn has none at its address; and once it is in, the folded
-    "LinkedIn profile". eligible: whether they can be looked up (ContactProfile.eligible?).
-    key_saved: whether an Apify key is saved; once it is removed only a profile already in shows,
-    with no Look up again and no lookup state (section 9). key_failing: whether the Apify key is
-    failing, said at the top of the profile fold. %>
+<%# A person's Contact profile on an Interview row, or under a hiring manager on no Interview in the
+    People list (contact profiles spec, sections 4, 5 and 10): the lookup's state; finding them on
+    LinkedIn and the paste box (_possible_matches) until a profile is in or while LinkedIn has none
+    at its address; and once it is in, the folded "LinkedIn profile". eligible: whether they can be
+    looked up (ContactProfile.eligible?). key_saved: whether an Apify key is saved; once it is
+    removed only a profile already in shows, with no Look up again and no lookup state (section 9).
+    key_failing: whether the Apify key is failing, said at the top of the profile fold. %>
 <% paste_refusal = flash[:linkedin_paste] if flash[:linkedin_paste].is_a?(Hash) && flash[:linkedin_paste]["contact_id"] == contact.id %>
 <% look_up_again = capture do %>
   <% if key_saved %>

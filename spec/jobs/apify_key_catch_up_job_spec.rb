@@ -115,6 +115,25 @@ RSpec.describe ApifyKeyCatchUpJob do
       expect(enqueued_jobs.map { _1["job_class"] }).to eq(%w[SearchLinkedinJob SearchLinkedinJob])
     end
 
+    it "searches the hiring managers of open Opportunities too, skipping closed ones" do
+      hiring_manager = Contact.create!(name: "Gale Harper", employer: company)
+      Participant.create!(contact: hiring_manager, opportunity:, part: :hiring_manager)
+      closed = Contact.create!(name: "Harley Irving", employer: company)
+      Participant.create!(contact: closed, opportunity: Opportunity.start!(stage: "rejected", company:), part: :hiring_manager)
+      recruiter = Contact.create!(name: "Indy Jones", employer: company)
+      Participant.create!(contact: recruiter, opportunity:, part: :recruiter)
+      expect(LinkedinSearch.count).to eq(0)
+
+      stub_apify_key_test
+      apify_setting
+      ApifyKey.new.test!
+      clear_enqueued_jobs
+      described_class.perform_now
+
+      expect(LinkedinSearch.pluck(:contact_id)).to contain_exactly(hiring_manager.id)
+      expect(enqueued_jobs.map { _1["job_class"] }).to eq(%w[SearchLinkedinJob])
+    end
+
     it "searches once the key passes a later test, when its first test failed" do
       due = person("Avery Blake")
       stub_apify_key_test_refused
