@@ -1,0 +1,90 @@
+#!/usr/bin/env ruby
+# Replaces the people in a real Apify record with invented ones, so the record can be committed as
+# a fixture. See "Specs" in docs/contact-profiles-spec.md.
+#
+#   script/scrub_apify_record <record.json> > spec/fixtures/files/apify/<name>.json
+#
+# The input is one record or an array of them, as Apify's dataset returned it. The output is the
+# same every run. Read it before committing it.
+require "json"
+
+USAGE = "usage: script/scrub_apify_record <record.json> > spec/fixtures/files/apify/<name>.json".freeze
+
+# Keeps every key, number, boolean, null, array length and date, and turns every other string into
+# invented text. The same text under the same kind of key always gets the same invented text.
+class Scrubber
+  # Values that say what kind of job it was, not whose job it was.
+  KEPT_KEYS = %w[employmentType workplaceType].freeze
+  MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)".freeze
+  # "Mar", "Mar 2023", "2019 - Present", "3 yrs 9 mos", "less than a year", "2024-05-01T10:00:00Z".
+  # Only years count as bare numbers, so ids like "7654321" are still scrubbed.
+  DATE = /\A(?:less\sthan\sa\syear|#{MONTH}|\d{4}-\d\d-\d\d(?:T[\d:.]+Z?)?|
+    (?:(?:#{MONTH}\s)?(?:19|20)\d\d|\d+\syrs?|\d+\smos?|Present|[-–\s])+)\z/x
+  # "People also viewed" lists 20 strangers. Two show the shape.
+  MORE_PROFILES = 2
+
+  NAME_KEYS = %w[firstName lastName name].freeze
+  NAMES = %w[Avery Blake Casey Devon Emery Finley Harper Jordan Kendall Logan Morgan Parker Quinn
+    Riley Rowan Sawyer Skyler Tatum].freeze
+  # A last name the person hid down to an initial.
+  INITIAL = /\A\p{Lu}\.?\z/
+
+  PROFILE_URL = %r{\A(?:https?://)?(?:[\w-]+\.)?linkedin\.com/in/([^/?#]+)(/?)}i
+  PAGE_URL = %r{\A(?:https?://)?(?:[\w-]+\.)?linkedin\.com/(company|school)/([^/?#]+)(/?)}i
+  URL = %r{\A(?:https?://|(?:[\w-]+\.)?linkedin\.com/)}i
+  IMAGE = /\.(?:jpe?g|png|gif|webp)\z/i
+
+  def initialize
+    @texts = Hash.new { |texts, kind| texts[kind] = {} }
+  end
+
+  def call(value, key = nil)
+    case value
+    when Hash then value.to_h { |k, v| [ k, call(k == "moreProfiles" && v.is_a?(Array) ? v.first(MORE_PROFILES) : v, k) ] }
+    when Array then value.map { |v| call(v, key) }
+    when String then scrub(value, key)
+    else value
+    end
+  end
+
+  private
+
+  def scrub(text, key)
+    if text.empty? || KEPT_KEYS.include?(key) || text.match?(DATE) then text
+    elsif key == "publicIdentifier" then slug(text)
+    elsif text.match?(URL) then url(text)
+    elsif NAME_KEYS.include?(key) then text.split.map { |word| name(word) }.join(" ")
+    else invented(key, text) { |n| "Invented #{key || "text"} #{n}" }
+    end
+  end
+
+  # A profile URL shares its slug with publicIdentifier, so a record still points at itself.
+  def url(text)
+    if (match = text.match(PROFILE_URL))
+      "https://www.linkedin.com/in/#{slug(match[1])}#{match[2]}"
+    elsif (match = text.match(PAGE_URL))
+      _, kind, page, slash = *match
+      "https://www.linkedin.com/#{kind}/#{invented(kind, page) { |n| "fixture-#{kind}-#{n}" }}#{slash}"
+    else
+      invented("url", text) { |n| "https://example.com/fixture-#{n}#{text[/\A[^?#]*/][IMAGE]}" }
+    end
+  end
+
+  def slug(text)
+    invented("slug", text) { |n| "fixture-#{n}" }
+  end
+
+  def name(word)
+    return word.sub(/\p{Lu}/, word.start_with?("X") ? "Q" : "X") if word.match?(INITIAL)
+
+    invented("name", word) { |n| NAMES[(n - 1) % NAMES.size] + (n > NAMES.size ? n.to_s : "") }
+  end
+
+  def invented(kind, text)
+    @texts[kind][text] ||= yield(@texts[kind].size + 1)
+  end
+end
+
+abort USAGE unless ARGV.size == 1 && File.file?(ARGV.first)
+
+puts JSON.pretty_generate(Scrubber.new.call(JSON.parse(File.read(ARGV.first, encoding: "UTF-8"))))
