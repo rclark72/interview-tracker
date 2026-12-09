@@ -47,15 +47,26 @@ class ContactProfile < ApplicationRecord
     on_interview.distinct.pluck(:id).to_set | hiring_managers.distinct.pluck(:id)
   end
 
+  # A paste or This is them naming a URL that is already another Contact's Contact profile: two
+  # Contacts never share one, so nothing is confirmed and the owner is asked "This is already
+  # {other Contact}. Merge them?" (section 8). profile: the other Contact's.
+  class AlreadyAnothers < Refused
+    attr_reader :profile
+
+    def initialize(profile)
+      @profile = profile
+      super("This is already #{profile.contact.display_name}. Merge them?")
+    end
+  end
+
   # Confirms the pasted URL as contact's Contact profile and starts the lookup. A paste counts as
   # confirmed, even of a URL once said to be not them. A new URL clears the facts the old one
-  # brought, so they never show under it. Raises Refused for anything but a LinkedIn
-  # profile address, or for one already another Contact's: two Contacts never share one (the
-  # merge it calls for is section 8's).
+  # brought, so they never show under it. Raises Refused for anything but a LinkedIn profile
+  # address, and AlreadyAnothers for one already another Contact's.
   def self.paste!(contact, pasted)
     url = normalize_url(pasted) or raise Refused, NOT_A_PROFILE
     other = where(linkedin_url: url).where.not(contact:).first
-    raise Refused, "This is already #{other.contact.display_name}" if other
+    raise AlreadyAnothers, other if other
 
     profile = contact.profile || contact.build_profile
     transaction do
@@ -99,9 +110,15 @@ class ContactProfile < ApplicationRecord
     contact.interviews.open_status.find_each { InterviewerBrief.write_later(_1, self) }
   end
 
-  # The Contact was put on interview: its brief is written now if the profile is in, unless its web
-  # findings are still being looked up, which writes it once they land.
+  # The Contact was put on interview: its brief is written now, unless it has one there already,
+  # as one an Interview fold brought along (section 8).
   def put_on(interview)
+    write_brief_later(interview) unless briefs.exists?(interview_id: interview.id)
+  end
+
+  # Writes its brief for interview, new or again, if the interview is proposed or scheduled and the
+  # profile is in, unless its web findings are still being looked up, which writes it once they land.
+  def write_brief_later(interview)
     InterviewerBrief.write_later(interview, self) if shows_facts? && !web_findings_looking_up? && interview.open?
   end
 

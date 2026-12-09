@@ -3,7 +3,7 @@ module OpportunitiesHelper
     "role_title" => "Title", "role_level" => "Level", "role_location" => "Location", "role_remote" => "Remote",
     "role_employment_type" => "Employment type", "role_compensation" => "Compensation",
     "role_posting_url" => "Posting link", "role_other_details" => "Other details", "offer_note" => "Offer note",
-    "notes" => "Notes", "employer" => "Works for"
+    "notes" => "Notes", "employer" => "Works for", "profile" => "LinkedIn profile"
   }.freeze
   LONG_FIELDS = %w[role_other_details offer_note].freeze
   MESSAGE_URL = %r{https?://[^\s<>"]+}i
@@ -157,6 +157,7 @@ module OpportunitiesHelper
     case field.to_s
     when "role_employment_type" then value.humanize
     when "stage" then stage_label(value)
+    when "profile" then [ value.name, "linkedin.com/in/#{value.slug}" ].compact.join(" · ")
     else value.respond_to?(:name) ? value.name : value
     end
   end

@@ -15,7 +15,9 @@
 #   is a guess; undoing the Flag splits the two apart again, and they are never folded again.
 #
 # The kept Interview takes the other's Contacts, Flags, notes and times. The other's Prep or
-# Thank-you goes when the kept one has its own of that kind, and moves to it otherwise.
+# Thank-you goes when the kept one has its own of that kind, and moves to it otherwise. Interviewer
+# briefs go the same way (contact profiles spec, section 8): the kept Interview keeps its own brief
+# for each Contact, and takes the other's only where it has none from that Contact profile.
 class InterviewDuplicates
   def self.collapse!(opportunity)
     new(opportunity).collapse!
@@ -47,8 +49,10 @@ class InterviewDuplicates
       "added_contact_ids" => (other.contacts - keeper.contacts).map(&:id),
       "flag_ids" => other.flags.ids,
       "follow_up_ids" => [],
+      "brief_ids" => other.interviewer_briefs.where.not(contact_profile_id: keeper.interviewer_briefs.select(:contact_profile_id)).ids,
       "keeper" => keeper.attributes.slice("kind", "notes", "earlier_starts_at")
     }
+    InterviewerBrief.where(id: journal["brief_ids"]).update_all(interview_id: keeper.id)
     journal["added_contact_ids"].each { keeper.interview_contacts.create!(contact_id: _1) }
     other.flags.update_all(record_id: keeper.id)
     other.follow_ups.each do |follow_up|
@@ -68,7 +72,9 @@ class InterviewDuplicates
   end
 
   # Undoes a fold!: the folded Interview comes back, with its own id, Contacts, Flags and
-  # Follow-ups, and the kept one loses what it took, where it hasn't changed since.
+  # Follow-ups, and the kept one loses what it took, where it hasn't changed since. A brief it took
+  # for a Contact it loses goes back too, and the Interview that splits off gets a fresh brief for
+  # each of its Contacts if it is still proposed or scheduled (contact profiles spec, section 8).
   def self.split!(keeper, journal)
     ApplicationRecord.transaction do
       other = keeper.opportunity.interviews.create!(journal["interview"])
@@ -76,7 +82,11 @@ class InterviewDuplicates
       keeper.interview_contacts.where(contact_id: journal["added_contact_ids"]).destroy_all
       Flag.where(id: journal["flag_ids"]).update_all(record_id: other.id)
       FollowUp.where(id: journal["follow_up_ids"], interview_id: keeper.id).update_all(interview_id: other.id)
+      InterviewerBrief.where(id: journal["brief_ids"], interview_id: keeper.id)
+                      .where(contact_profile: ContactProfile.where(contact_id: journal["added_contact_ids"]))
+                      .update_all(interview_id: other.id)
       keeper.update!(journal["keeper"])
+      ContactProfile.where(contact_id: journal["contact_ids"]).find_each { _1.write_brief_later(other) }
       other
     end
   end
