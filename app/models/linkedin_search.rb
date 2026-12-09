@@ -66,7 +66,7 @@ class LinkedinSearch < ApplicationRecord
     kept.possible_matches.where(linkedin_url: kept.rejected_linkedin_urls.select(:linkedin_url)).delete_all
   end
 
-  # Where the search stands, for the Interview row (section 10): :searching, :matches,
+  # Where the search stands, for the Interview row or the People list (section 10): :searching, :matches,
   # :no_one_found, :none_of_these, :couldnt_reach_linkedin or :waiting_for_key. matches: the
   # Contact's Possible matches.
   def state(matches)

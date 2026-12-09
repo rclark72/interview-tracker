@@ -29,7 +29,8 @@ module OpportunitiesHelper
   # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
   def contact_initials(contact) = initials_of(contact.display_name)
 
-  # A person's status line on the Interview row (contact profiles spec, section 10): their
+  # A person's status line on the Interview row, or in the People list (contact profiles spec,
+  # section 10): their
   # headline once their Contact profile is in. Until then, where finding them on LinkedIn stands,
   # when it is searching, has Possible matches, has no name to search for or found no one; blank
   # otherwise, as the matching under them says it. matching: whether the matching shows for them

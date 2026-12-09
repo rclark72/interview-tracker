@@ -64,8 +64,8 @@ class Contact < ApplicationRecord
   # Company profile knows none.
   def company_linkedin_page = company&.linkedin_page
 
-  # Where finding them on LinkedIn stands, for the Interview row until a profile is in (contact
-  # profiles spec, section 10): the search's own state (LinkedinSearch#state), else :email_only
+  # Where finding them on LinkedIn stands, for the Interview row or the People list until a profile
+  # is in (contact profiles spec, section 10): the search's own state (LinkedinSearch#state), else :email_only
   # (no name, so no search) or :find_on_linkedin (it didn't search on its own: no Company LinkedIn
   # page, a first name alone, or no Apify key at the time).
   def linkedin_matching_state
