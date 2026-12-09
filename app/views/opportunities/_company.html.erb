@@ -30,10 +30,21 @@
 
 <h3>People</h3>
 <% if opportunity.participants.any? %>
-  <ul class="plain">
-    <% opportunity.participants.includes(:contact).each do |participant| %>
-      <li><%= participant.contact.display_name %> <span class="sm mute"><%= participant.part.humanize %></span>
-        <%= link_to "Merge…", new_contact_merge_path(participant.contact, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></li>
+  <%# A hiring manager on no Interview here is matched under their name, as on an Interview row,
+      with no brief (contact profiles spec, section 10). Anyone on an Interview is matched on its
+      row. %>
+  <% hiring_managers = opportunity.hiring_managers_on_no_interview.to_a %>
+  <% linkedin = linkedin_for(hiring_managers) %>
+  <ul class="plain people">
+    <% opportunity.participants.includes(contact: :profile).each do |participant| %>
+      <% contact = participant.contact %>
+      <li class="pl-person">
+        <div class="pl-name"><%= contact.display_name %> <span class="sm mute"><%= participant.part.humanize %></span>
+          <%= link_to "Merge…", new_contact_merge_path(contact, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></div>
+        <% if participant.hiring_manager? && hiring_managers.include?(contact) %>
+          <%= render "opportunities/person_linkedin", contact:, profile: contact.profile, linkedin:, slot: "pl-slot" %>
+        <% end %>
+      </li>
     <% end %>
   </ul>
 <% else %>

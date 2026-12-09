@@ -131,6 +131,13 @@ class Opportunity < ApplicationRecord
     follow_ups.open.deadline.order(:due_on, :id)
   end
 
+  # Its hiring managers who are on none of its Interviews: the People list matches them under their
+  # name, as an Interview row matches everyone on it (contact profiles spec, section 10).
+  def hiring_managers_on_no_interview
+    Contact.where(id: participants.hiring_manager.select(:contact_id))
+           .where.not(id: InterviewContact.where(interview: interviews).select(:contact_id))
+  end
+
   # Interviews with a time first, in time order, then proposed ones in the order they came.
   def interviews_in_order
     interviews.sort_by { [ _1.starts_at ? 0 : 1, _1.starts_at || _1.created_at, _1.id ] }

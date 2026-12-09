@@ -72,13 +72,15 @@ one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profile
 Contact profiles come from LinkedIn through Apify, on the owner's own Apify key saved in Settings.
 Saving it tests it for free (the account and this month's credit left), and Settings shows it
 working or failing beside the field; Test again retries it. With a key, each person at a Company on
-a proposed or scheduled Interview is searched for on LinkedIn on their own when they have a full
-name and the Company's Company profile has a LinkedIn page: when they are put on the Interview, the
+a proposed or scheduled Interview, or with the hiring manager part on an open Opportunity, is
+searched for on LinkedIn on their own when they have a full name and the Company's Company profile
+has a LinkedIn page: when they are put on the Interview or given the hiring manager part, the
 Company profile finds its page (even after a search by name only), or their name or Company changes
 (which drops the old Possible matches first; a Company merge doesn't). Anyone else gets Find on
 LinkedIn, the same search, by name only when the Company has no LinkedIn page, whose results may
 then be strangers; someone known only by email address gets only the paste box. The Interview
-row shows the Possible matches with This is them and None of these, which marks them not found with
+row (or, for a hiring manager on no Interview, the Company panel's People list, with no brief)
+shows the Possible matches with This is them and None of these, which marks them not found with
 Search again; a rejected URL is never offered for that person again. This is them, or "Paste their
 LinkedIn URL", looks up their profile in the background, deletes the Apify run once copied, and
 shows it folded under them as "LinkedIn profile", with Look up again and Not them. Once a Contact
@@ -97,7 +99,13 @@ scheduled Interviews; done and cancelled ones keep theirs, with no Rewrite, and 
 them all. While the LLM key is failing they wait for it. Next to the key, "Your LinkedIn URL"
 looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
 headline and when it was looked up, with Look up again, and saving the field blank deletes it.
-Without a key, Contact profiles and the Owner profile stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
+While the key is failing, only the Apify calls wait: a confirm, a paste, Find on LinkedIn and Look
+up again still count and say "Waiting for your Apify key", and the profile fold says "Apify key
+failing". Each test that passes catches up, the Owner profile first, then the lookups, then the
+searches that waited; a first key (or one added after the last was removed) also searches everyone
+who would have been searched on their own, skipping closed Opportunities and past Interviews.
+Without a key, the Owner profile and finding people stay hidden; once a key is removed, Contact
+profiles already in still show, with their briefs, without Look up again. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
 [the spec](docs/contact-profiles-spec.md).
 
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the

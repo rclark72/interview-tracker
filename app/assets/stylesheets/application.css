@@ -140,6 +140,7 @@ img.ir-av { object-fit: cover; }
 .lp-paste { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 .lp-paste input { flex: 1 1 12em; min-width: 0; }
 .lp-refused { color: var(--hot); margin: 0; }
+.lp-key-failing { color: var(--hot); margin: 0 0 6px; }
 .ib summary, .lp summary { cursor: pointer; }
 .ib h4 { margin: 8px 0 2px; font-size: inherit; }
 .ib ul { margin: 0; padding-left: 18px; }
@@ -152,6 +153,8 @@ img.ir-av { object-fit: cover; }
 .lp-experience, .lp-education { margin: 0; }
 .lp-skills { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; padding: 0; margin: 0; }
 .lp-skills li { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+/* The Company panel's People list (pl-): each person, with a hiring manager's matching under them. */
+.pl-person { display: grid; gap: 2px; margin-bottom: 6px; }
 /* Finding a person on LinkedIn: the search's state and the Possible matches, each with its photo
    over its initials, which show when LinkedIn's photo link has expired. */
 .pm { display: grid; gap: 4px; justify-items: start; }

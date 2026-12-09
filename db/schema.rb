@@ -444,6 +444,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_045732) do
     t.string "time_zone_before_demo"
     t.text "apify_api_key"
     t.string "apify_key_failure"
+    t.boolean "apify_search_everyone_due", default: false, null: false
   end
 
   create_table "stage_changes", force: :cascade do |t|

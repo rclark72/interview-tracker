@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe ApifyKey do
+  include ActiveJob::TestHelper
+
   def key(setting = Setting.current) = described_class.new(setting)
 
   it "is saved once a key is, so the rest of Contact profiles can show" do
@@ -33,13 +35,25 @@ RSpec.describe ApifyKey do
       expect(key(setting.reload).failure).to eq(:no_credit)
     end
 
-    it "works again once a test passes" do
+    it "works again once a test passes, and catches up each time one does" do
       setting = apify_setting
       setting.update!(apify_key_failure: "wrong_key")
       stub_apify_key_test
 
       expect(key(setting).test!).to have_attributes(outcome: :credit_left)
       expect(key(setting.reload)).to have_attributes(failing?: false, works?: true)
+      key(setting).test!
+      expect(ApifyKeyCatchUpJob).to have_been_enqueued.twice
+    end
+
+    it "catches up on nothing when a test fails or can't reach Apify" do
+      setting = apify_setting
+      stub_apify_key_test_refused
+      key(setting).test!
+      stub_request(:get, "#{ApifySpecHelpers::API}/users/me").to_timeout
+      key(setting).test!
+
+      expect(ApifyKeyCatchUpJob).not_to have_been_enqueued
     end
 
     it "leaves the key as it was when Apify can't be reached" do

@@ -111,13 +111,13 @@ RSpec.describe "Interviewer briefs", type: :request do
     expect(fold(technical).at_css(".ib-state").text.squish).to eq("Couldn't write the brief Rewrite")
   end
 
-  it "shows no brief without an Apify key, as none of the Contact profile shows" do
+  it "keeps showing a brief once the Apify key is removed, as its Contact profile does (section 9)" do
     brief_on(technical)
     Setting.current.update!(apify_api_key: nil)
 
     get opportunity_path(opportunity)
 
-    expect(page.at_css("details.ib")).to be_nil
+    expect(fold(technical)).to be_present
   end
 
   describe "Rewrite" do

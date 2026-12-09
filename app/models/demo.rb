@@ -40,11 +40,12 @@ module Demo
   end
 
   # What the owner saved for real, kept through Reset demo and Set it up for real: the LLM keys,
-  # with the model in use and what their tests found, the Brandfetch client ID, the Apify key and
-  # whether it is failing, and how far setup got, so the checklist opens where they left it.
+  # with the model in use and what their tests found, the Brandfetch client ID, the Apify key,
+  # whether it is failing and whether its first search of everyone is still due, and how far setup
+  # got, so the checklist opens where they left it.
   def kept_settings
     [ *Setting::KEY_COLUMNS.values, *LlmKey.status_columns, :llm_model, :brandfetch_client_id,
-      :apify_api_key, :apify_key_failure, :setup_steps, :setup_step, :setup_finish_later_at, :time_zone_before_demo, :id, :created_at, :updated_at ].map(&:to_s)
+      :apify_api_key, :apify_key_failure, :apify_search_everyone_due, :setup_steps, :setup_step, :setup_finish_later_at, :time_zone_before_demo, :id, :created_at, :updated_at ].map(&:to_s)
   end
 
   # Try it with demo data is offered only on an empty tracker before setup finishes. Leaving wipes

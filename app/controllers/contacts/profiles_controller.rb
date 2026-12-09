@@ -1,8 +1,10 @@
-# The Contact profile, under each person on an Interview row (docs/contact-profiles-spec.md
-# sections 4, 5 and 10): Paste their LinkedIn URL, or This is them on a Possible match, which posts
-# its URL as a paste would; Look up again; and Not them. A paste is only for
-# someone ContactProfile.eligible?, and Look up again only while an Apify key is saved; Not them
-# works on any profile kept. A refused paste is said beside that person's paste box.
+# The Contact profile, under each person on an Interview row and each hiring manager in the People
+# list (docs/contact-profiles-spec.md sections 4, 5 and 10): Paste their LinkedIn URL, or This is
+# them on a Possible match, which posts its URL as a paste would; Look up again; and Not them. A
+# paste is only for someone ContactProfile.eligible?, and Look up again only while an Apify key is
+# saved; Not them works on any profile kept. A refused paste is said beside that person's paste box.
+# While the Apify key is failing a paste and Look up again still count, and wait for the key
+# (section 9).
 class Contacts::ProfilesController < ApplicationController
   not_available_in_demo :look_up_on_linkedin, only: %i[create update]
 
@@ -11,8 +13,9 @@ class Contacts::ProfilesController < ApplicationController
   def create
     return head :not_found unless ContactProfile.eligible?(@contact)
 
-    ContactProfile.paste!(@contact, params[:linkedin_url])
-    redirect_back_or_to root_path, notice: "Looking up #{@contact.display_name} on LinkedIn. It takes a minute or so."
+    profile = ContactProfile.paste!(@contact, params[:linkedin_url])
+    redirect_back_or_to root_path, notice: linkedin_notice(profile, waiting: "look up #{@contact.display_name}",
+                                                           notice: "Looking up #{@contact.display_name} on LinkedIn. It takes a minute or so.")
   rescue ContactProfile::Refused => refusal
     flash[:linkedin_paste] = { "contact_id" => @contact.id, "message" => refusal.message, "pasted" => params[:linkedin_url].to_s.truncate(200) }
     redirect_back_or_to root_path
@@ -22,8 +25,9 @@ class Contacts::ProfilesController < ApplicationController
   def update
     return head :not_found unless ApifyKey.saved?
 
-    @contact.profile!.look_up_again!
-    redirect_back_or_to root_path, notice: "Looking up #{@contact.display_name} on LinkedIn again."
+    profile = @contact.profile!.tap(&:look_up_again!)
+    redirect_back_or_to root_path, notice: linkedin_notice(profile, waiting: "look up #{@contact.display_name}",
+                                                           notice: "Looking up #{@contact.display_name} on LinkedIn again.")
   end
 
   # Not them: deletes the profile, its photo and raw record, and remembers its URL.

@@ -47,11 +47,22 @@ module OpportunitiesHelper
     url
   end
 
-  # A person's status line on the Interview row (contact profiles spec, section 10): their
-  # headline once their Contact profile is in. Until then, where finding them on LinkedIn stands,
-  # when it is searching, has Possible matches, has no name to search for or found no one; blank
-  # otherwise, as the matching under them says it. matching: whether the matching shows for them
-  # (eligible, with no profile or one LinkedIn has none at).
+  # What a page that shows contacts' Contact profiles works out once: whether an Apify key is saved,
+  # as without one only Contact profiles already in show, with no way to look them up again or find
+  # anyone (contact profiles spec, sections 9 and 10); whether it is failing, said on the profile;
+  # and the ids of those of contacts that can be looked up (ContactProfile.eligible_ids).
+  def linkedin_for(contacts)
+    key = ApifyKey.new
+    key_saved = key.saved?
+    { key_saved:, key_failing: key_saved && key.failing?,
+      eligible_ids: key_saved ? ContactProfile.eligible_ids(contacts) : Set.new }
+  end
+
+  # A person's status line on the Interview row or in the People list (contact profiles spec,
+  # section 10): their headline once their Contact profile is in. Until then, where finding them on
+  # LinkedIn stands, when it is searching, has Possible matches, has no name to search for or found
+  # no one; blank otherwise, as the matching under them says it. matching: whether the matching
+  # shows for them (eligible, with no profile or one LinkedIn has none at).
   def linkedin_status_line(contact, profile, matching:)
     return profile.headline if profile&.shows_facts?
     return unless matching

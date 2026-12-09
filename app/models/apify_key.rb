@@ -4,8 +4,14 @@
 # a new key is saved or a test passes. Kept in the plain apify_key_failure column, so pages read it
 # without decrypting the key.
 #
-# Without a saved key every part of Contact profiles is hidden: the rest of the feature asks
+# Without a saved key Contact profiles already kept still show, but nothing else of the feature
+# does and nothing is looked up or searched (section 9): the rest of the feature asks
 # ApifyKey.saved?.
+#
+# Each test that passes catches up on what waited for the key (ApifyKeyCatchUpJob, section 9). A
+# key saved where there was none (the first, or one added after the last was removed) also marks
+# everyone due a search on their own to be searched once a test of it passes
+# (search_everyone_due?), since none of them could be searched without it.
 class ApifyKey
   # Where the owner fixes each failure in the Apify console.
   CONSOLE_KEYS_URL = "https://console.apify.com/settings/integrations".freeze
@@ -47,20 +53,47 @@ class ApifyKey
     end
   end
 
-  # Tests the saved key (ApifyKeyTest) and records what it found: credit left means it works; a
-  # wrong key or no credit marks it failing; not reaching Apify says nothing about the key. Returns
-  # the KeyTestResult.
+  # Tests the saved key (ApifyKeyTest) and records what it found: credit left means it works, and
+  # what waited for it catches up; a wrong key or no credit marks it failing; not reaching Apify
+  # says nothing about the key. Returns the KeyTestResult.
   def test!
     ApifyKeyTest.call(setting.apify_api_key).tap do |result|
       case result.outcome
-      when :credit_left then setting.update!(apify_key_failure: nil)
+      when :credit_left
+        setting.update!(apify_key_failure: nil)
+        ApifyKeyCatchUpJob.perform_later
       when *ApifyClient::Failed::KEY_FAILURES then failing!(result.outcome)
       end
     end
   end
 
-  # Before a Setting is saved: a new key clears what was known about the old one.
+  # Whether everyone due a search on their own is still to be searched, as for a first key.
+  def search_everyone_due? = setting.apify_search_everyone_due?
+
+  def searched_everyone!
+    setting.update!(apify_search_everyone_due: false)
+  end
+
+  # Before a Setting is saved: a new key clears what was known about the old one, and one saved
+  # where there was none makes everyone due a search. That stays due through keys replacing it
+  # until a test passes and the search runs (searched_everyone!); removing the key leaves no search
+  # due, and adding one again makes it due again.
   def reset_if_replaced
-    setting.apify_key_failure = nil if setting.will_save_change_to_apify_api_key?
+    return unless setting.will_save_change_to_apify_api_key?
+
+    setting.apify_key_failure = nil
+    if !saved? then setting.apify_search_everyone_due = false
+    elsif !saved_before? then setting.apify_search_everyone_due = true
+    end
+  end
+
+  private
+
+  # Whether a key was saved before this change. One that can't be decrypted, because the
+  # encryption keys were lost, was saved all the same.
+  def saved_before?
+    setting.attribute_in_database(:apify_api_key).present?
+  rescue ActiveRecord::Encryption::Errors::Base
+    true
   end
 end
