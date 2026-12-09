@@ -11,6 +11,12 @@ class Contact < ApplicationRecord
   # Their confirmed Contact profile, and the LinkedIn URLs the owner said are not them.
   has_one :profile, class_name: "ContactProfile", dependent: :destroy
   has_many :rejected_linkedin_urls, dependent: :destroy
+  # Their search for Possible matches on LinkedIn, and what it found (contact profiles spec, section 4).
+  has_one :linkedin_search, dependent: :destroy
+  has_many :possible_matches, -> { order(:position, :id) }, dependent: :delete_all
+
+  # A name or Company change is a new person to search for (contact profiles spec, section 4).
+  after_update_commit -> { LinkedinSearch.reset!(self) }, if: :searched_as_changed?
 
   validates :employer_type, inclusion: { in: %w[Company Agency] }, allow_nil: true
 
@@ -42,6 +48,10 @@ class Contact < ApplicationRecord
   end
 
   private
+
+  def searched_as_changed?
+    saved_change_to_name? || saved_change_to_employer_id? || saved_change_to_employer_type?
+  end
 
   def known_by_name_or_address
     return if name.present? || addresses.any?

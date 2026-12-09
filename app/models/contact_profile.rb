@@ -90,10 +90,12 @@ class ContactProfile < ApplicationRecord
   end
 
   # Not them: deleted for good, photo and raw record included, and its URL remembered so it is
-  # never offered for this Contact again (ADR 0003).
+  # never offered for this Contact again (ADR 0003): dropped from the Possible matches, which show
+  # again.
   def not_them!
     transaction do
       contact.rejected_linkedin_urls.find_or_create_by!(linkedin_url:)
+      contact.possible_matches.where(linkedin_url:).delete_all
       destroy!
     end
   end

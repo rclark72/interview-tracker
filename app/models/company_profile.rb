@@ -26,6 +26,10 @@ class CompanyProfile < ApplicationRecord
 
   belongs_to :company
 
+  # Once it knows the Company's LinkedIn page, the people there can be searched for on their own
+  # (contact profiles spec, section 4).
+  after_save_commit :search_people, if: -> { saved_change_to_linkedin_url? && linkedin_url.present? }
+
   enum :status, STATUSES, validate: true
   enum :looked_up_by, LOOKED_UP_BY, validate: { allow_nil: true }, prefix: true
   enum :ownership, OWNERSHIPS, validate: { allow_nil: true }, prefix: true
@@ -121,4 +125,8 @@ class CompanyProfile < ApplicationRecord
   def shows_facts?
     FACTS.excluding("sources", "brand_colour").any? { self[_1].present? }
   end
+
+  private
+
+  def search_people = company.contacts.find_each { LinkedinSearch.start_if_due(_1) }
 end
