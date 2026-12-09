@@ -390,19 +390,19 @@ Source: [Faking Apify in tests](https://github.com/rclark72/interview-tracker/is
 
 Each slice is one implementation issue, sized for one agent session. "Needs" lists the slices that
 must merge first, also wired as GitHub issue dependencies. L1, L2 and L3 can start at once. The
-issues will carry the detail; this list is the order. They're filed once this spec is reviewed.
+issues carry the detail; this list is the order.
 
 | # | Slice | Covers | Needs |
 |---|---|---|---|
-| L1 | Apify key in Settings, and the Apify client | §2, §3 key, `ApifySpecHelpers`, error fixtures | none |
-| L2 | Scrubbed Apify fixtures (Robert runs the script) | §12 script, repo check, four fixtures | none |
-| L3 | Interviews become wide rows | §10 layout only, no LinkedIn yet | none |
-| L4 | Contact profile from a pasted LinkedIn URL | §5, paste in §4, profile fold in §10 | L1, L2, L3 |
-| L5 | Possible matches on the Interview row | §4 search, choices, Company and Agency changes | L4 |
-| L6 | Hiring managers' profiles in the People list | §4 eligibility for hiring managers, §10 People list | L5 |
-| L7 | Owner profile in Settings | §3 Owner profile | L4 |
-| L8 | Web findings about a Contact | §6 | L4 |
-| L9 | Interviewer briefs on the Interview row | §7, brief fold in §10 | L7, L8 |
-| L10 | Apify key failing, waiting and catch-up | §9 | L5, L7 |
-| L11 | Contact profiles through Contact merges and folds | §8 | L5, L9 |
-| L12 | Contact profiles and briefs in the Demo | §11, demo network spec | L9, L10 |
+| L1 | [Apify key in Settings, and the Apify client](https://github.com/rclark72/interview-tracker/issues/163) | §2, §3 key, `ApifySpecHelpers`, error fixtures | none |
+| L2 | [Scrubbed Apify fixtures](https://github.com/rclark72/interview-tracker/issues/164) (Robert runs the script) | §12 script, repo check, four fixtures | none |
+| L3 | [Interviews become wide rows](https://github.com/rclark72/interview-tracker/issues/165) | §10 layout only, no LinkedIn yet | none |
+| L4 | [Contact profile from a pasted LinkedIn URL](https://github.com/rclark72/interview-tracker/issues/166) | §5, paste in §4, profile fold in §10 | L1, L2, L3 |
+| L5 | [Possible matches on the Interview row](https://github.com/rclark72/interview-tracker/issues/167) | §4 search, choices, Company and Agency changes | L4 |
+| L6 | [Hiring managers' profiles in the People list](https://github.com/rclark72/interview-tracker/issues/168) | §4 eligibility for hiring managers, §10 People list | L5 |
+| L7 | [Owner profile in Settings](https://github.com/rclark72/interview-tracker/issues/169) | §3 Owner profile | L4 |
+| L8 | [Web findings about a Contact](https://github.com/rclark72/interview-tracker/issues/170) | §6 | L4 |
+| L9 | [Interviewer briefs on the Interview row](https://github.com/rclark72/interview-tracker/issues/171) | §7, brief fold in §10 | L7, L8 |
+| L10 | [Apify key failing, waiting and catch-up](https://github.com/rclark72/interview-tracker/issues/172) | §9 | L5, L7 |
+| L11 | [Contact profiles through Contact merges and folds](https://github.com/rclark72/interview-tracker/issues/173) | §8 | L5, L9 |
+| L12 | [Contact profiles and briefs in the Demo](https://github.com/rclark72/interview-tracker/issues/174) | §11, demo network spec | L9, L10 |
