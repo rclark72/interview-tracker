@@ -241,6 +241,9 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
 - A Contact known only by name is reused only if already on that Opportunity or working at that
   Company; otherwise a new Contact is made. A later address is added to that Contact.
 - With no invite, an Interview with no firm time is proposed. Reschedules move the same Interview.
+- A screen is Screening. An invite from a recruiter that names no one from the hiring team is a
+  phone screen, whatever form it takes (call, video, recorded or AI-platform interview), and an
+  Email naming Interviewing whose only Interviews are phone screens names Screening instead.
 - An **Automatic merge** when a newly revealed Company has exactly one other live Opportunity
   with a similar or blank Role title, or when two live Opportunities at one Company have the same
   Role title and the same Agency or none, unless both sides locked a field with different values.
@@ -310,8 +313,9 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 
 - Hero band in the Company's colour: name, Role summary, Stage select, "Merge with…".
 - Stage stepper Prospect → Applied → Screening → Interviewing → Offer, each with its date, one dot
-  per Interview (filled done, outlined scheduled, dashed proposed): phone screens under Screening,
-  every other kind under Interviewing. A closed
+  per Interview (filled done, outlined scheduled, dashed proposed): every Interview under Screening
+  until the Opportunity reaches Interviewing, then phone screens under Screening and every other
+  kind under Interviewing. A closed
   Opportunity ends on a red (Rejected) or grey (Withdrawn, Ghosted) marker.
 - Main column: its review items; What's next (Follow-ups with source and due date, Done / Not
   needed, Reopen, "Add a follow-up"); Interview cards (kind, time, people, notes, .ics download);

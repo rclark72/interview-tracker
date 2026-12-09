@@ -2,7 +2,7 @@ class Extraction
   # The words the LLM is given. Bump VERSION whenever the instructions or the layout of the input
   # change, so stored answers say which prompt produced them and replay re-runs what it affects.
   module Prompt
-    VERSION = 4
+    VERSION = 5
 
     MAIN_INSTRUCTIONS = <<~TEXT.freeze
       You read one email from the owner's inbox for a personal job-search tracker. Decide whether it
@@ -53,6 +53,9 @@ class Extraction
         works and gives no new firm time, such as "something came up, can we find another time?".
         Otherwise false.
       - starts_at is ISO 8601 with its UTC offset, as stated in the email.
+      - kind is phone_screen for the first screen with a recruiter or talent partner, whatever form
+        it takes: a call, a video call, or a recorded or AI-platform interview. An Interview a
+        recruiter invites the owner to with no one from the hiring team named is a phone_screen.
 
       Follow-ups
       - reply_owed: the sender asks the owner for something by reply, such as sending times.

@@ -291,6 +291,41 @@ RSpec.describe ExtractionApplier do
       expect(opportunity.stage_changes.sole).to have_attributes(from_stage: nil, to_stage: "screening")
     end
 
+    it "reads a recruiter's invite that names no one from the hiring team as a phone screen and Screening" do
+      opportunity = apply(entry(stage_change: stage_change("interviewing"),
+                                participants: [ person("Jo", "Jo@acme.example") ],
+                                interviews: [ interview(kind: "other", status: "proposed") ])).sole
+
+      expect(opportunity.stage).to eq("screening")
+      expect(opportunity.interviews.sole.kind).to eq("phone_screen")
+    end
+
+    it "keeps the kind when someone from the hiring team is named" do
+      opportunity = apply(entry(stage_change: stage_change("interviewing"),
+                                participants: [ person("Jo", "jo@acme.example"), person("Sam", part: "hiring_manager") ],
+                                interviews: [ interview(kind: "other", status: "proposed") ])).sole
+
+      expect(opportunity.stage).to eq("interviewing")
+      expect(opportunity.interviews.sole.kind).to eq("other")
+    end
+
+    it "keeps the kind when the invite didn't come from the recruiter" do
+      opportunity = apply(entry(stage_change: stage_change("interviewing"),
+                                participants: [ person("Kim", "kim@acme.example") ],
+                                interviews: [ interview(kind: "other", status: "proposed") ])).sole
+
+      expect(opportunity.interviews.sole.kind).to eq("other")
+    end
+
+    it "keeps a technical round a recruiter sets up as technical" do
+      opportunity = apply(entry(stage_change: stage_change("interviewing"),
+                                participants: [ person("Jo", "jo@acme.example") ],
+                                interviews: [ interview(kind: "technical", status: "proposed") ])).sole
+
+      expect(opportunity.stage).to eq("interviewing")
+      expect(opportunity.interviews.sole.kind).to eq("technical")
+    end
+
     it "keeps Interviewing when the Email names an Interview past the screen" do
       opportunity = Opportunity.start!(stage: :screening, company: acme)
 

@@ -11,7 +11,9 @@
 #   Locked field, gets a Suggested change instead.
 # - Stages only move forward, or to Rejected or Withdrawn; nothing leaves a final Stage. A related
 #   Email on a Ghosted Opportunity returns it to the Stage it had before. A screen is Screening: an
-#   Email naming Interviewing whose only Interviews are phone screens names Screening instead.
+#   Email naming Interviewing whose only Interviews are phone screens names Screening instead. An
+#   invite from a recruiter that names no one from the hiring team is a phone screen, whatever
+#   form it takes.
 #
 # - The people the Email names become Contacts and Participants (see People), and its Interviews
 #   are made, matched, moved or cancelled, with the calendar invites' reading winning (see
@@ -86,6 +88,7 @@ class ExtractionApplier
   end
 
   def apply_entry(entry, claim_invites:)
+    entry = recruiter_screen(entry)
     entry = entry.merge("stage_change" => screen_stage(entry))
     company = organization(Company, entry["company"], reason: :new_company)
     agency = organization(Agency, entry["agency"], reason: :new_agency)
@@ -200,6 +203,36 @@ class ExtractionApplier
     elsif !opportunity.suggested_changes.open.for_field(field).exists?(proposed_value: value.to_s)
       opportunity.suggested_changes.create!(field_name: field, proposed_value: value.to_s, email: @email)
     end
+  end
+
+  # An invite from a recruiter that names no one from the hiring team is a screen, even when it is
+  # a video, recorded or AI-platform interview the LLM can't call a phone screen. Its Interviews of
+  # kind other become phone screens; technical and onsite rounds keep their kind.
+  def recruiter_screen(entry)
+    return entry unless from_recruiter?(entry) && recruiters_only?(entry)
+
+    interviews = entry["interviews"].map do |item|
+      item["kind"] == Interview::KINDS[:other] ? item.merge("kind" => Interview::KINDS[:phone_screen]) : item
+    end
+    entry.merge("interviews" => interviews)
+  end
+
+  def from_recruiter?(entry)
+    sender = ContactAddress.normalize(@email.from_address.to_s)
+    entry["participants"].any? do |person|
+      person["part"] == Participant::PARTS[:recruiter] && person["email"].present? &&
+        ContactAddress.normalize(person["email"]) == sender
+    end
+  end
+
+  # Nobody but recruiters: no hiring manager or interviewer among the people, and no one on an
+  # Interview who isn't one of the recruiters.
+  def recruiters_only?(entry)
+    people = entry["participants"]
+    return false unless people.all? { _1["part"] == Participant::PARTS[:recruiter] }
+
+    recruiters = people.filter_map { _1["name"]&.strip&.downcase }
+    entry["interviews"].all? { |item| Array(item["people"]).all? { recruiters.include?(_1.to_s.strip.downcase) } }
   end
 
   # Invites to a recruiter screen often read "please interview with", and the LLM takes that for
