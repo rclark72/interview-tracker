@@ -1,0 +1,8 @@
+<%# Why the tracker didn't search on its own, with Find on LinkedIn (contact profiles spec, section 4). %>
+<p class="mute pm-state">
+  <% if contact.company_linkedin_page.nil? %><%= contact.company.name %>'s Company profile has no LinkedIn page, so the tracker didn't look for <%= contact.first_name %> on its own.
+  <% elsif !contact.full_name? %>Only a first name is known, so the tracker didn't look for <%= contact.first_name %> on its own.
+  <% else %>The tracker hasn't looked for <%= contact.first_name %> on LinkedIn yet.
+  <% end %>
+</p>
+<%= outside_demo(:look_up_on_linkedin) { button_to "Find on LinkedIn", contact_linkedin_search_path(contact), class: "sm" } %>

@@ -58,7 +58,7 @@ class HandMerge
     Contact => Kind.new(
       fields: %w[name employer],
       unique_by: { participants: %i[opportunity_id part], interview_contacts: %i[interview_id],
-                   rejected_linkedin_urls: %i[linkedin_url] },
+                   rejected_linkedin_urls: %i[linkedin_url], possible_matches: %i[linkedin_url] },
       moved_separately: [], leaves_pointer: false,
       keeps: "every email address, Participant and Interview"
     )
@@ -108,8 +108,10 @@ class HandMerge
       pick.to_s == "other"
     end
 
+    moving_contacts = other.contacts.ids if kept.is_a?(Company)
     kept.transaction do
       move_associations
+      LinkedinSearch.merged!(kept, other) if kept.is_a?(Contact)
       InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
       move_locks(from_other) if moved_separately?(:locked_fields)
       MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
@@ -118,6 +120,10 @@ class HandMerge
     end
     # The merged Company may now have other domains, so its Company profile is looked up again.
     kept.look_up_profile_later if kept.is_a?(Company)
+    # A Company merge isn't a Company change: no Contact is searched again, but one the kept
+    # Company's LinkedIn page makes due a search is searched as usual (contact profiles spec,
+    # section 4).
+    Contact.where(id: moving_contacts).find_each { LinkedinSearch.start_if_due(_1) } if moving_contacts
     kept.reload
   end
 

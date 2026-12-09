@@ -72,15 +72,24 @@ one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profile
 Contact profiles come from LinkedIn through Apify, on the owner's own Apify key saved in Settings.
 Saving it tests it for free (the account and this month's credit left), and Settings shows it
 working or failing beside the field; Test again retries it. With a key, each person at a Company on
-a proposed or scheduled Interview gets "Paste their LinkedIn URL" on the Interview row; a paste
-looks up their profile in the background, deletes the Apify run once copied, and shows it folded
-under them as "LinkedIn profile", with Look up again and Not them. Once a profile arrives, the
-stronger model of the LLM provider in use (Claude Sonnet 5.5, GPT-6.2 Sol or Gemini 3.6 Flash, on
-the same key) searches the web for their professional work, at most 3 searches, and keeps each
-finding whose source names both them and their Company, for the Interviewer briefs. Look up
-again replaces the findings; a key that can't search finds nothing, and while the LLM key is
-failing the findings wait for it. Without an Apify key, Contact profiles stay hidden. See
-[ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
+a proposed or scheduled Interview is searched for on LinkedIn on their own when they have a full
+name and the Company's Company profile has a LinkedIn page: when they are put on the Interview, the
+Company profile finds its page (even after a search by name only), or their name or Company changes
+(which drops the old Possible matches first; a Company merge doesn't). Anyone else gets Find on
+LinkedIn, the same search, by name only when the Company has no LinkedIn page, whose results may
+then be strangers; someone known only by email address gets only the paste box. The Interview
+row shows the Possible matches with This is them and None of these, which marks them not found with
+Search again; a rejected URL is never offered for that person again. This is them, or "Paste their
+LinkedIn URL", looks up their profile in the background, deletes the Apify run once copied, and
+shows it folded under them as "LinkedIn profile", with Look up again and Not them. Once a Contact
+profile arrives, the stronger model of the LLM provider in use (Claude Sonnet 5.5, GPT-6.2 Sol or
+Gemini 3.6 Flash, on the same key) searches the web for their professional work, at most 3
+searches, and keeps each finding whose source names both them and their Company, for the
+Interviewer briefs. Look up again replaces the findings; a key that can't search finds nothing,
+and while the LLM key is failing the findings wait for it. Next to the key, "Your LinkedIn URL"
+looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
+headline and when it was looked up, with Look up again, and saving the field blank deletes it.
+Without a key, Contact profiles and the Owner profile stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
 [the spec](docs/contact-profiles-spec.md).
 
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the

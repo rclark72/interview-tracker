@@ -257,6 +257,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
     t.index ["starts_at"], name: "index_interviews_on_starts_at"
   end
 
+  create_table "linkedin_searches", force: :cascade do |t|
+    t.integer "contact_id", null: false
+    t.string "status", default: "searching", null: false
+    t.string "failure_reason"
+    t.string "first_name", null: false
+    t.string "last_name"
+    t.string "company_linkedin_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_linkedin_searches_on_contact_id", unique: true
+  end
+
   create_table "locked_fields", force: :cascade do |t|
     t.string "record_type", null: false
     t.integer "record_id", null: false
@@ -336,6 +348,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
     t.index ["organization_type", "organization_id"], name: "index_organization_domains_on_organization"
   end
 
+  create_table "owner_profiles", force: :cascade do |t|
+    t.string "linkedin_url", null: false
+    t.string "slug", null: false
+    t.string "name"
+    t.string "headline"
+    t.string "location"
+    t.string "current_title"
+    t.string "current_company_name"
+    t.string "current_company_linkedin_url"
+    t.string "status", default: "looking_up", null: false
+    t.string "failure_reason"
+    t.datetime "looked_up_at"
+    t.json "raw"
+    t.binary "photo"
+    t.string "photo_content_type"
+    t.boolean "singleton", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["singleton"], name: "index_owner_profiles_on_singleton", unique: true
+  end
+
   create_table "participants", force: :cascade do |t|
     t.integer "contact_id", null: false
     t.integer "opportunity_id", null: false
@@ -345,6 +378,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
     t.index ["contact_id"], name: "index_participants_on_contact_id"
     t.index ["opportunity_id", "contact_id", "part"], name: "index_participants_on_opportunity_id_and_contact_id_and_part", unique: true
     t.index ["opportunity_id"], name: "index_participants_on_opportunity_id"
+  end
+
+  create_table "possible_matches", force: :cascade do |t|
+    t.integer "contact_id", null: false
+    t.string "linkedin_url", null: false
+    t.string "slug", null: false
+    t.string "name"
+    t.string "headline"
+    t.string "location"
+    t.string "photo_url"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id", "linkedin_url"], name: "index_possible_matches_on_contact_id_and_linkedin_url", unique: true
+    t.index ["contact_id"], name: "index_possible_matches_on_contact_id"
   end
 
   create_table "rejected_linkedin_urls", force: :cascade do |t|
@@ -429,6 +477,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
   add_foreign_key "interview_contacts", "contacts"
   add_foreign_key "interview_contacts", "interviews"
   add_foreign_key "interviews", "opportunities"
+  add_foreign_key "linkedin_searches", "contacts"
   add_foreign_key "mailbox_cursors", "inboxes"
   add_foreign_key "merge_suggestions", "emails"
   add_foreign_key "merge_suggestions", "opportunities"
@@ -440,6 +489,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
   add_foreign_key "opportunity_emails", "opportunities"
   add_foreign_key "participants", "contacts"
   add_foreign_key "participants", "opportunities"
+  add_foreign_key "possible_matches", "contacts"
   add_foreign_key "rejected_linkedin_urls", "contacts"
   add_foreign_key "stage_changes", "emails"
   add_foreign_key "stage_changes", "opportunities"

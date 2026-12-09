@@ -7,4 +7,8 @@ module ApplicationHelper
   def outside_demo(action, &)
     Demo.allows?(action) ? capture(&) : render("layouts/not_in_demo")
   end
+
+  # Up to two initials of a name, standing in for a person's photo: a Contact's on an Interview row,
+  # or the owner's in Settings.
+  def initials_of(name) = name.to_s.split(/[\s.@_-]+/).compact_blank.map { _1[0] }.join.first(2).upcase
 end

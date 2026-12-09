@@ -42,7 +42,10 @@ Apify key.
   current or past Company. Personal social media, family, home, health and politics are always left
   out.
 - Photos are copied, unlike ADR 0001's logos, which are hotlinked because Brandfetch's terms require
-  it. LinkedIn's photo links expire, so a hotlinked photo would break.
+  it. LinkedIn's photo links expire, so a hotlinked photo would break. A Possible match's photo is
+  the exception: it is LinkedIn's own link, over the person's initials for when it has expired,
+  since it only helps the owner pick, and the slug is what confirms a match (contact profiles spec,
+  section 4).
 - Agency recruiters are never looked up, and the Demo never calls Apify to look anyone up. Saving
   an Apify key in the Demo runs only the key's free test, which looks nobody up, and nothing
   catches up (contact profiles spec, section 11).
