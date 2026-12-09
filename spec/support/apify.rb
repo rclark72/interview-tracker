@@ -33,22 +33,26 @@ module ApifySpecHelpers
   end
 
   def stub_apify_search(records) = stub_apify_run(ApifyClient::SEARCH_ACTOR, records)
-  def stub_apify_profile(record) = stub_apify_run(ApifyClient::PROFILE_ACTOR, [ record ])
 
-  # One of the ways an actor call fails (APIFY_FAILURES), for actor.
+  # One of the ways an actor call fails, for actor.
   def stub_apify_failure(failure, actor: ApifyClient::PROFILE_ACTOR)
     case failure
     when :wrong_key, :no_credit, :memory_limit, :rate_limited
       stub_request(:post, "#{API}/acts/#{actor}/runs").with(query: hash_including({}))
         .to_return(**APIFY_ERRORS.fetch(failure))
+    # https://docs.apify.com/api/v2/actor-run-get: a run's status ends TIMED-OUT when it ran past
+    # its own timeout.
     when :timed_out
       stub_apify_start(actor, "RUNNING")
       stub_apify_poll("TIMED-OUT")
       stub_apify_delete
+    # https://docs.apify.com/api/v2/actor-run-get and .../actor-run-abort-post: a run still RUNNING
+    # after every wait, then aborted, which answers with the run ABORTING.
     when :still_running
       stub_apify_start(actor, "RUNNING")
       stub_apify_poll("RUNNING")
       stub_request(:post, "#{API}/actor-runs/#{RUN_ID}/abort").to_return(**apify_json(200, data: apify_run("ABORTING")))
+    # https://docs.apify.com/api/v2/act-runs-post never answers: the connection fails first.
     when :no_network
       stub_request(:post, "#{API}/acts/#{actor}/runs").with(query: hash_including({})).to_raise(SocketError.new("getaddrinfo failed"))
     else raise ArgumentError, "unknown Apify failure #{failure}"
@@ -77,8 +81,6 @@ module ApifySpecHelpers
   }.transform_values { |fixture| { status: fixture[:status], headers: { "Content-Type" => "application/json" },
                                    body: { error: fixture[:error] }.to_json } }.freeze
 
-  APIFY_FAILURES = %i[wrong_key no_credit memory_limit rate_limited timed_out still_running no_network].freeze
-
   # The key test's account call refused (https://docs.apify.com/api/v2/users-me-get: 401).
   def stub_apify_key_test_refused
     stub_request(:get, "#{API}/users/me").to_return(**APIFY_ERRORS.fetch(:wrong_key))
@@ -88,9 +90,9 @@ module ApifySpecHelpers
     expect(WebMock).to have_requested(:delete, "#{API}/actor-runs/#{RUN_ID}")
   end
 
-  def apify_run(status) = { id: RUN_ID, status:, defaultDatasetId: DATASET_ID }
-
   private
+
+  def apify_run(status) = { id: RUN_ID, status:, defaultDatasetId: DATASET_ID }
 
   def stub_apify_start(actor, status)
     stub_request(:post, "#{API}/acts/#{actor}/runs").with(query: hash_including({}))
