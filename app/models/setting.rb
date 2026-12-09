@@ -18,12 +18,14 @@ class Setting < ApplicationRecord
     "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite", price: { input: 0.25, output: 1.50 } }
   }.freeze
   KEY_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_api_key" }.freeze
+  # Every API key column, kept encrypted: the LLM keys and the Apify key.
+  API_KEY_COLUMNS = [ *KEY_COLUMNS.values, :apify_api_key ].freeze
   # Days each Stage can go without hearing from the other side before it becomes Ghosted. A
   # Prospect waits on the owner, so it has none.
   QUIET_DAYS_COLUMNS = Stage::CAN_GO_QUIET.index_with { |stage| :"#{stage}_quiet_days" }.freeze
 
-  encrypts(*KEY_COLUMNS.values, :apify_api_key)
-  [ *KEY_COLUMNS.values, :apify_api_key ].each { |column| normalizes column, with: ->(key) { key.strip } }
+  encrypts(*API_KEY_COLUMNS)
+  API_KEY_COLUMNS.each { |column| normalizes column, with: ->(key) { key.strip } }
 
   # Set while LlmKey#tested! saves a passing test of the key in use, so the save catches up.
   attr_accessor :passed_llm_key_test
