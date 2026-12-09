@@ -87,9 +87,29 @@ RSpec.describe ApifyClient do
       clock = -> { now += 60 }
 
       expect { client(clock:).run(actor, input) }.to raise_error(described_class::Failed, /still RUNNING/)
-      # The clock reads 1 minute at the start, so the limit is 4: it waits at 2 and 3, not at 4.
+      # The clock moves a minute each time it is read, starting the run included: it waits twice, at
+      # 1 and 2 minutes in, then the 3 minutes are up.
       expect(WebMock).to have_requested(:get, %r{/actor-runs/#{ApifySpecHelpers::RUN_ID}}).twice
       expect(WebMock).to have_requested(:post, "#{ApifySpecHelpers::API}/actor-runs/#{ApifySpecHelpers::RUN_ID}/abort")
+    end
+
+    it "never waits on a run longer than 3 minutes in all" do
+      apify_setting
+      stub_apify_failure(:still_running)
+      # Each request takes as long as Apify was asked to wait, plus a second.
+      now = 0
+      waits = []
+      WebMock.after_request do |request|
+        wait = request.uri.query_values.to_h.fetch("waitForFinish", "0").to_i
+        waits << wait
+        now += wait + 1
+      end
+
+      expect { client(clock: -> { now }).run(actor, input) }.to raise_error(described_class::Failed, /still RUNNING/)
+      # 178 seconds of waiting, the last wait cut to what was left, then the abort.
+      expect(waits).to eq([ 60, 60, 58, 0 ])
+    ensure
+      WebMock::CallbackRegistry.reset
     end
   end
 

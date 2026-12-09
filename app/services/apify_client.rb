@@ -74,10 +74,11 @@ class ApifyClient
 
   private
 
-  # Waits on the run once more, unless that would go past deadline: then it is aborted, so it stops
-  # costing, and the call fails.
+  # Waits on the run once more, for no longer than is left before deadline, so the call waits
+  # WAIT_LIMIT in all. Once none is left the run is aborted, so it stops costing, and the call fails.
   def wait(run, deadline)
-    return request(:get, "/actor-runs/#{run.fetch("id")}?waitForFinish=#{WAIT_FOR_FINISH}") if @clock.call < deadline
+    seconds = [ WAIT_FOR_FINISH, (deadline - @clock.call).floor ].min
+    return request(:get, "/actor-runs/#{run.fetch("id")}?waitForFinish=#{seconds}") if seconds.positive?
 
     abort(run)
     raise couldnt_reach("Apify run #{run.fetch("id")} still #{run.fetch("status")} after #{WAIT_LIMIT.inspect}")
