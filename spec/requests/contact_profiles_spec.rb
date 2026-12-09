@@ -332,12 +332,15 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
     expect(shown.css("form, .pm, .lp-state")).to be_empty
   end
 
-  it "offers no paste box for someone at an Agency, or on no proposed or scheduled Interview" do
+  it "offers no paste box for someone at an Agency, or on no proposed or scheduled Interview short of Interviewing" do
     contact.update!(employer: Agency.create!(name: "Hays"))
     expect(person.at_css("form.lp-paste")).to be_nil
 
     contact.update!(employer: company)
     interview.update!(status: :cancelled)
+    expect(person.at_css("form.lp-paste")).to be_present
+
+    opportunity.update_columns(stage: "screening")
     expect(person.at_css("form.lp-paste")).to be_nil
   end
 end

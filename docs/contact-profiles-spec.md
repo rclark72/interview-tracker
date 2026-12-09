@@ -113,12 +113,15 @@ proposed or scheduled Interview (section 7). Clearing the URL deletes the Owner 
 Sources: [Matching a Contact](https://github.com/rclark72/interview-tracker/issues/148),
 [Contact profiles when a Contact changes Company or is merged](https://github.com/rclark72/interview-tracker/issues/156).
 
-**Who is eligible**: a Contact on a proposed or scheduled Interview, or with the hiring manager part
-on an open Opportunity, who works for a **Company**. Never someone at an **Agency**.
+**Who is eligible**: a Contact who works for a **Company** and is on a proposed or scheduled
+Interview, has the hiring manager part on an open Opportunity, or takes part in an Opportunity at
+Interviewing in any part or on any of its Interviews, whether or not one is scheduled. Never someone
+at an **Agency**.
 
 **When the search runs on its own**: when an eligible Contact also has a full name (at least two
 words) and their Company's Company profile has a LinkedIn URL, at the moment they become so: put on
-an Interview, given the hiring manager part, or their name or Company changes. Anyone else eligible
+an Interview, given the hiring manager part, given any part in an Opportunity at Interviewing, their
+Opportunity reaches Interviewing, or their name or Company changes. Anyone else eligible
 gets a **Find on LinkedIn** button and no automatic search.
 
 **Inputs**: the Contact's name split at the last space into first and last name, plus the Company
@@ -324,7 +327,7 @@ Source: [The Apify key](https://github.com/rclark72/interview-tracker/issues/153
   Briefs follow as profiles arrive. "Not found" and "Couldn't reach LinkedIn" are left alone.
 - **First key**: once it passes, every Contact who would have been searched on their own had the
   key been there is searched now (section 4's rules). Closed Opportunities and past Interviews are
-  skipped. The same happens when a key is added after one was removed.
+  skipped, except on an Opportunity at Interviewing. The same happens when a key is added after one was removed.
 - **Key removed**: Contact profiles and briefs already kept stay and show. The matching controls
   and Look up again hide, and nothing queues.
 
@@ -347,8 +350,9 @@ Source: [Where Contact profiles and interviewer briefs show up](https://github.c
   failing" on the profile; "LLM key failing" and "Writing the brief" in the brief; the Owner
   profile note where common ground would be.
 - **No Apify key**: names only, as today, except Contact profiles already kept (section 9).
-- **Hiring managers on no Interview**: their matching and "LinkedIn profile" fold sit under their
-  name in the Company panel's People list. No brief.
+- **Hiring managers on no Interview**, and anyone else eligible on no Interview (such as a recruiter
+  at Interviewing): their matching and "LinkedIn profile" fold sit under their name in the Company
+  panel's People list. No brief.
 - Agency recruiters on an Interview show as today, with no matching.
 - Rows pick up searches, lookups and briefs as they land the same way the Company profile panel
   picks up its lookup today (page refreshes morph in place).

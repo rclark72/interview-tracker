@@ -21,6 +21,18 @@ class Contact < ApplicationRecord
   validates :employer_type, inclusion: { in: %w[Company Agency] }, allow_nil: true
 
   scope :at_company, -> { where(employer_type: "Company") }
+
+  # Those taking part in any of opportunities: in any part, or on any of its Interviews, past ones
+  # included.
+  def self.taking_part_in(opportunities)
+    on_interviews = InterviewContact.joins(:interview).where(interviews: { opportunity_id: opportunities.select(:id) })
+    where(id: Participant.where(opportunity_id: opportunities.select(:id)).select(:contact_id))
+      .or(where(id: on_interviews.select(:contact_id)))
+  end
+
+  # Those taking part in an Opportunity at Interviewing not merged away (contact profiles spec,
+  # section 4), whether or not an Interview is proposed or scheduled.
+  def self.on_interviewing_opportunities = taking_part_in(Opportunity.where(stage: "interviewing").unmerged)
   validate :known_by_name_or_address
 
   def self.for_address(address)

@@ -50,6 +50,10 @@ class Opportunity < ApplicationRecord
   scope :unmerged, -> { where(merged_into_id: nil) }
 
   validate :stage_set_through_rules, on: :update
+
+  # Reaching Interviewing makes everyone taking part in it due a search for Possible matches
+  # (contact profiles spec, section 4).
+  after_update_commit :search_people, if: -> { saved_change_to_stage?(to: "interviewing") }
   validate :not_merged_into_itself
 
   # Starts an Opportunity at a Stage and records how it started.
@@ -131,10 +135,11 @@ class Opportunity < ApplicationRecord
     follow_ups.open.deadline.order(:due_on, :id)
   end
 
-  # Its hiring managers who are on none of its Interviews: the People list matches them under their
-  # name, as an Interview row matches everyone on it (contact profiles spec, section 10).
-  def hiring_managers_on_no_interview
-    Contact.where(id: participants.hiring_manager.select(:contact_id))
+  # Those taking part in it, in any part, who are on none of its Interviews: the People list matches
+  # the eligible ones under their name, as an Interview row matches everyone on it (contact profiles
+  # spec, sections 4 and 10).
+  def people_on_no_interview
+    Contact.where(id: participants.select(:contact_id))
            .where.not(id: InterviewContact.where(interview: interviews).select(:contact_id))
   end
 
@@ -171,6 +176,8 @@ class Opportunity < ApplicationRecord
   end
 
   private
+
+  def search_people = Contact.taking_part_in(Opportunity.where(id:)).find_each { LinkedinSearch.start_if_due(_1) }
 
   # Itself, then every Opportunity merged into it, directly or down a chain, parents before children.
   def merged_family

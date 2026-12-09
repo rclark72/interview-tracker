@@ -12,7 +12,8 @@ RSpec.describe ApifyKeyCatchUpJob do
       _1.create_profile!(status: :found, linkedin_url: "https://www.linkedin.com/company/fixture-company-1")
     end
   end
-  let(:opportunity) { Opportunity.start!(stage: "interviewing", company:) }
+  # Short of Interviewing, where everyone taking part is due a search.
+  let(:opportunity) { Opportunity.start!(stage: "screening", company:) }
 
   def person(name, interview: :proposed, starts_at: nil, on: opportunity)
     Contact.create!(name:, employer: company).tap do |contact|
@@ -132,6 +133,24 @@ RSpec.describe ApifyKeyCatchUpJob do
 
       expect(LinkedinSearch.pluck(:contact_id)).to contain_exactly(hiring_manager.id)
       expect(enqueued_jobs.map { _1["job_class"] }).to eq(%w[SearchLinkedinJob])
+    end
+
+    it "searches everyone taking part in an Opportunity at Interviewing, with no Interview ahead" do
+      interviewing = Opportunity.start!(stage: "interviewing", company:)
+      recruiter = Contact.create!(name: "Jamie Kerr", employer: company)
+      Participant.create!(contact: recruiter, opportunity: interviewing, part: :recruiter)
+      interviewed = person("Kai Lund", interview: :done, starts_at: 2.days.ago, on: interviewing)
+      at_agency = Contact.create!(name: "Lee Moss", employer: Agency.create!(name: "Hays"))
+      Participant.create!(contact: at_agency, opportunity: interviewing, part: :recruiter)
+      expect(LinkedinSearch.count).to eq(0)
+
+      stub_apify_key_test
+      apify_setting
+      ApifyKey.new.test!
+      clear_enqueued_jobs
+      described_class.perform_now
+
+      expect(LinkedinSearch.pluck(:contact_id)).to contain_exactly(recruiter.id, interviewed.id)
     end
 
     it "searches once the key passes a later test, when its first test failed" do

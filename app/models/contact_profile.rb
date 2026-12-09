@@ -33,18 +33,19 @@ class ContactProfile < ApplicationRecord
   validates :contact_id, uniqueness: true
 
   # Whether contact can be looked up on LinkedIn: someone at a Company on a proposed or scheduled
-  # Interview, or with the hiring manager part on an open Opportunity (section 4), once an Apify key
-  # is saved. Never someone at an Agency.
+  # Interview, with the hiring manager part on an open Opportunity, or taking part in an Opportunity
+  # at Interviewing in any part (section 4), once an Apify key is saved. Never someone at an Agency.
   def self.eligible?(contact) = ApifyKey.saved? && eligible_ids([ contact ]).include?(contact.id)
 
-  # The ids of those of contacts that are eligible, in two queries, for a page that shows many
+  # The ids of those of contacts that are eligible, in three queries, for a page that shows many
   # people. Leaves the Apify key to the caller.
   def self.eligible_ids(contacts)
     at_company = Contact.at_company.where(id: contacts)
     on_interview = at_company.joins(:interviews).merge(Interview.open_status)
     hiring_managers = at_company.joins(participants: :opportunity).merge(Participant.hiring_manager)
                                 .merge(Opportunity.open_stage.unmerged)
-    on_interview.distinct.pluck(:id).to_set | hiring_managers.distinct.pluck(:id)
+    interviewing = at_company.merge(Contact.on_interviewing_opportunities)
+    on_interview.distinct.pluck(:id).to_set | hiring_managers.distinct.pluck(:id) | interviewing.pluck(:id)
   end
 
   # A paste or This is them naming a URL that is already another Contact's Contact profile: two

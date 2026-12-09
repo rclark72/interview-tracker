@@ -6,7 +6,8 @@ RSpec.describe LinkedinSearch do
   include ActiveJob::TestHelper
 
   let(:company) { company_on_linkedin("Northwind Freight", "fixture-company-1") }
-  let(:opportunity) { Opportunity.start!(stage: "interviewing", company:) }
+  # Short of Interviewing, where everyone taking part is due a search ("at Interviewing" below).
+  let(:opportunity) { Opportunity.start!(stage: "screening", company:) }
   let(:contact) { Contact.create!(name: "Avery Blake", employer: company) }
 
   before { apify_setting }
@@ -161,6 +162,37 @@ RSpec.describe LinkedinSearch do
       kept = Opportunity.start!(stage: "interviewing", company:)
       opportunity.update!(merged_into: kept)
       make_hiring_manager
+
+      expect(contact.reload.linkedin_search).to be_nil
+    end
+  end
+
+  describe "at Interviewing" do
+    it "searches anyone given any part in an Opportunity at Interviewing, on no Interview" do
+      Participant.create!(contact:, opportunity: Opportunity.start!(stage: "interviewing", company:), part: :recruiter)
+
+      expect(contact.reload.linkedin_search).to have_attributes(status: "searching", first_name: "Avery", last_name: "Blake")
+      expect(SearchLinkedinJob).to have_been_enqueued.with(contact.linkedin_search).once
+    end
+
+    it "searches everyone taking part once the Opportunity reaches Interviewing, past Interviews included" do
+      Participant.create!(contact:, opportunity:, part: :recruiter)
+      interviewed = Contact.create!(name: "Jo Park", employer: company)
+      put_on_interview(interviewed, status: :done)
+      at_agency = Contact.create!(name: "Sam Patel", employer: Agency.create!(name: "Hays"))
+      Participant.create!(contact: at_agency, opportunity:, part: :recruiter)
+      expect(LinkedinSearch.count).to eq(0)
+
+      StageChanges.by_hand!(opportunity, "interviewing")
+
+      expect(LinkedinSearch.pluck(:contact_id)).to contain_exactly(contact.id, interviewed.id)
+      expect(SearchLinkedinJob).to have_been_enqueued.twice
+    end
+
+    it "isn't searched on an Opportunity merged into another" do
+      merged = Opportunity.start!(stage: "interviewing", company:)
+      merged.update!(merged_into: Opportunity.start!(stage: "interviewing", company:))
+      Participant.create!(contact:, opportunity: merged, part: :recruiter)
 
       expect(contact.reload.linkedin_search).to be_nil
     end
