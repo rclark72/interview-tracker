@@ -38,7 +38,7 @@ class ContactProfile < ApplicationRecord
       profile.assign_url(url)
       profile.save!
     end
-    profile.tap { LookUpContactProfileJob.perform_later(_1) }
+    profile.tap(&:look_up_later)
   end
 
   # A lookup's answer (LinkedinProfile#replace_with!). LinkedIn's name fills the Contact's name
@@ -48,11 +48,6 @@ class ContactProfile < ApplicationRecord
     contact.update!(name:) if contact.name.blank? && name.present?
   end
 
-  # Look up again (section 5): what it shows stays until the new answer replaces it all.
-  def look_up_again!
-    update!(status: :looking_up, failure_reason: nil)
-    LookUpContactProfileJob.perform_later(self)
-  end
 
   # Not them: deleted for good, photo and raw record included, and its URL remembered so it is
   # never offered for this Contact again (ADR 0003).
@@ -71,4 +66,9 @@ class ContactProfile < ApplicationRecord
 
     !company.known_on_linkedin_as?(name: current_company_name, linkedin_url: current_company_linkedin_url)
   end
+
+  private
+
+  # LinkedinProfile's hook: the job that looks it up.
+  def lookup_job = LookUpContactProfileJob
 end

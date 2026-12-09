@@ -64,6 +64,15 @@ module LinkedinProfile
             status: :found, failure_reason: nil, looked_up_at:)
   end
 
+  # Look up again (sections 3 and 5): what it shows stays until the new answer replaces it all.
+  def look_up_again!
+    update!(status: :looking_up, failure_reason: nil)
+    look_up_later
+  end
+
+  # Queues its lookup, on the job the including class names in its private lookup_job.
+  def look_up_later = lookup_job.perform_later(self)
+
   # Whether a lookup has filled it, so its facts show whatever the latest lookup did.
   def shows_facts? = raw.present?
 

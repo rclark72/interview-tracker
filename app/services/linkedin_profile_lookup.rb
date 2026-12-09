@@ -12,7 +12,7 @@ class LinkedinProfileLookup
     new(**options).call(profile)
   end
 
-  def initialize(client: ApifyClient.new, photo: ContactProfilePhoto.new, clock: -> { Time.current })
+  def initialize(client: ApifyClient.new, photo: LinkedinProfilePhoto.new, clock: -> { Time.current })
     @client = client
     @photo = photo
     @clock = clock

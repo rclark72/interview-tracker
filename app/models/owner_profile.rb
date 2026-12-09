@@ -21,7 +21,7 @@ class OwnerProfile < ApplicationRecord
 
     profile.assign_url(url)
     profile.save!
-    LookUpOwnerProfileJob.perform_later(profile)
+    profile.look_up_later
     true
   end
 
@@ -29,10 +29,8 @@ class OwnerProfile < ApplicationRecord
   # Returns whether there was one.
   def self.clear! = current&.destroy!.present?
 
-  # Look up again: what it shows stays until the new answer replaces it all. Interviewer briefs on
-  # proposed or scheduled Interviews are written again from it once they exist (section 7, #171).
-  def look_up_again!
-    update!(status: :looking_up, failure_reason: nil)
-    LookUpOwnerProfileJob.perform_later(self)
-  end
+  private
+
+  # LinkedinProfile's hook: the job that looks it up.
+  def lookup_job = LookUpOwnerProfileJob
 end
