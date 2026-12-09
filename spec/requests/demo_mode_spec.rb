@@ -178,6 +178,21 @@ RSpec.describe "Demo mode", type: :request do
     expect(page.css("img").map { _1["src"] }).to include(a_string_starting_with("https://cdn.brandfetch.io/domain/meta.com?c=bf-spec"))
   end
 
+  it "shows Contact profiles and Interviewer briefs on its Interviews with no keys saved, and can't rewrite them" do
+    start_demo
+
+    meta = Opportunity.joins(:company).find_by!(companies: { name: "Meta" })
+    get opportunity_path(meta)
+
+    people = page.css(".ir-person")
+    expect(people.size).to eq(meta.interviews.sum { _1.contacts.size })
+    expect(people).to all(satisfy { _1.at_css("details.lp") && _1.at_css("details.ib") })
+    expect(page.css("details.ib[open]").size).to eq(1)
+    expect(page.css("details.ib h4").map(&:text)).to include("Common ground")
+    expect(page.css("details.ib .ib-state")).to be_empty
+    expect(page.css("button").map(&:text)).not_to include("Rewrite", "Look up again")
+  end
+
   it "says nothing syncs on Sync now" do
     start_demo
 

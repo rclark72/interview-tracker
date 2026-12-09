@@ -31,6 +31,9 @@ On an empty tracker, **Try it with demo data** (on the welcome, the blocked Fini
 setting up banner) loads the Demo instead: a made-up job search at real companies. Nothing syncs,
 no Email is extracted, and Test connection, Check this email, Look up again and Add Inbox are not
 available. Company logos and profiles are fetched only once their key is saved in Settings. The
+people on its Interviews come with invented Contact profiles and Interviewer briefs written in
+advance: nothing is looked up on LinkedIn or written by the LLM for them, even with an Apify key
+saved, whose test is the only call to Apify. The
 demo banner's **Reset demo** loads it again with fresh dates; **Set it up for real** wipes it and
 opens the checklist where you left it. Both keep the LLM keys, the Brandfetch client ID, the Apify
 key and an Inbox with no mail read. `bin/rails db:seed` starts the same Demo, with its banner, on an empty tracker.
