@@ -1,9 +1,10 @@
 # What testing a saved key, password or client ID found. outcome names the cause; subject is what
 # was tested (an Inbox provider, "brandfetch" or "apify"); server_said keeps the server's own words,
-# and found the mailboxes a connected Inbox opened, or the USD an Apify key has left this month and
+# and server_answered whether they came in an answer, for a :no_network that was an error answer
+# rather than no answer at all; found the mailboxes a connected Inbox opened, or the USD an Apify key has left this month and
 # its monthly limit. The owner-facing copy for each outcome is in KeyTestsHelper.
-KeyTestResult = Data.define(:outcome, :subject, :server_said, :found) do
-  def initialize(outcome:, subject:, server_said: nil, found: [])
+KeyTestResult = Data.define(:outcome, :subject, :server_said, :server_answered, :found) do
+  def initialize(outcome:, subject:, server_said: nil, server_answered: false, found: [])
     super
   end
 

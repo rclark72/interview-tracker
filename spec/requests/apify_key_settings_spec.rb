@@ -80,6 +80,17 @@ RSpec.describe "Apify key in Settings", type: :request do
     expect_outcome("Works. $5.00 of $5.00 left this month.", saved_anyway: false)
   end
 
+  it "saves a key anyway when Apify answers with an error, with what it said" do
+    stub_request(:get, "#{ApifySpecHelpers::API}/users/me").to_return(**ApifySpecHelpers::APIFY_ERRORS.fetch(:rate_limited))
+
+    save_key
+
+    expect(ApifyKey.new(Setting.current)).to have_attributes(saved?: true, failing?: false)
+    expect_outcome("Apify answered with an error, so the key wasn't tested. Test again later.")
+    expect(shown.at_css(".server-said").text)
+      .to eq("The server said: HTTP 429 rate-limit-exceeded: You have exceeded the rate limit of 60 requests per second")
+  end
+
   it "keeps the saved key on a blank save, without testing it" do
     apify_setting
 

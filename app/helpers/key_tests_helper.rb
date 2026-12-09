@@ -42,7 +42,12 @@ module KeyTestsHelper
       [ "#{name} refused the login. Check you pasted an app password, not your usual password.", app_password_fix(result.subject) ]
     when :password_unreadable
       [ "The saved app password can't be read, because the encryption keys changed. Enter it again.", app_password_fix(result.subject) ]
-    when :no_network then [ "Couldn't reach #{name}. Check this computer is online, then Test again." ]
+    when :no_network
+      if result.server_answered
+        [ "#{name} answered with an error, so the key wasn't tested. Test again later." ]
+      else
+        [ "Couldn't reach #{name}. Check this computer is online, then Test again." ]
+      end
     when :logos_work then [ "Logos work." ]
     when :rejected
       reason = BRANDFETCH_REASONS.fetch(result.server_said, result.server_said)

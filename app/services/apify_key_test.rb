@@ -3,7 +3,8 @@
 # 401 to a wrong key (https://docs.apify.com/api/v2/users-me-get), then this month's limits
 # (https://docs.apify.com/api/v2/users-me-limits-get). Outcomes: :credit_left, with found holding
 # the USD left and the monthly limit; :no_credit once spending reaches the limit; :wrong_key; and
-# :no_network, which also covers any other answer, kept in server_said.
+# :no_network, which also covers any other answer, kept in server_said and marked server_answered,
+# so the owner isn't told to check they're online when Apify did answer.
 class ApifyKeyTest
   def self.call(key) = new(key).call
 
@@ -16,7 +17,9 @@ class ApifyKeyTest
     client.get("/users/me")
     credit(client.get("/users/me/limits"))
   rescue ApifyClient::Failed => failure
-    failure.kind == :wrong_key ? result(:wrong_key) : result(:no_network, server_said: failure.message)
+    return result(:wrong_key) if failure.kind == :wrong_key
+
+    result(:no_network, server_said: failure.message, server_answered: failure.answered?)
   end
 
   private

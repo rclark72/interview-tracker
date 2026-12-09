@@ -28,17 +28,17 @@ RSpec.describe ApifyKeyTest do
     stub_request(:get, "#{ApifySpecHelpers::API}/users/me").to_raise(SocketError.new("getaddrinfo failed"))
 
     expect(described_class.call(ApifySpecHelpers::KEY))
-      .to have_attributes(ok?: false, outcome: :no_network, server_said: "SocketError: getaddrinfo failed")
+      .to have_attributes(ok?: false, outcome: :no_network, server_answered: false, server_said: "SocketError: getaddrinfo failed")
 
     stub_request(:get, "#{ApifySpecHelpers::API}/users/me").to_timeout
 
     expect(described_class.call(ApifySpecHelpers::KEY)).to have_attributes(outcome: :no_network, server_said: /execution expired/)
   end
 
-  it "counts any other answer as not reaching Apify, with what it said" do
+  it "counts any other answer as Apify not reached, telling that it answered and what it said" do
     stub_request(:get, "#{ApifySpecHelpers::API}/users/me").to_return(**ApifySpecHelpers::APIFY_ERRORS.fetch(:rate_limited))
 
     expect(described_class.call(ApifySpecHelpers::KEY))
-      .to have_attributes(outcome: :no_network, server_said: "HTTP 429 rate-limit-exceeded: You have exceeded the rate limit of 60 requests per second")
+      .to have_attributes(outcome: :no_network, server_answered: true, server_said: "HTTP 429 rate-limit-exceeded: You have exceeded the rate limit of 60 requests per second")
   end
 end
