@@ -17,8 +17,16 @@ What the web says about a **Company**: its logo, brand colour, what it does, ind
 _Avoid_: enrichment, company info, research (none of it comes from the owner's **Emails**).
 
 **Contact profile**:
-What LinkedIn says about a **Contact** whose profile the owner has confirmed: their photo, headline, location, current position, past experience, education, about text and skills, their LinkedIn page, and when it was looked up. It is looked up again only when the owner asks, and then replaces what was there. The owner cannot edit it, only say it is not them, which throws it away for good. **Agency** recruiters have none.
+What LinkedIn and the web say about a **Contact** whose profile the owner has confirmed: their photo, headline, location, current position, past experience, education, about text and skills, their LinkedIn page, what reliable sources on the web say about their professional work (each with its source), and when it was looked up. It is looked up again only when the owner asks, and then replaces what was there. The owner cannot edit it, only say it is not them, which throws it away for good, with every **Interviewer brief** built from it. **Agency** recruiters have none.
 _Avoid_: LinkedIn data, enrichment, candidate (the owner is the candidate).
+
+**Owner profile**:
+What LinkedIn says about the owner, from the LinkedIn page they give in Settings. It is what an **Interviewer brief** compares against to find common ground.
+_Avoid_: my profile, résumé, CV.
+
+**Interviewer brief**:
+A short read for the owner on one **Contact** of one **Interview**, written by the LLM from their **Contact profile**, the **Role**, the **Company profile**, the **Interview** and the **Owner profile**: who they are, the common ground, what they are likely to probe, and openers. Written when the **Contact profile** arrives, and written again when it or the **Owner profile** is looked up again, or when the owner asks. A done or cancelled **Interview** keeps its briefs as they were.
+_Avoid_: dossier, research, summary, insight.
 
 **Possible match**:
 A LinkedIn profile that might be a **Contact**'s, found by searching their name, waiting for the owner to say whether it is them. Confirming one makes it the **Contact profile**; the others are kept until the **Contact**'s name or **Company** changes.
