@@ -85,6 +85,10 @@ Rails.application.routes.draw do
     resource :profile, only: %i[create update destroy], module: :contacts do
       resource :photo, only: :show, module: :profiles
     end
+    # Find on LinkedIn and Search again (create), and None of these on the Possible matches
+    # (destroy). This is them confirms a match through the profile's create, as a paste does.
+    resource :linkedin_search, only: :create, module: :contacts
+    resource :possible_matches, only: :destroy, module: :contacts
   end
 
   resources :filtered_emails, only: :index do

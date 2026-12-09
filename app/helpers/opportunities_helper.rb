@@ -29,6 +29,31 @@ module OpportunitiesHelper
   # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
   def contact_initials(contact) = initials_of(contact.display_name)
 
+  # A person's status line on the Interview row (contact profiles spec, section 10): their
+  # headline once their Contact profile is in. Until then, where finding them on LinkedIn stands,
+  # when it is searching, has Possible matches, has no name to search for or found no one; blank
+  # otherwise, as the matching under them says it. matching: whether the matching shows for them
+  # (eligible, with no profile or one LinkedIn has none at).
+  def linkedin_status_line(contact, profile, matching:)
+    return profile.headline if profile&.shows_facts?
+    return unless matching
+
+    case contact.linkedin_matching_state
+    when :searching then "Looking for them on LinkedIn…"
+    when :matches then possible_matches_line(contact)
+    when :email_only then "No name yet, so no search"
+    when :no_one_found, :none_of_these then "Not found on LinkedIn"
+    end
+  end
+
+  def possible_matches_line(contact)
+    matches = contact.possible_matches.size
+    if contact.linkedin_search.name_only? then "#{pluralize(matches, "Possible match")}, by name only"
+    elsif matches == 1 then "1 Possible match: is it #{contact.first_name}?"
+    else "#{matches} Possible matches: is one of them #{contact.first_name}?"
+    end
+  end
+
   # Other Opportunities at the same Company, or via the same Agency.
   def related_opportunities(opportunity)
     scope = Opportunity.unmerged.where.not(id: opportunity.id)

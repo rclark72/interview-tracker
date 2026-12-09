@@ -15,6 +15,7 @@ module LinkedinProfile
   FACTS = %w[name headline location current_title current_company_name current_company_linkedin_url raw photo
              photo_content_type looked_up_at].freeze
   SKILLS_SHOWN = 10
+  URL_PREFIX = "https://www.linkedin.com/in/"
   PROFILE_URL = %r{\A(?:https?://)?(?:[a-z0-9-]+\.)?linkedin\.com/in/([^/?#\s]+)}i
   NOT_A_PROFILE = "That isn't a LinkedIn profile address, such as linkedin.com/in/their-name".freeze
 
@@ -39,15 +40,18 @@ module LinkedinProfile
     # trailing slash, from any subdomain (section 4). nil for anything else.
     def normalize_url(pasted)
       slug = pasted.to_s.strip.match(PROFILE_URL)&.captures&.first
-      "https://www.linkedin.com/in/#{slug.downcase.gsub(/%\h\h/, &:upcase)}" if slug
+      "#{URL_PREFIX}#{slug.downcase.gsub(/%\h\h/, &:upcase)}" if slug
     end
+
+    # The slug of a normalized LinkedIn profile address, as linkedin.com/in/<slug> shows it.
+    def slug_of(url) = url.delete_prefix(URL_PREFIX)
   end
 
   # Points the profile at url, already normalised, ready for a lookup: a new URL clears the facts
   # the old one brought, so they never show under it.
   def assign_url(url)
     assign_attributes(FACTS.index_with(nil)) unless linkedin_url == url
-    assign_attributes(linkedin_url: url, slug: url.delete_prefix("https://www.linkedin.com/in/"),
+    assign_attributes(linkedin_url: url, slug: self.class.slug_of(url),
                       status: :looking_up, failure_reason: nil)
   end
 
