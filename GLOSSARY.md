@@ -17,7 +17,7 @@ What the web says about a **Company**: its logo, brand colour, what it does, ind
 _Avoid_: enrichment, company info, research (none of it comes from the owner's **Emails**).
 
 **Contact profile**:
-What LinkedIn and the web say about a **Contact** whose profile the owner has confirmed: their photo, headline, location, current position, past experience, education, about text and skills, their LinkedIn page, what reliable sources on the web say about their professional work (each with its source), and when it was looked up. It is looked up again only when the owner asks, and then replaces what was there. The owner cannot edit it, only say it is not them, which throws it away for good, with every **Interviewer brief** built from it. **Agency** recruiters have none.
+What LinkedIn and the web say about a **Contact** whose profile the owner has confirmed: their photo, headline, location, current position, past experience, education, about text and skills, their LinkedIn page, what reliable sources on the web say about their professional work (each with its source), and when it was looked up. It is looked up again only when the owner asks, and then replaces what was there. The owner cannot edit it, only say it is not them, which throws it away for good, with every **Interviewer brief** built from it. It stays with the person when their **Company** or **Agency** changes. When two **Contacts** with different ones are merged, the owner picks which to keep, and the other is thrown away as not them. **Agency** recruiters are never looked up.
 _Avoid_: LinkedIn data, enrichment, candidate (the owner is the candidate).
 
 **Owner profile**:
