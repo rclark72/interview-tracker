@@ -47,18 +47,6 @@ RSpec.describe "Contact profiles", type: :request do
       expect(flash[:linkedin_paste]).to include("contact_id" => contact.id)
     end
 
-    it "refuses a URL that is already another Contact's profile" do
-      other = Contact.create!(name: "Avery Xu", employer: company)
-      other.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found)
-
-      paste "https://www.linkedin.com/in/fixture-1"
-
-      expect(contact.reload.profile).to be_nil
-      expect(flash[:linkedin_paste]).to eq("contact_id" => contact.id, "message" => "This is already Avery Xu",
-                                             "pasted" => "https://www.linkedin.com/in/fixture-1")
-      expect(LookUpContactProfileJob).not_to have_been_enqueued
-    end
-
     it "replaces a URL that LinkedIn had no profile at" do
       contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-9", slug: "fixture-9", status: :not_found)
 

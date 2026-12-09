@@ -182,7 +182,9 @@ class AutomaticMerge < ApplicationRecord
       end
     end
 
-    # Interviews folded into one on the other side come back as they were before the merge.
+    # Interviews folded into one on the other side come back as they were before the merge. Putting
+    # their Contacts back on them writes each a fresh Interviewer brief while it is proposed or
+    # scheduled (InterviewContact, ContactProfile#put_on; contact profiles spec, section 8).
     def restore_folded_interviews
       @data["interviews"].each do |attributes|
         owner = attributes["side"] == "other" ? @other : @kept

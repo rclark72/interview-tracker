@@ -27,10 +27,14 @@ class MergesController < ApplicationController
   def find_records
     @record = merge_scope.find(params[:"#{merge_scope.model_name.singular}_id"])
     @other = merge_scope.where.not(id: @record.id).find(params[:other_id]) if params[:other_id].present?
-    @merge = HandMerge.between(@record, @other) if @other
+    @merge = HandMerge.between(@record, @other, settled_profile:) if @other
   rescue HandMerge::NotMergeable => error
     redirect_to after_merge_path(@record), alert: error.message
   end
+
+  # A Contact profile the owner settled before the picker opened, as HandMerge.between takes it.
+  # Only Contacts have one (Contacts::MergesController).
+  def settled_profile = nil
 
   # [title, records] pairs for the picker, leaving out empty groups.
   def picker_groups

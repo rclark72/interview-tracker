@@ -63,9 +63,18 @@ class LinkedinSearch < ApplicationRecord
     start_if_due(contact)
   end
 
-  # A Contact merge (section 4): the kept Contact keeps its own search, or takes the other's, and
-  # its Possible matches lose any URL either Contact rejected, which it now remembers.
+  # A Contact merge (sections 4 and 8), once the two sides' Possible matches and rejected URLs are
+  # combined on the kept Contact: with a confirmed Contact profile kept, the Possible matches and
+  # the search are dropped. Without one, or with one LinkedIn has no profile at, the kept Contact keeps its own search, or takes the other's, and its
+  # Possible matches lose any URL either Contact rejected. A picked name or Company that differs
+  # from the kept side's searches again, as any name or Company change does (reset!).
   def self.merged!(kept, other)
+    if ContactProfile.find_by(contact_id: kept.id)&.confirmed?
+      PossibleMatch.where(contact_id: kept.id).delete_all
+      where(contact_id: [ kept.id, other.id ]).delete_all
+      return
+    end
+
     where(contact_id: other.id).update_all(contact_id: kept.id) unless exists?(contact_id: kept.id)
     kept.possible_matches.where(linkedin_url: kept.rejected_linkedin_urls.select(:linkedin_url)).delete_all
   end

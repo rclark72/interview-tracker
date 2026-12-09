@@ -6,7 +6,8 @@
     (section 7). eligible: whether they can be looked up (ContactProfile.eligible?). key_saved:
     whether an Apify key is saved; once it is removed only a profile already in shows, with its
     briefs but no Look up again and no lookup state (section 9). key_failing: whether the Apify key
-    is failing, said at the top of the profile fold. %>
+    is failing, said at the top of the profile fold. A paste of another Contact's Contact profile
+    offers to merge the two (section 8). %>
 <% interview = local_assigns[:interview] %>
 <% paste_refusal = flash[:linkedin_paste] if flash[:linkedin_paste].is_a?(Hash) && flash[:linkedin_paste]["contact_id"] == contact.id %>
 <% look_up_again = capture do %>
@@ -31,7 +32,19 @@
 <% if eligible && (profile.nil? || profile.not_found?) %>
   <%= render "opportunities/possible_matches", contact:, pasted: paste_refusal&.dig("pasted") %>
 <% end %>
-<% if paste_refusal %><p class="sm lp-refused"><%= paste_refusal["message"] %></p><% end %>
+<% if (merge = paste_refusal&.dig("merge")) %>
+  <%# Already another Contact's Contact profile (section 8): Merge them opens the merge picker with
+      that profile settled (ContactProfile::TakenByAnotherContact#merge_params); Not now confirms
+      nothing, only puts the question away, and leaves the Possible matches. %>
+  <div class="sm lp-refused lp-merge" data-controller="dismiss">
+    <p><%= paste_refusal["message"] %></p>
+    <div class="row">
+      <%= link_to "Merge them", new_contact_merge_path(contact, **merge.symbolize_keys, from: @opportunity&.id),
+                  class: "btn sm pri", data: { turbo_frame: "merge_dialog" } %>
+      <button type="button" class="sm" data-action="dismiss#dismiss">Not now</button>
+    </div>
+  </div>
+<% elsif paste_refusal %><p class="sm lp-refused"><%= paste_refusal["message"] %></p><% end %>
 <% if profile&.shows_facts? %>
   <% if interview && profile.shows_brief_on?(interview) %>
     <%= render "opportunities/interviewer_brief", brief: profile.brief_for(interview), interview:, open: local_assigns[:open_brief] %>

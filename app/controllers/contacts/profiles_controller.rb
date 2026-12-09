@@ -2,7 +2,8 @@
 # list (docs/contact-profiles-spec.md sections 4, 5 and 10): Paste their LinkedIn URL, or This is
 # them on a Possible match, which posts its URL as a paste would; Look up again; and Not them. A
 # paste is only for someone ContactProfile.eligible?, and Look up again only while an Apify key is
-# saved; Not them works on any profile kept. A refused paste is said beside that person's paste box.
+# saved; Not them works on any profile kept. A refused paste is said beside that person's paste box;
+# one that is already another Contact's Contact profile asks whether to merge the two (section 8).
 # While the Apify key is failing a paste and Look up again still count, and wait for the key
 # (section 9).
 class Contacts::ProfilesController < ApplicationController
@@ -18,6 +19,8 @@ class Contacts::ProfilesController < ApplicationController
                                                            notice: "Looking up #{@contact.display_name} on LinkedIn. It takes a minute or so.")
   rescue ContactProfile::Refused => refusal
     flash[:linkedin_paste] = { "contact_id" => @contact.id, "message" => refusal.message, "pasted" => params[:linkedin_url].to_s.truncate(200) }
+    # Already another Contact's: the merge is offered, with that Contact profile settled (section 8).
+    flash[:linkedin_paste]["merge"] = refusal.merge_params if refusal.is_a?(ContactProfile::TakenByAnotherContact)
     redirect_back_or_to root_path
   end
 

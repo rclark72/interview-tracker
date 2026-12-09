@@ -47,15 +47,30 @@ class ContactProfile < ApplicationRecord
     on_interview.distinct.pluck(:id).to_set | hiring_managers.distinct.pluck(:id)
   end
 
+  # A paste or This is them naming a URL that is already another Contact's Contact profile: two
+  # Contacts never share one, so nothing is confirmed and the owner is asked "This is already
+  # {other Contact}. Merge them?" (section 8). profile: the other Contact's.
+  class TakenByAnotherContact < Refused
+    attr_reader :profile
+
+    def initialize(profile)
+      @profile = profile
+      super("This is already #{profile.contact.display_name}. Merge them?")
+    end
+
+    # The Contact merge it offers, as new_contact_merge_path takes it: with the other Contact, and
+    # this Contact profile settled (MergesController#settled_profile).
+    def merge_params = { "other_id" => profile.contact_id, "profile_id" => profile.id }
+  end
+
   # Confirms the pasted URL as contact's Contact profile and starts the lookup. A paste counts as
   # confirmed, even of a URL once said to be not them. A new URL clears the facts the old one
-  # brought, so they never show under it. Raises Refused for anything but a LinkedIn
-  # profile address, or for one already another Contact's: two Contacts never share one (the
-  # merge it calls for is section 8's).
+  # brought, so they never show under it. Raises Refused for anything but a LinkedIn profile
+  # address, and TakenByAnotherContact for one already another Contact's.
   def self.paste!(contact, pasted)
     url = normalize_url(pasted) or raise Refused, NOT_A_PROFILE
     other = where(linkedin_url: url).where.not(contact:).first
-    raise Refused, "This is already #{other.contact.display_name}" if other
+    raise TakenByAnotherContact, other if other
 
     profile = contact.profile || contact.build_profile
     transaction do
@@ -65,6 +80,27 @@ class ContactProfile < ApplicationRecord
     end
     profile.tap(&:look_up_later)
   end
+
+  # Two Contacts' Contact profiles become one in a Contact merge (section 8): picked, or else the
+  # only confirmed one, or else the kept Contact's, goes to kept. The other is deleted, with every
+  # Interviewer brief built from it, done and cancelled Interviews' too, and its URL is remembered
+  # as Not them for kept. The rejected URLs themselves are combined with the rest of the merge, so
+  # the URL kept stays rejected if either side once rejected it, as "Rejections from both sides are
+  # combined" says.
+  def self.merge!(kept, other, picked: nil)
+    profiles = where(contact: [ kept, other ]).sort_by { _1.contact_id == kept.id ? 0 : 1 }
+    picked ||= profiles.find(&:confirmed?) || profiles.first
+    (profiles - [ picked ]).each do |dropped|
+      kept.rejected_linkedin_urls.find_or_create_by!(linkedin_url: dropped.linkedin_url)
+      dropped.destroy!
+    end
+    picked&.update!(contact: kept)
+    [ kept, other ].each { _1.association(:profile).reset }
+  end
+
+  # Whether it stands as the Contact's, the "confirmed profile" of section 8: anything but one
+  # LinkedIn has no profile at, which shows the Possible matches again with Search again (section 5).
+  def confirmed? = !not_found?
 
   # A new URL clears the web findings the old one brought too (LinkedinProfile#assign_url).
   def assign_url(url)
@@ -92,16 +128,25 @@ class ContactProfile < ApplicationRecord
 
   # Writes its Interviewer briefs in the background (section 7), once it has arrived with its web
   # findings: one for every proposed or scheduled Interview the Contact is on, new or again. Done
-  # and cancelled Interviews keep theirs as they were.
+  # and cancelled Interviews keep theirs as they were. While its web findings are still being
+  # looked up nothing is written: they write them once they land.
   def write_briefs_later
-    return unless shows_facts?
-
-    contact.interviews.open_status.find_each { InterviewerBrief.write_later(_1, self) }
+    contact.interviews.open_status.find_each { write_brief_later(_1) }
   end
 
-  # The Contact was put on interview: its brief is written now if the profile is in, unless its web
-  # findings are still being looked up, which writes it once they land.
+  # The Contact was put on interview: its brief is written now, unless it already has one there
+  # that is written or being written. Only an Interview fold puts a Contact on an Interview that
+  # holds their brief, which it brought along from the Interview folded away (section 8: the kept
+  # Interview "takes the other's" brief); one that had failed is written again. No Contact is taken
+  # off an Interview and put back, so no brief is kept from before.
   def put_on(interview)
+    existing = briefs.find_by(interview:)
+    write_brief_later(interview) unless existing && !existing.failed?
+  end
+
+  # Writes its brief for interview, new or again, if the interview is proposed or scheduled and the
+  # profile is in, unless its web findings are still being looked up, which writes it once they land.
+  def write_brief_later(interview)
     InterviewerBrief.write_later(interview, self) if shows_facts? && !web_findings_looking_up? && interview.open?
   end
 

@@ -96,7 +96,17 @@ shows as "Brief for this {kind}" above the "LinkedIn profile" fold, open on the 
 scheduled Interview, with Rewrite. Looking up the Contact profile or the Owner profile again,
 pasting another LinkedIn URL, or clearing the Owner profile rewrites the briefs of proposed and
 scheduled Interviews; done and cancelled ones keep theirs, with no Rewrite, and Not them deletes
-them all. While the LLM key is failing they wait for it. Next to the key, "Your LinkedIn URL"
+them all. While the LLM key is failing they wait for it. A LinkedIn URL that is already another
+person's Contact profile confirms nothing and asks "This is already {other Contact}. Merge them?"; Merge
+them opens the Contact merge with that profile settled. In a Contact merge where both have a
+Contact profile, "LinkedIn profile" is a choice (the kept side's by default), unless only one is
+confirmed (LinkedIn has a profile at its address), which is kept as the only one is; the one not
+picked is deleted, with its briefs, and remembered as not them. Rejected URLs are combined, Possible
+matches are dropped once a confirmed profile is kept (combined otherwise), a picked name or Company that differs
+searches again, and the kept profile writes fresh briefs for proposed and scheduled Interviews. An
+Interview fold keeps the kept Interview's brief per person and takes the other's where it has
+none; undoing a fold or an Automatic merge writes fresh briefs for the Interview that splits off
+while it is proposed or scheduled. Next to the key, "Your LinkedIn URL"
 looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
 headline and when it was looked up, with Look up again, and saving the field blank deletes it.
 While the key is failing, only the Apify calls wait: a confirm, a paste, Find on LinkedIn and Look
