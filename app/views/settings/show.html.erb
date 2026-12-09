@@ -214,4 +214,39 @@
     <%= render "settings/key_test", result: @key_test if @key_test_form == "brandfetch" %>
   <% end %>
 </section>
+
+<section class="settings-section">
+  <h2>Contact profiles</h2>
+  <p class="mute">Contact profiles come from the public LinkedIn pages of the people you interview
+    with, through Apify on your own account. Create an API key in the
+    <a href="<%= ApifyKey::CONSOLE_KEYS_URL %>" target="_blank" rel="noopener">Apify console</a>
+    and paste it here. Without one, Interviews show names only.</p>
+
+  <% apify_key = ApifyKey.new(@setting) %>
+  <%= form_with model: @setting, url: settings_apify_key_path, method: :patch, id: "apify",
+                class: "settings-card panel" do |form| %>
+    <div class="field">
+      <%= form.label :apify_api_key do %>
+        Apify key
+        <% if apify_key.saved? %>
+          <span class="status status-<%= apify_key.failing? ? "failing" : "connected" %>"><%= apify_key.failing? ? "Failing" : "Working" %></span>
+        <% end %>
+      <% end %>
+      <%= form.password_field :apify_api_key, value: nil, autocomplete: "off",
+            placeholder: secret_placeholder(apify_key.saved?, "Not saved") %>
+      <span class="sm mute">Looks up the public LinkedIn profiles of people you interview with, through
+        your Apify account. How you use it is up to you.</span>
+    </div>
+    <div class="row">
+      <%= form.submit "Save" %>
+      <% if apify_key.saved? %>
+        <%# Each button's _method comes after the form's hidden one. %>
+        <%= form.button "Test again", formaction: test_settings_apify_key_path, name: "_method", value: "post",
+              data: { turbo_submits_with: "Testing…" } %>
+        <%= form.button "Remove", formaction: settings_apify_key_path, name: "_method", value: "delete", class: "link" %>
+      <% end %>
+    </div>
+    <%= render "settings/key_test", result: @key_test if @key_test_form == "apify" %>
+  <% end %>
+</section>
 </main>

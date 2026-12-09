@@ -1,5 +1,6 @@
 # The owner-facing copy for each key test outcome, word for word from issue #113 and
-# docs/onboarding-spec.md section 5: the sentence, the fix with its deep link, and whether it ends
+# docs/onboarding-spec.md section 5 (the Apify key's from docs/contact-profiles-spec.md section 3):
+# the sentence, the fix with its deep link, and whether it ends
 # "Saved anyway". Every failure but an unreadable password ends with it: that password was saved
 # before, not by this attempt, and needs entering again.
 module KeyTestsHelper
@@ -15,9 +16,11 @@ module KeyTestsHelper
     "quota_exceeded" => "quota exceeded"
   }.freeze
   BRANDFETCH_FIX = [ "Open Brandfetch", "https://developers.brandfetch.com/register" ].freeze
+  # What was tested, by subject, besides an Inbox provider.
+  SUBJECT_NAMES = { "brandfetch" => "Brandfetch", "apify" => "Apify" }.freeze
 
   def key_test_copy(result)
-    name = result.subject == "brandfetch" ? "Brandfetch" : Inbox::PROVIDER_NAMES.fetch(result.subject)
+    name = SUBJECT_NAMES.fetch(result.subject) { Inbox::PROVIDER_NAMES.fetch(result.subject) }
     message, fix = key_test_message(result, name)
     KeyTestCopy.new(message:, fix_label: fix&.first, fix_url: fix&.last,
                     saved_anyway: !result.ok? && result.outcome != :password_unreadable)
@@ -44,6 +47,10 @@ module KeyTestsHelper
     when :rejected
       reason = BRANDFETCH_REASONS.fetch(result.server_said, result.server_said)
       [ "Brandfetch rejected this client ID (#{reason}). Copy it again from the Brandfetch dashboard.", BRANDFETCH_FIX ]
+    when :credit_left then [ "Works. #{apify_credit(result)} left this month." ]
+    when :wrong_key
+      [ "Apify doesn't recognise this key. Copy it again from the Apify console.", [ "Open API keys", ApifyKey::CONSOLE_KEYS_URL ] ]
+    when :no_credit then [ "No credit left this month: #{apify_credit(result, spent: true)} spent.", [ "Open Billing", ApifyKey::CONSOLE_BILLING_URL ] ]
     end
   end
 
@@ -53,6 +60,12 @@ module KeyTestsHelper
     label = { "gmail" => "Open App passwords", "proton" => "How Bridge works" }
               .fetch(provider) { "Create an app password for #{Inbox::PROVIDER_NAMES.fetch(provider)}" }
     [ label, url ]
+  end
+
+  # An Apify key's credit this month, "$3.75 of $5.00", from what's left or, with spent, what's gone.
+  def apify_credit(result, spent: false)
+    left, limit = result.found
+    "#{number_to_currency(spent ? limit - left : left)} of #{number_to_currency(limit)}"
   end
 
   # "[Gmail]/All Mail" as "All Mail", "INBOX" as "Inbox".

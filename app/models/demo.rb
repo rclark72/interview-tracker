@@ -5,9 +5,9 @@
 # as demo, the owner's time zone is put aside for the browser's, and DemoLoader loads the made-up
 # job search. Reset demo loads it again with fresh dates; Set it up for real wipes it, leaves the
 # Demo and gives back the owner's time zone. Both ways out keep what the owner saved for real: the
-# LLM keys (with the model in use and what their tests found), the Brandfetch client ID, an Inbox
-# with no mail read and how far setup got, so the checklist opens where they left it. The rest of
-# Settings goes back to its defaults.
+# LLM keys (with the model in use and what their tests found), the Brandfetch client ID, the Apify
+# key, an Inbox with no mail read and how far setup got, so the checklist opens where they left it.
+# The rest of Settings goes back to its defaults.
 #
 # The Demo is only ever loaded on an empty tracker, so every row but Settings and an Inbox with no
 # mail read (one left from an unfinished setup) is demo data, and wiping it empties every table.
@@ -16,7 +16,7 @@ module Demo
   # (Sync), extracting Emails, Send on, an Inbox's Test connection and adding an Inbox, plus Look up
   # again. Pages show "Not available in demo" in place of each button (ApplicationHelper#outside_demo),
   # controllers refuse them (ApplicationController.not_available_in_demo), and the jobs check
-  # allows?. Everything else runs: Company profile lookups and the LLM and Brandfetch key tests do
+  # allows?. Everything else runs: Company profile lookups and the LLM, Brandfetch and Apify key tests do
   # once their key is saved, as Settings stays open in the Demo.
   NOT_AVAILABLE = %i[sync extraction send_on test_connection add_inbox look_up_again].freeze
 
@@ -36,11 +36,11 @@ module Demo
   end
 
   # What the owner saved for real, kept through Reset demo and Set it up for real: the LLM keys,
-  # with the model in use and what their tests found, the Brandfetch client ID, and how far setup
-  # got, so the checklist opens where they left it.
+  # with the model in use and what their tests found, the Brandfetch client ID, the Apify key and
+  # whether it is failing, and how far setup got, so the checklist opens where they left it.
   def kept_settings
     [ *Setting::KEY_COLUMNS.values, *LlmKey.status_columns, :llm_model, :brandfetch_client_id,
-      :setup_steps, :setup_step, :setup_finish_later_at, :time_zone_before_demo, :id, :created_at, :updated_at ].map(&:to_s)
+      :apify_api_key, :apify_key_failure, :setup_steps, :setup_step, :setup_finish_later_at, :time_zone_before_demo, :id, :created_at, :updated_at ].map(&:to_s)
   end
 
   # Try it with demo data is offered only on an empty tracker before setup finishes. Leaving wipes
