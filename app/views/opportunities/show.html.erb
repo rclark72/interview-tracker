@@ -59,41 +59,11 @@
     <section class="panel pad" aria-labelledby="interviews-heading">
       <h2 id="interviews-heading">Interviews</h2>
       <% if o.interviews.any? %>
-        <div class="rcards">
-          <% interviews = o.interviews_in_order %>
-          <% rounds = interviews.reject(&:cancelled?) %>
-          <% interviews.each do |interview| %>
-            <div class="rc <%= interview.status %>">
-              <div class="sm mute"><%= "Round #{rounds.index(interview) + 1} · " unless interview.cancelled? %><%= interview.status.humanize %></div>
-              <b><%= interview.kind.humanize %></b>
-              <% if interview.starts_at %>
-                <div class="sm"><%= interview.starts_at.in_time_zone.strftime("%a %-d %b, %-I:%M %p") %></div>
-              <% end %>
-              <% if interview.earlier_times.any? %>
-                <div class="sm mute">Moved from <% interview.earlier_times.each_with_index do |time, i| %><%= ", " if i.positive? %><s><%= time.in_time_zone.strftime("%a %-d %b, %-I:%M %p") %></s><% end %></div>
-              <% end %>
-              <% if interview.contacts.any? %>
-                <div class="sm mute"><%= interview.contacts.map(&:display_name).to_sentence %></div>
-              <% end %>
-              <% if interview.notes.present? %><div class="sm"><%= interview.notes %></div><% end %>
-              <% if interview.starts_at %>
-                <%= link_to ".ics", interview_path(interview, format: :ics), class: "sm", download: true %>
-              <% end %>
-              <% others = interviews - [ interview ] %>
-              <% if others.any? %>
-                <details class="sm fold">
-                  <summary class="mute">Same as…</summary>
-                  <%= form_with url: interview_fold_path(interview),
-                        data: { turbo_confirm: "Fold these two into one Interview? This can't be undone." } do %>
-                    <%= label_tag "into_id_#{interview.id}", "Same Interview as", class: "mute" %>
-                    <%= select_tag :into_id, options_for_select(others.map { [ interview_title(_1), _1.id ] }),
-                          id: "into_id_#{interview.id}" %>
-                    <button>Fold into one</button>
-                  <% end %>
-                </details>
-              <% end %>
-            </div>
-          <% end %>
+        <% interviews = o.interviews_in_order %>
+        <% rounds = interviews.reject(&:cancelled?) %>
+        <% parts = o.participants.sort_by { Participant.parts.keys.index(_1.part) }.group_by(&:contact_id) %>
+        <div class="irows">
+          <%= render partial: "interview", collection: interviews, locals: { interviews:, rounds:, parts: } %>
         </div>
       <% else %>
         <p class="mute">No Interviews yet.</p>

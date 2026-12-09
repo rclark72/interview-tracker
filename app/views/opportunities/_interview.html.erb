@@ -1,0 +1,46 @@
+<%# One Interview as a wide row: its own lines on the left, every Contact on it on the right
+    (below, on a phone). Each person is the slot their Contact profile and brief fill later. %>
+<div class="rc ir <%= interview.status %>">
+  <div class="ir-lines">
+    <div class="sm mute"><%= "Round #{rounds.index(interview) + 1} · " unless interview.cancelled? %><%= interview.status.humanize %></div>
+    <b><%= interview.kind.humanize %></b>
+    <% if interview.starts_at %>
+      <div class="sm"><%= interview.starts_at.in_time_zone.strftime("%a %-d %b, %-I:%M %p") %></div>
+    <% end %>
+    <% if interview.earlier_times.any? %>
+      <div class="sm mute">Moved from <% interview.earlier_times.each_with_index do |time, i| %><%= ", " if i.positive? %><s><%= time.in_time_zone.strftime("%a %-d %b, %-I:%M %p") %></s><% end %></div>
+    <% end %>
+    <% if interview.notes.present? %><div class="sm"><%= interview.notes %></div><% end %>
+    <% if interview.starts_at %>
+      <%= link_to ".ics", interview_path(interview, format: :ics), class: "sm", download: true %>
+    <% end %>
+    <% others = interviews - [ interview ] %>
+    <% if others.any? %>
+      <details class="sm fold">
+        <summary class="mute">Same as…</summary>
+        <%= form_with url: interview_fold_path(interview),
+              data: { turbo_confirm: "Fold these two into one Interview? This can't be undone." } do %>
+          <%= label_tag "into_id_#{interview.id}", "Same Interview as", class: "mute" %>
+          <%= select_tag :into_id, options_for_select(others.map { [ interview_title(_1), _1.id ] }),
+                id: "into_id_#{interview.id}" %>
+          <button>Fold into one</button>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+  <% if interview.contacts.any? %>
+    <ul class="plain ir-people">
+      <% interview.contacts.each do |contact| %>
+        <% their_parts = parts.fetch(contact.id, []).map { _1.part.humanize } %>
+        <% status = contact.addresses.first&.address if contact.name.present? %>
+        <li class="ir-person">
+          <span class="ir-av" aria-hidden="true"><%= contact_initials(contact) %></span>
+          <div>
+            <div><b><%= contact.display_name %></b><% if their_parts.any? %> <span class="sm mute">· <%= their_parts.join(", ") %></span><% end %></div>
+            <% if status %><div class="sm mute ir-status"><%= status %></div><% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

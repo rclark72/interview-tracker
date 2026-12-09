@@ -21,6 +21,11 @@ module OpportunitiesHelper
     [ interview.kind.humanize, interview.status, time ].compact.join(" · ")
   end
 
+  # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
+  def contact_initials(contact)
+    contact.display_name.to_s.split(/[\s.@_-]+/).compact_blank.map { _1[0] }.join.first(2).upcase
+  end
+
   # Other Opportunities at the same Company, or via the same Agency.
   def related_opportunities(opportunity)
     scope = Opportunity.unmerged.where.not(id: opportunity.id)
