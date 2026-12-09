@@ -38,4 +38,6 @@ Settings says so in one line under the Apify key.
   out.
 - Photos are copied, unlike ADR 0001's logos, which are hotlinked because Brandfetch's terms require
   it. LinkedIn's photo links expire, so a hotlinked photo would break.
-- Agency recruiters are never looked up, and the Demo never calls Apify.
+- Agency recruiters are never looked up, and the Demo never calls Apify to look anyone up. Saving
+  an Apify key in the Demo runs only the key's free test, which looks nobody up, and nothing
+  catches up (contact profiles spec, section 11).

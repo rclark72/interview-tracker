@@ -107,5 +107,9 @@ Rails.application.routes.draw do
     resource :brandfetch, only: :update, module: :settings do
       post :test
     end
+    # Saving the Apify key tests it straight away; a blank save keeps the saved one.
+    resource :apify_key, only: %i[update destroy], module: :settings do
+      post :test
+    end
   end
 end

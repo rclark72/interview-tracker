@@ -1,6 +1,7 @@
 # The app's single row of settings: one LLM API key per provider, kept encrypted, with its status
-# (read and written through LlmKey), the model in use, the Quiet period of each Stage past Prospect, and the time zone
-# pages show times in. Saved keys are never shown again, only replaced.
+# (read and written through LlmKey), the Apify key, kept encrypted with its status (ApifyKey), the
+# model in use, the Quiet period of each Stage past Prospect, and the time zone pages show times
+# in. Saved keys are never shown again, only replaced.
 class Setting < ApplicationRecord
   include SetupProgress
 
@@ -17,18 +18,23 @@ class Setting < ApplicationRecord
     "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite", price: { input: 0.25, output: 1.50 } }
   }.freeze
   KEY_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_api_key" }.freeze
+  # Every API key column, kept encrypted: the LLM keys and the Apify key.
+  API_KEY_COLUMNS = [ *KEY_COLUMNS.values, :apify_api_key ].freeze
   # Days each Stage can go without hearing from the other side before it becomes Ghosted. A
   # Prospect waits on the owner, so it has none.
   QUIET_DAYS_COLUMNS = Stage::CAN_GO_QUIET.index_with { |stage| :"#{stage}_quiet_days" }.freeze
 
-  encrypts(*KEY_COLUMNS.values)
-  KEY_COLUMNS.each_value { |column| normalizes column, with: ->(key) { key.strip } }
+  encrypts(*API_KEY_COLUMNS)
+  API_KEY_COLUMNS.each { |column| normalizes column, with: ->(key) { key.strip } }
 
   # Set while LlmKey#tested! saves a passing test of the key in use, so the save catches up.
   attr_accessor :passed_llm_key_test
 
   # A new key clears what was known about the old one.
-  before_save { LLM_PROVIDERS.each_key { LlmKey.new(self, _1).reset_if_replaced } }
+  before_save do
+    LLM_PROVIDERS.each_key { LlmKey.new(self, _1).reset_if_replaced }
+    ApifyKey.new(self).reset_if_replaced
+  end
   # What waited for the key in use catches up once it works again (LlmKey#catch_up_due?).
   after_update_commit :catch_up_llm_key
 

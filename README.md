@@ -32,8 +32,8 @@ setting up banner) loads the Demo instead: a made-up job search at real companie
 no Email is extracted, and Test connection, Check this email, Look up again and Add Inbox are not
 available. Company logos and profiles are fetched only once their key is saved in Settings. The
 demo banner's **Reset demo** loads it again with fresh dates; **Set it up for real** wipes it and
-opens the checklist where you left it. Both keep the LLM keys, the Brandfetch client ID and an
-Inbox with no mail read. `bin/rails db:seed` starts the same Demo, with its banner, on an empty tracker.
+opens the checklist where you left it. Both keep the LLM keys, the Brandfetch client ID, the Apify
+key and an Inbox with no mail read. `bin/rails db:seed` starts the same Demo, with its banner, on an empty tracker.
 
 ```sh
 bin/dev   # starts the app again later: web (PORT, default 3000), Sidekiq and Redis (REDIS_PORT, default 6379)
@@ -68,6 +68,12 @@ size, funding, links and its homepage's brand colour, from the LLM in use with w
 5 searches a lookup on Anthropic). Companies that existed before are looked up once when Sidekiq
 starts with the sync schedule on. Logos need a free Brandfetch client ID, saved in Settings; without
 one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profiles-from-the-web.md).
+
+Contact profiles come from LinkedIn through Apify, on the owner's own Apify key saved in Settings.
+Saving it tests it for free (the account and this month's credit left), and Settings shows it
+working or failing beside the field; Test again retries it. Without a key, Contact profiles stay
+hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
+[the spec](docs/contact-profiles-spec.md).
 
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the
 Review list, once every Email from before that moment has been extracted. There is no Flag when the
