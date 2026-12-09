@@ -45,7 +45,7 @@ module Demo
   # got, so the checklist opens where they left it.
   def kept_settings
     [ *Setting::KEY_COLUMNS.values, *LlmKey.status_columns, :llm_model, :brandfetch_client_id,
-      :apify_api_key, :apify_key_failure, :apify_search_everyone_due, :setup_steps, :setup_step, :setup_finish_later_at, :time_zone_before_demo, :id, :created_at, :updated_at ].map(&:to_s)
+      :apify_api_key, *ApifyKey.status_columns, :apify_search_everyone_due, :setup_steps, :setup_step, :setup_finish_later_at, :time_zone_before_demo, :id, :created_at, :updated_at ].map(&:to_s)
   end
 
   # Try it with demo data is offered only on an empty tracker before setup finishes. Leaving wipes

@@ -112,12 +112,12 @@ RSpec.describe "Contact profiles", type: :request do
     end
 
     it "waits for the Apify key when looked up again while it is failing, keeping what it shows" do
-      Setting.current.update!(apify_key_failure: "no_credit")
+      Setting.current.update!(apify_key_failure: "no_credits")
 
       patch contact_profile_path(contact), headers: from_page
 
       expect(response).to redirect_to(opportunity_path(opportunity))
-      expect(profile.reload).to have_attributes(status: "failed", failure_reason: "no_credit", headline: "Invented headline 1")
+      expect(profile.reload).to have_attributes(status: "failed", failure_reason: "no_credits", headline: "Invented headline 1")
       expect(LookUpContactProfileJob).not_to have_been_enqueued
     end
 
@@ -287,7 +287,7 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
 
   it "says it waits for the Apify key when the key is to blame, linking to it" do
     contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :failed,
-                            failure_reason: "no_credit")
+                            failure_reason: "no_credits")
 
     state = person.at_css(".lp-state")
     expect(state.text.squish).to eq("Waiting for your Apify key")
@@ -316,7 +316,7 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
 
   it "says the Apify key is failing at the top of the profile fold, linking to it" do
     found_profile
-    Setting.current.update!(apify_key_failure: "no_credit")
+    Setting.current.update!(apify_key_failure: "no_credits")
 
     warning = person.at_css("details.lp > summary + .lp-key-failing")
     expect(warning.text.squish).to eq("Apify key failing")
@@ -324,7 +324,7 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
   end
 
   it "offers no paste box or Find on LinkedIn once the Apify key is removed" do
-    contact.create_linkedin_search!(first_name: "Avery", last_name: "Blake", status: :failed, failure_reason: "no_credit")
+    contact.create_linkedin_search!(first_name: "Avery", last_name: "Blake", status: :failed, failure_reason: "no_credits")
     Setting.current.update!(apify_api_key: nil)
 
     shown = person

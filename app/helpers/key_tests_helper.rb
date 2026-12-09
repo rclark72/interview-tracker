@@ -55,7 +55,7 @@ module KeyTestsHelper
     when :credit_left then [ "Works. #{apify_credit(result)} left this month." ]
     when :wrong_key
       [ "Apify doesn't recognise this key. Copy it again from the Apify console.", [ "Open API keys", ApifyKey::CONSOLE_KEYS_URL ] ]
-    when :no_credit then [ "No credit left this month: #{apify_credit(result, spent: true)} spent.", [ "Open Billing", ApifyKey::CONSOLE_BILLING_URL ] ]
+    when :no_credits then [ "No credit left this month: #{apify_credit(result, spent: true)} spent.", [ "Open Billing", ApifyKey::CONSOLE_BILLING_URL ] ]
     end
   end
 

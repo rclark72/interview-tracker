@@ -52,7 +52,7 @@ module ApifySpecHelpers
   # One of the ways an actor call fails, for actor.
   def stub_apify_failure(failure, actor: ApifyClient::PROFILE_ACTOR)
     case failure
-    when :wrong_key, :no_credit, :memory_limit, :rate_limited
+    when :wrong_key, :no_credits, :memory_limit, :rate_limited
       stub_request(:post, "#{API}/acts/#{actor}/runs").with(query: hash_including({}))
         .to_return(**APIFY_ERRORS.fetch(failure))
     # https://docs.apify.com/api/v2/actor-run-get: a run's status ends TIMED-OUT when it ran past
@@ -83,7 +83,7 @@ module ApifySpecHelpers
     # https://docs.apify.com/api/v2/actor-run-sync-get-dataset-items-post (402: "plan limit hit,
     # insufficient usage for a paid Actor"). The docs give no type for running out of credit, so
     # this one, and its message, are ours: any 402 but the memory limit is the key's fault.
-    no_credit: { status: 402, error: { type: "not-enough-usage-to-run-paid-actor",
+    no_credits: { status: 402, error: { type: "not-enough-usage-to-run-paid-actor",
                                        message: "You have reached your monthly usage limit." } },
     # https://docs.apify.com/api/v2/actor-run-sync-get-dataset-items-post (402 example): too many
     # runs at once for the account's memory, which passes on its own.

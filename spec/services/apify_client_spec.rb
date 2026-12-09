@@ -32,11 +32,11 @@ RSpec.describe ApifyClient do
 
   it "marks the key failing on a 402 for credit or plan limit" do
     setting = apify_setting
-    stub_apify_failure(:no_credit)
+    stub_apify_failure(:no_credits)
 
     expect { client(setting:).run(actor, input) }
-      .to raise_error(described_class::Failed) { expect(_1).to have_attributes(key_failure: :no_credit, blamed?: true) }
-    expect(ApifyKey.new(setting.reload).failure).to eq(:no_credit)
+      .to raise_error(described_class::Failed) { expect(_1).to have_attributes(key_failure: :no_credits, blamed?: true) }
+    expect(ApifyKey.new(setting.reload).failure).to eq(:no_credits)
   end
 
   it "doesn't blame a key saved since the call was made" do

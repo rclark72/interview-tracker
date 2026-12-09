@@ -135,10 +135,10 @@ RSpec.describe LinkedinSearch do
     end
 
     it "waits for the Apify key while it is failing, with no call" do
-      Setting.current.update!(apify_key_failure: "no_credit")
+      Setting.current.update!(apify_key_failure: "no_credits")
       make_hiring_manager
 
-      expect(contact.reload.linkedin_search).to have_attributes(status: "failed", failure_reason: "no_credit")
+      expect(contact.reload.linkedin_search).to have_attributes(status: "failed", failure_reason: "no_credits")
       expect(SearchLinkedinJob).not_to have_been_enqueued
     end
 

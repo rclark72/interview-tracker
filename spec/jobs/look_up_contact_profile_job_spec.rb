@@ -142,13 +142,13 @@ RSpec.describe LookUpContactProfileJob do
     end
 
     it "waits for the Apify key when the key is to blame, at once and keeping what it showed" do
-      stub_apify_failure(:no_credit)
+      stub_apify_failure(:no_credits)
 
       perform_enqueued_jobs { described_class.perform_later(profile) }
 
       expect(WebMock).to have_requested(:post, "#{ApifySpecHelpers::API}/acts/#{ApifyClient::PROFILE_ACTOR}/runs")
         .with(query: hash_including({})).once
-      expect(profile.reload).to have_attributes(status: "failed", failure_reason: "no_credit", headline: "Invented headline 1")
+      expect(profile.reload).to have_attributes(status: "failed", failure_reason: "no_credits", headline: "Invented headline 1")
       expect(ApifyKey.new).to be_failing
     end
   end

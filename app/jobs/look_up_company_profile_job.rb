@@ -1,11 +1,11 @@
 # Looks up one Company's Company profile (CompanyProfileLookup). A failed call is tried a few
-# more times, then the profile says why it has nothing. The LLM key in use is checked again first,
-# as it may have changed since the lookup was queued: with no key saved, while it is failing or
-# while it is known not to search, the lookup is held back with no call (CompanyProfile.held_back!). A call refused because of the key (wrong
-# key or no credits) has marked the key failing (LlmKey.refused!) and stops at once, with the
-# profile failed because of the key, to be tried again once the key is fixed. A search refused for
-# want of billing (a Gemini key without it) has marked the key unable to search, and the lookup is
-# skipped, not failed.
+# more times, then the profile says why it has nothing. The call is made through the LLM key in use
+# (KeyStatus#use), checked again as it may have changed since the lookup was queued: with no key
+# saved, while it is failing or while it is known not to search, the lookup is held back with no
+# call (CompanyProfile.held_back!). A call refused because of the key (wrong key or no credits) has
+# marked the key failing and stops at once, with the profile failed because of the key, to be tried
+# again once the key is fixed. A search refused for want of billing (a Gemini key without it) has
+# marked the key unable to search, and the lookup is skipped, not failed.
 class LookUpCompanyProfileJob < ApplicationJob
   ATTEMPTS = 3
 
@@ -18,13 +18,8 @@ class LookUpCompanyProfileJob < ApplicationJob
   end
 
   def perform(company)
-    return if CompanyProfile.held_back!(company)
-
-    CompanyProfileLookup.call(company)
-  rescue LlmClient::Failed => failure
-    # Any other failure, or a refusal of a key replaced since, is tried again.
-    raise unless failure.blamed?
-
-    CompanyProfile.held_back!(company, LlmKey.new(Setting.current, failure.provider), failure.refusal)
+    LlmKey.in_use.use(:lookup, hold_back: ->(refusal, key) { CompanyProfile.held_back!(company, key, refusal) }) do
+      CompanyProfileLookup.call(company)
+    end
   end
 end

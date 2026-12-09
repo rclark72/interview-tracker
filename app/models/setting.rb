@@ -41,15 +41,13 @@ class Setting < ApplicationRecord
   encrypts(*API_KEY_COLUMNS)
   API_KEY_COLUMNS.each { |column| normalizes column, with: ->(key) { key.strip } }
 
-  # Set while LlmKey#tested! saves a passing test of the key in use, so the save catches up.
-  attr_accessor :passed_llm_key_test
-
   # A new key clears what was known about the old one.
   before_save do
     LLM_PROVIDERS.each_key { LlmKey.new(self, _1).reset_if_replaced }
     ApifyKey.new(self).reset_if_replaced
   end
-  # What waited for the key in use catches up once it works again (LlmKey#catch_up_due?).
+  # What waited for the LLM key catches up when the model in use switches to a provider whose key
+  # works (LlmKey#catch_up_due?). A passing test catches up on its own (KeyStatus#passed_test!).
   after_update_commit :catch_up_llm_key
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
@@ -91,8 +89,6 @@ class Setting < ApplicationRecord
   private
 
   def catch_up_llm_key
-    due = LlmKey.in_use(self).catch_up_due?
-    self.passed_llm_key_test = false
-    LlmKeyCatchUpJob.perform_later if due
+    LlmKeyCatchUpJob.perform_later if LlmKey.in_use(self).catch_up_due?
   end
 end

@@ -20,13 +20,13 @@ class ApifyClient
   FINISHED = %w[SUCCEEDED FAILED TIMED-OUT ABORTED].freeze
 
   # A call that failed, on one of two paths. The key is to blame for a wrong key or no credit left
-  # (KEY_FAILURES), which marks it failing (ApifyKey#refused!) before run raises this; blamed? tells
+  # (KEY_FAILURES), which marks it failing (KeyStatus#refused!) before run raises this; blamed? tells
   # whether it was put down to the saved key. Anything else is COULDNT_REACH_LINKEDIN, which may
   # pass on its own. key_digest tells which key made the call (Failed.digest), without keeping the
   # key in an error that may be logged. status is the HTTP status Apify answered with, or nil when
   # it couldn't be reached.
   class Failed < StandardError
-    KEY_FAILURES = %i[wrong_key no_credit].freeze
+    KEY_FAILURES = %i[wrong_key no_credits].freeze
     COULDNT_REACH_LINKEDIN = :couldnt_reach_linkedin
     KINDS = [ *KEY_FAILURES, COULDNT_REACH_LINKEDIN ].freeze
 
@@ -48,8 +48,11 @@ class ApifyClient
 
     def blamed? = !!@blamed
 
-    # :wrong_key or :no_credit when the key is to blame, else nil.
+    # :wrong_key or :no_credits when the key is to blame, else nil.
     def key_failure = (kind if KEY_FAILURES.include?(kind))
+
+    # Why the key can't be used, as ApifyKey#refusal says it, once this has been put down to it.
+    def refusal = (:failing if blamed?)
   end
 
   # Calls are made with key, or else with setting's saved key.
@@ -129,7 +132,7 @@ class ApifyClient
   # limit (credit or plan limit), is the key's fault; the rest may pass on their own.
   def failure(response)
     error = error_of(response)
-    kind = { 401 => :wrong_key, 402 => (error["type"] == MEMORY_LIMIT ? :couldnt_reach_linkedin : :no_credit) }
+    kind = { 401 => :wrong_key, 402 => (error["type"] == MEMORY_LIMIT ? :couldnt_reach_linkedin : :no_credits) }
              .fetch(response.code.to_i, :couldnt_reach_linkedin)
     said = [ [ "HTTP #{response.code}", error["type"] ].compact.join(" "), error["message"] ].compact.join(": ")
     Failed.new(said, kind:, key_digest: Failed.digest(key), status: response.code.to_i)
