@@ -272,3 +272,85 @@ RSpec.describe "Possible matches on the Interview row", type: :request do
     expect(person.css(".pm-list form")).to be_empty
   end
 end
+
+# Contact profiles spec, sections 4 and 10: a hiring manager on no Interview is matched under their
+# name in the Company panel's People list, with no brief.
+RSpec.describe "Possible matches in the People list", type: :request do
+  include ActiveJob::TestHelper
+
+  let(:company) { Company.create!(name: "Northwind Freight") }
+  let(:opportunity) { Opportunity.start!(stage: "interviewing", company:) }
+  let(:contact) { Contact.create!(name: "Avery Blake", employer: company) }
+  let(:from_page) { { "HTTP_REFERER" => opportunity_path(opportunity) } }
+
+  before do
+    apify_setting
+    Participant.create!(contact:, opportunity:, part: :hiring_manager)
+  end
+
+  def people
+    get opportunity_path(opportunity)
+    Nokogiri::HTML(response.body).at_css(".people")
+  end
+
+  it "offers Find on LinkedIn under a hiring manager on no Interview, and runs it" do
+    person = people.at_css(".pl-person")
+    expect(person.at_css(".pl-name").text.squish).to eq("Avery Blake Hiring manager Merge…")
+    expect(person.at_css(".pm-state").text.squish)
+      .to eq("Northwind Freight's Company profile has no LinkedIn page, so the tracker didn't look for Avery on its own.")
+    expect(person.at_css(".pm form")["action"]).to eq(contact_linkedin_search_path(contact))
+    expect(person.at_css("form.lp-paste")).to be_present
+
+    post contact_linkedin_search_path(contact), headers: from_page
+
+    expect(contact.reload.linkedin_search).to have_attributes(status: "searching", company_linkedin_url: nil)
+  end
+
+  it "shows their Possible matches with the status line" do
+    contact.create_linkedin_search!(first_name: "Avery", last_name: "Blake", status: :searching,
+                                    company_linkedin_url: "https://www.linkedin.com/company/fixture-company-1")
+      .found!(JSON.parse(file_fixture("apify/a-search-by-company.json").read))
+
+    person = people.at_css(".pl-person")
+    expect(person.at_css(".pl-slot").text.squish).to eq("1 Possible match: is it Avery?")
+    expect(person.css(".pm-list li").size).to eq(1)
+  end
+
+  it "shows the LinkedIn profile fold once a profile is in, with no brief" do
+    contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found)
+      .replace_with!(apify_record("a-full-profile"), photo: nil, looked_up_at: 1.day.ago)
+
+    person = people.at_css(".pl-person")
+    expect(person.at_css(".pl-slot").text.squish).to eq("Invented headline 1")
+    expect(person.at_css("details.lp > summary").text.squish).to eq("LinkedIn profile")
+    expect(person.at_css(".pm")).to be_nil
+    expect(person.text).not_to include("Brief")
+  end
+
+  it "leaves a hiring manager on an Interview to their Interview row" do
+    Interview.create!(opportunity:, kind: :technical, status: :done, starts_at: 1.day.ago, contacts: [ contact ])
+
+    expect(people.at_css(".pm")).to be_nil
+    expect(Nokogiri::HTML(response.body).at_css(".ir-person .pm")).to be_present
+  end
+
+  it "shows no matching for someone else in the People list, at an Agency, or without an Apify key" do
+    Participant.create!(contact: Contact.create!(name: "Jo Park", employer: company), opportunity:, part: :recruiter)
+    expect(people.css(".pm").size).to eq(1)
+
+    contact.update!(employer: Agency.create!(name: "Hays"))
+    expect(people.at_css(".pm")).to be_nil
+
+    contact.update!(employer: company)
+    Setting.current.update!(apify_api_key: nil)
+    expect(people.at_css(".pm")).to be_nil
+  end
+
+  it "shows no matching, and refuses Find on LinkedIn, once the Opportunity is closed" do
+    opportunity.update_columns(stage: "rejected")
+
+    expect(people.at_css(".pm")).to be_nil
+    post contact_linkedin_search_path(contact), headers: from_page
+    expect(response).to have_http_status(:not_found)
+  end
+end

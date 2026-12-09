@@ -1,7 +1,7 @@
-# Find on LinkedIn and Search again on the Interview row (docs/contact-profiles-spec.md section 4):
-# searches LinkedIn for a Contact's Possible matches, for someone ContactProfile.eligible? with a
-# name. With no Company LinkedIn page the search is by name only. Email-only Contacts get only
-# Paste their LinkedIn URL.
+# Find on LinkedIn and Search again on the Interview row or in the People list
+# (docs/contact-profiles-spec.md section 4): searches LinkedIn for a Contact's Possible matches, for
+# someone ContactProfile.eligible? with a name. With no Company LinkedIn page the search is by name
+# only. Email-only Contacts get only Paste their LinkedIn URL.
 class Contacts::LinkedinSearchesController < ApplicationController
   not_available_in_demo :look_up_on_linkedin
 

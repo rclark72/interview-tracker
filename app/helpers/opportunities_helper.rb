@@ -29,11 +29,19 @@ module OpportunitiesHelper
   # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
   def contact_initials(contact) = initials_of(contact.display_name)
 
-  # A person's status line on the Interview row (contact profiles spec, section 10): their
-  # headline once their Contact profile is in. Until then, where finding them on LinkedIn stands,
-  # when it is searching, has Possible matches, has no name to search for or found no one; blank
-  # otherwise, as the matching under them says it. matching: whether the matching shows for them
-  # (eligible, with no profile or one LinkedIn has none at).
+  # What a page that shows contacts' Contact profiles works out once: whether an Apify key is saved,
+  # as without one none of the Contact profile shows (contact profiles spec, section 10), and the
+  # ids of those of contacts that can be looked up (ContactProfile.eligible_ids).
+  def linkedin_for(contacts)
+    key_saved = ApifyKey.saved?
+    { key_saved:, eligible_ids: key_saved ? ContactProfile.eligible_ids(contacts) : Set.new }
+  end
+
+  # A person's status line on the Interview row or in the People list (contact profiles spec,
+  # section 10): their headline once their Contact profile is in. Until then, where finding them on
+  # LinkedIn stands, when it is searching, has Possible matches, has no name to search for or found
+  # no one; blank otherwise, as the matching under them says it. matching: whether the matching
+  # shows for them (eligible, with no profile or one LinkedIn has none at).
   def linkedin_status_line(contact, profile, matching:)
     return profile.headline if profile&.shows_facts?
     return unless matching

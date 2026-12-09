@@ -120,6 +120,36 @@ RSpec.describe LinkedinSearch do
     end
   end
 
+  describe "a hiring manager" do
+    def make_hiring_manager(who = contact, of: opportunity)
+      Participant.create!(contact: who, opportunity: of, part: :hiring_manager)
+    end
+
+    it "is searched on their own once given the hiring manager part on an open Opportunity, on no Interview" do
+      make_hiring_manager
+
+      expect(contact.reload.linkedin_search).to have_attributes(status: "searching", first_name: "Avery", last_name: "Blake",
+                                                                company_linkedin_url: "https://www.linkedin.com/company/fixture-company-1")
+      expect(SearchLinkedinJob).to have_been_enqueued.with(contact.linkedin_search).once
+    end
+
+    it "isn't searched on a closed Opportunity, or for any other part" do
+      make_hiring_manager(of: Opportunity.start!(stage: "rejected", company:))
+      Participant.create!(contact:, opportunity:, part: :recruiter)
+
+      expect(contact.reload.linkedin_search).to be_nil
+      expect(SearchLinkedinJob).not_to have_been_enqueued
+    end
+
+    it "isn't searched on an Opportunity merged into another" do
+      kept = Opportunity.start!(stage: "interviewing", company:)
+      opportunity.update!(merged_into: kept)
+      make_hiring_manager
+
+      expect(contact.reload.linkedin_search).to be_nil
+    end
+  end
+
   describe "a name or Company change" do
     before do
       put_on_interview
