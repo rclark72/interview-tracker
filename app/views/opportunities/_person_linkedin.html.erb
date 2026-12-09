@@ -1,0 +1,10 @@
+<%# Under a person on an Interview row, or a hiring manager in the People list (contact profiles
+    spec, section 10): their status line, then their Contact profile, which shows only once an
+    Apify key is saved. linkedin: OpportunitiesHelper#linkedin_for. slot: the status line's class.
+    blank_slot: whether the status line keeps its place when it says nothing. %>
+<% eligible = linkedin[:eligible_ids].include?(contact.id) %>
+<% line = linkedin_status_line(contact, profile, matching: (profile.nil? || profile.not_found?) && eligible) if linkedin[:key_saved] %>
+<% if line.present? || local_assigns[:blank_slot] %><div class="sm mute <%= slot %>"><%= line %></div><% end %>
+<% if linkedin[:key_saved] %>
+  <%= render "opportunities/contact_profile", contact:, profile:, eligible: %>
+<% end %>

@@ -20,11 +20,11 @@ RSpec.describe "Hiring managers in the People list", type: :system do
     visit opportunity_path(opportunity)
 
     expect(page).to have_no_css(".ir-person")
-    within(".pp-person", text: "Avery Blake") do
+    within(".pl-person", text: "Avery Blake") do
       expect(page).to have_css(".pm-list li", count: 1)
       within(find(".pm-list li", text: "linkedin.com/in/fixture-1")) { click_button "This is them" }
     end
-    within(".pp-person", text: "Avery Blake") { expect(page).to have_css(".lp-state", text: "fixture-1").and have_no_css(".pm") }
+    within(".pl-person", text: "Avery Blake") { expect(page).to have_css(".lp-state", text: "fixture-1").and have_no_css(".pm") }
 
     WebMock.reset!
     stub_apify_profile(apify_record("a-full-profile"))
@@ -33,8 +33,8 @@ RSpec.describe "Hiring managers in the People list", type: :system do
     expect_apify_run_deleted
     visit opportunity_path(opportunity)
 
-    within(".pp-person", text: "Avery Blake") do
-      expect(page).to have_css(".pp-slot", text: "Invented headline 1").and have_no_css(".lp-state")
+    within(".pl-person", text: "Avery Blake") do
+      expect(page).to have_css(".pl-slot", text: "Invented headline 1").and have_no_css(".lp-state")
       find("details.lp summary").click
       expect(page).to have_css(".lp-experience li").and have_button("Look up again").and have_button("Not them")
       expect(page).to have_no_text("Brief")
@@ -46,7 +46,7 @@ RSpec.describe "Hiring managers in the People list", type: :system do
     expect(SearchLinkedinJob).not_to have_been_enqueued
     visit opportunity_path(closed)
 
-    within(".pp-person", text: "Jo Park") { expect(page).to have_no_css(".pm").and have_no_css(".pp-slot") }
+    within(".pl-person", text: "Jo Park") { expect(page).to have_no_css(".pm").and have_no_css(".pl-slot") }
     expect(jo.reload.linkedin_search).to be_nil
   end
 end

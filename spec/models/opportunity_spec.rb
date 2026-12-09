@@ -54,6 +54,19 @@ RSpec.describe Opportunity do
     expect(email.opportunities).to be_empty
   end
 
+  it "lists its hiring managers who are on none of its Interviews" do
+    opportunity = start(:applied)
+    on_no_interview = Contact.create!(name: "Avery Blake")
+    interviewed = Contact.create!(name: "Jo Park")
+    recruiter = Contact.create!(name: "Sam Lee")
+    Participant.create!(contact: on_no_interview, opportunity:, part: :hiring_manager)
+    Participant.create!(contact: interviewed, opportunity:, part: :hiring_manager)
+    Participant.create!(contact: recruiter, opportunity:, part: :recruiter)
+    Interview.create!(opportunity:, kind: :technical, status: :proposed, contacts: [ interviewed ])
+
+    expect(opportunity.hiring_managers_on_no_interview).to contain_exactly(on_no_interview)
+  end
+
   it "holds Role fields with a known employment type" do
     opportunity = start(:applied)
 

@@ -34,9 +34,9 @@ class ContactProfile < ApplicationRecord
   def self.eligible_ids(contacts)
     at_company = Contact.at_company.where(id: contacts)
     on_interview = at_company.joins(:interviews).merge(Interview.open_status)
-    hiring = at_company.joins(participants: :opportunity).merge(Participant.hiring_manager)
-                       .merge(Opportunity.open_stage.unmerged)
-    on_interview.distinct.pluck(:id).to_set | hiring.distinct.pluck(:id)
+    hiring_managers = at_company.joins(participants: :opportunity).merge(Participant.hiring_manager)
+                                .merge(Opportunity.open_stage.unmerged)
+    on_interview.distinct.pluck(:id).to_set | hiring_managers.distinct.pluck(:id)
   end
 
   # Confirms the pasted URL as contact's Contact profile and starts the lookup. A paste counts as

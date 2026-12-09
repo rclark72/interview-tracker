@@ -1,8 +1,8 @@
 # The Contact profile, under each person on an Interview row and each hiring manager in the People
-# list (docs/contact-profiles-spec.md sections 4, 5 and 10): Paste their LinkedIn URL, or This is them on a Possible match, which posts
-# its URL as a paste would; Look up again; and Not them. A paste is only for
-# someone ContactProfile.eligible?, and Look up again only while an Apify key is saved; Not them
-# works on any profile kept. A refused paste is said beside that person's paste box.
+# list (docs/contact-profiles-spec.md sections 4, 5 and 10): Paste their LinkedIn URL, or This is
+# them on a Possible match, which posts its URL as a paste would; Look up again; and Not them. A
+# paste is only for someone ContactProfile.eligible?, and Look up again only while an Apify key is
+# saved; Not them works on any profile kept. A refused paste is said beside that person's paste box.
 class Contacts::ProfilesController < ApplicationController
   not_available_in_demo :look_up_on_linkedin, only: %i[create update]
 

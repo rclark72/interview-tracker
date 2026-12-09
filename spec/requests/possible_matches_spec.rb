@@ -294,8 +294,8 @@ RSpec.describe "Possible matches in the People list", type: :request do
   end
 
   it "offers Find on LinkedIn under a hiring manager on no Interview, and runs it" do
-    person = people.at_css(".pp-person")
-    expect(person.at_css(".pp-name").text.squish).to eq("Avery Blake Hiring manager Merge…")
+    person = people.at_css(".pl-person")
+    expect(person.at_css(".pl-name").text.squish).to eq("Avery Blake Hiring manager Merge…")
     expect(person.at_css(".pm-state").text.squish)
       .to eq("Northwind Freight's Company profile has no LinkedIn page, so the tracker didn't look for Avery on its own.")
     expect(person.at_css(".pm form")["action"]).to eq(contact_linkedin_search_path(contact))
@@ -311,8 +311,8 @@ RSpec.describe "Possible matches in the People list", type: :request do
                                     company_linkedin_url: "https://www.linkedin.com/company/fixture-company-1")
       .found!(JSON.parse(file_fixture("apify/a-search-by-company.json").read))
 
-    person = people.at_css(".pp-person")
-    expect(person.at_css(".pp-slot").text.squish).to eq("1 Possible match: is it Avery?")
+    person = people.at_css(".pl-person")
+    expect(person.at_css(".pl-slot").text.squish).to eq("1 Possible match: is it Avery?")
     expect(person.css(".pm-list li").size).to eq(1)
   end
 
@@ -320,8 +320,8 @@ RSpec.describe "Possible matches in the People list", type: :request do
     contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found)
       .replace_with!(apify_record("a-full-profile"), photo: nil, looked_up_at: 1.day.ago)
 
-    person = people.at_css(".pp-person")
-    expect(person.at_css(".pp-slot").text.squish).to eq("Invented headline 1")
+    person = people.at_css(".pl-person")
+    expect(person.at_css(".pl-slot").text.squish).to eq("Invented headline 1")
     expect(person.at_css("details.lp > summary").text.squish).to eq("LinkedIn profile")
     expect(person.at_css(".pm")).to be_nil
     expect(person.text).not_to include("Brief")
