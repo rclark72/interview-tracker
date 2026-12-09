@@ -29,6 +29,11 @@ class OwnerProfile < ApplicationRecord
   # Returns whether there was one.
   def self.clear! = current&.destroy!.present?
 
+  # LinkedinProfile's hook, once a lookup has found it: the briefs on proposed and scheduled
+  # Interviews are written again to find the common ground (section 7). Done and cancelled ones
+  # keep theirs as they were.
+  def arrived = InterviewerBrief.on_open_interviews.find_each(&:write_later)
+
   private
 
   # LinkedinProfile's hook: the job that looks it up.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_045732) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -237,6 +237,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
     t.index ["contact_id"], name: "index_interview_contacts_on_contact_id"
     t.index ["interview_id", "contact_id"], name: "index_interview_contacts_on_interview_id_and_contact_id", unique: true
     t.index ["interview_id"], name: "index_interview_contacts_on_interview_id"
+  end
+
+  create_table "interviewer_briefs", force: :cascade do |t|
+    t.integer "interview_id", null: false
+    t.integer "contact_profile_id", null: false
+    t.string "status"
+    t.json "content"
+    t.string "model"
+    t.datetime "written_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_profile_id"], name: "index_interviewer_briefs_on_contact_profile_id"
+    t.index ["interview_id", "contact_profile_id"], name: "index_interviewer_briefs_on_interview_and_contact_profile", unique: true
   end
 
   create_table "interviews", force: :cascade do |t|
@@ -476,6 +489,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
   add_foreign_key "follow_ups", "opportunities"
   add_foreign_key "interview_contacts", "contacts"
   add_foreign_key "interview_contacts", "interviews"
+  add_foreign_key "interviewer_briefs", "contact_profiles"
+  add_foreign_key "interviewer_briefs", "interviews"
   add_foreign_key "interviews", "opportunities"
   add_foreign_key "linkedin_searches", "contacts"
   add_foreign_key "mailbox_cursors", "inboxes"

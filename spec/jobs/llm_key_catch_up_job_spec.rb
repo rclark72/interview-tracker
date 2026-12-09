@@ -71,6 +71,33 @@ RSpec.describe LlmKeyCatchUpJob do
     end
   end
 
+  describe "Interviewer briefs (contact profiles spec, section 7)" do
+    def brief(slug, status, web_findings_status: :found)
+      contact = Contact.create!(name: slug, employer: Company.create!(name: "#{slug} Inc").tap { _1.create_profile!(status: :found) })
+      profile = contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/#{slug}", slug:, status: :found, web_findings_status:)
+      interview = Interview.create!(opportunity: Opportunity.start!(stage: "interviewing", company: contact.employer),
+                                    kind: :technical, status: :proposed)
+      InterviewerBrief.create!(interview:, contact_profile: profile, status:)
+    end
+
+    def briefs_written = queued(WriteInterviewerBriefJob).map { GlobalID::Locator.locate(_1["arguments"].first["_aj_globalid"]) }
+
+    it "writes the briefs that waited for the key, leaving those whose web findings are looked up first to follow them" do
+      waiting = brief("fixture-1", :waiting_for_key)
+      brief("fixture-2", :failed)
+      brief("fixture-3", :written)
+      after_findings = brief("fixture-4", :waiting_for_key, web_findings_status: :waiting_for_key)
+      llm_setting
+
+      described_class.perform_now
+
+      expect(briefs_written).to contain_exactly(waiting)
+      expect(waiting.reload).to be_writing
+      expect(queued(LookUpWebFindingsJob).size).to eq(1)
+      expect(after_findings.reload).to be_waiting_for_key
+    end
+  end
+
   it "does nothing when the key in use is failing again by the time it runs, as when a new key's test finds no credits" do
     company_with_profile("Refused", :failed, key_failure: "no_credits")
     Company.create!(name: "No profile")

@@ -9,6 +9,7 @@ class Interview < ApplicationRecord
   belongs_to :opportunity
   has_many :interview_contacts, dependent: :destroy
   has_many :contacts, through: :interview_contacts
+  has_many :interviewer_briefs, dependent: :delete_all
   has_many :flags, as: :record, dependent: :destroy
   # Its Prep and Thank-you. They stay, closed, in the Opportunity's timeline if it goes.
   has_many :follow_ups, dependent: :nullify

@@ -18,6 +18,9 @@ class ContactProfile < ApplicationRecord
   include LinkedinProfile
 
   belongs_to :contact
+  # Every Interviewer brief built from it (section 7), deleted with it, done and cancelled
+  # Interviews' too.
+  has_many :briefs, class_name: "InterviewerBrief", dependent: :delete_all
 
   enum :web_findings_status, WEB_FINDINGS_STATUSES, prefix: :web_findings, validate: { allow_nil: true }
 
@@ -55,9 +58,13 @@ class ContactProfile < ApplicationRecord
     profile.tap(&:look_up_later)
   end
 
-  # A new URL clears the web findings the old one brought too (LinkedinProfile#assign_url).
+  # A new URL clears the web findings the old one brought too (LinkedinProfile#assign_url), and
+  # deletes the Interviewer briefs built from it.
   def assign_url(url)
-    assign_attributes(WEB_FINDINGS.index_with(nil)) unless linkedin_url == url
+    unless linkedin_url == url
+      assign_attributes(WEB_FINDINGS.index_with(nil))
+      briefs.delete_all if persisted?
+    end
     super
   end
 
@@ -77,6 +84,21 @@ class ContactProfile < ApplicationRecord
   def look_up_web_findings_later
     update!(web_findings: nil, web_findings_status: :looking_up)
     LookUpWebFindingsJob.perform_later(self)
+  end
+
+  # Writes its Interviewer briefs in the background (section 7), once it has arrived with its web
+  # findings: one for every proposed or scheduled Interview the Contact is on, new or again. Done
+  # and cancelled Interviews keep theirs as they were.
+  def write_briefs_later
+    return unless shows_facts?
+
+    contact.interviews.open_status.find_each { InterviewerBrief.write_later(_1, self) }
+  end
+
+  # The Contact was put on interview: its brief is written now if the profile is in, unless its web
+  # findings are still being looked up, which writes it once they land.
+  def put_on(interview)
+    InterviewerBrief.write_later(interview, self) if shows_facts? && !web_findings_looking_up? && (interview.proposed? || interview.scheduled?)
   end
 
   # Holds its web findings back, with no call, for refusal (WEB_FINDINGS_HELD_BACK): they wait
