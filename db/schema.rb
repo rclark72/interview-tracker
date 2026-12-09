@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_005524) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_032621) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -348,6 +348,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_005524) do
     t.string "gemini_key_can_search"
     t.datetime "setup_finish_later_at"
     t.string "time_zone_before_demo"
+    t.text "apify_api_key"
+    t.string "apify_key_failure"
   end
 
   create_table "stage_changes", force: :cascade do |t|
