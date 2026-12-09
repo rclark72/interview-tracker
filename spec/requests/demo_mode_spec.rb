@@ -157,6 +157,20 @@ RSpec.describe "Demo mode", type: :request do
       expect(page.at_css("#company-profile").text).to include("Not available in demo")
     end
 
+    it "saves an Apify key and runs only its free test, catching nothing up" do
+      stub_apify_key_test
+      ContactProfile.first.update!(status: :failed, failure_reason: "no_credit")
+
+      expect {
+        perform_enqueued_jobs { patch settings_apify_key_path, params: { setting: { apify_api_key: "apify_api_spec" } } }
+      }.not_to change { [ ContactProfile.pluck(:status, :raw), LinkedinSearch.count, OwnerProfile.current.raw ] }
+
+      expect(ApifyKey.new).to be_works
+      expect(a_request(:any, %r{\Ahttps://api\.apify\.com/})).to have_been_made.twice
+      expect(WebMock).to have_requested(:get, "https://api.apify.com/v2/users/me").once
+      expect(WebMock).to have_requested(:get, "https://api.apify.com/v2/users/me/limits").once
+    end
+
     it "saves an Inbox password without testing it" do
       allow(Imap::Session).to receive(:connect)
 
@@ -176,6 +190,26 @@ RSpec.describe "Demo mode", type: :request do
     Setting.current.update!(brandfetch_client_id: "bf-spec")
     get root_path
     expect(page.css("img").map { _1["src"] }).to include(a_string_starting_with("https://cdn.brandfetch.io/domain/meta.com?c=bf-spec"))
+  end
+
+  it "shows Contact profiles and Interviewer briefs on its Interviews, and can't look them up again or rewrite them" do
+    start_demo
+
+    meta = Opportunity.joins(:company).find_by!(companies: { name: "Meta" })
+    get opportunity_path(meta)
+
+    people = page.css(".ir-person")
+    expect(people.size).to eq(meta.interviews.sum { _1.contacts.size })
+    expect(people).to all(satisfy { _1.at_css("details.lp") && _1.at_css("details.ib li") })
+    expect(page.css("details.ib[open]").size).to eq(1)
+    expect(page.css("details.ib .ib-state, details.ib .ib-owner")).to be_empty
+
+    Setting.current.update!(anthropic_api_key: "sk-ant-spec", apify_api_key: "apify_api_spec")
+    get opportunity_path(meta)
+
+    look_up_again = meta.interviews.flat_map(&:contacts).map { "form[action='#{contact_profile_path(_1)}'] input[name=_method][value=patch]" }
+    expect(page.css(*look_up_again)).to be_empty
+    expect(page.css("form[action^='/interviewer_briefs/']")).to be_empty
   end
 
   it "says nothing syncs on Sync now" do

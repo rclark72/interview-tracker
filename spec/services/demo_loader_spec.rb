@@ -153,6 +153,60 @@ RSpec.describe DemoLoader do
     expect(Setting.current.time_zone).to eq(Setting.column_defaults["time_zone"])
   end
 
+  it "gives every Contact on an Interview, and every hiring manager, a Contact profile in Apify's shape" do
+    load_demo
+
+    people = Interview.includes(:contacts).flat_map(&:contacts) | Participant.hiring_manager.map(&:contact)
+    expect(people.size).to be > 4
+    apify_keys = file_fixture("apify/a-full-profile.json").read.then { JSON.parse(_1).first.keys }
+    people.each do |contact|
+      profile = contact.profile
+      expect(profile).to be_found, contact.name
+      expect(profile).to have_attributes(name: contact.name, headline: be_present, current_title: be_present,
+                                         looked_up_at: be_present, shows_facts?: true, works_elsewhere?: false)
+      expect(profile.raw.keys).to match_array(apify_keys)
+      expect(profile.past_experience).to be_present
+    end
+    expect(ContactProfile.count).to eq(people.size)
+    expect(ContactProfile.all.map(&:contact)).to all(be_at_company)
+    expect(ContactProfile.pluck(:linkedin_url)).to all(start_with("https://www.linkedin.com/in/demo-"))
+  end
+
+  # DemoLoader::ProfilesAndBriefs::PEOPLE is written for the people the rest of DemoLoader puts on
+  # Interviews: a new demo Interview, or a new person on one, needs an entry there too.
+  it "has a demo person for each Contact on an Interview and each hiring manager, with a brief for each kind of Interview they are on" do
+    load_demo
+
+    kinds = Participant.hiring_manager.includes(:contact).to_h { [ _1.contact.name, [] ] }
+    InterviewContact.includes(:contact, :interview).each { (kinds[_1.contact.name] ||= []) << _1.interview.kind.to_sym }
+    briefs = DemoLoader::ProfilesAndBriefs::PEOPLE.transform_values { _1[:briefs].keys }
+
+    expect(briefs).to match(kinds.transform_values { contain_exactly(*_1.uniq) })
+  end
+
+  it "has an Interviewer brief written in advance for each person on each Interview, with common ground from an Owner profile" do
+    Demo.start!(time_zone: "America/Chicago")
+
+    owner = OwnerProfile.current
+    expect(owner).to have_attributes(status: "found", name: "Robert Clark", shows_facts?: true)
+    expect(owner.raw.keys).to match_array(ContactProfile.first.raw.keys)
+    InterviewContact.includes(:interview, contact: :profile).find_each do |on|
+      brief = on.contact.profile.brief_for(on.interview)
+      expect(brief).to have_attributes(status: nil, model: Setting::STRONGER_MODELS[Setting.current.llm_provider], written_at: be_present,
+                                       who_they_are: be_present, likely_to_probe: be_present, openers: be_present,
+                                       without_owner_profile?: false), "#{on.contact.name}, #{on.interview.kind}"
+    end
+    expect(InterviewerBrief.all.map(&:common_ground)).to include(be_present)
+  end
+
+  it "looks no one up on LinkedIn or the web, and writes no brief, as the Demo loads it" do
+    expect { Demo.start!(time_zone: "America/Chicago") }.not_to have_enqueued_job
+
+    expect(InterviewerBrief.where.not(status: nil)).to be_empty
+
+    expect(ContactProfile.where.not(web_findings_status: nil)).to be_empty
+  end
+
   it "can be wiped with its history, as Reset demo and Set it up for real do" do
     load_demo
 

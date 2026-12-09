@@ -7,7 +7,9 @@
 # the owner's time zone, so the coming week always has Interviews in it.
 #
 # Each Opportunity has its own method below, which makes its Company, its Contacts and its
-# Emails; only Keystone Search and its recruiter take part in two.
+# Emails; only Keystone Search and its recruiter take part in two. Last, the people on its
+# Interviews get their invented Contact profiles and Interviewer briefs, and the owner an Owner
+# profile (DemoLoader::ProfilesAndBriefs).
 #
 # The job seeker is the tracker's author, Robert Clark, with his real address and career: the
 # recruiters write to him about his own work. The Companies are real but the search is made up;
@@ -54,6 +56,7 @@ class DemoLoader
     filtered_emails
     lookalike
     apply_rules
+    ProfilesAndBriefs.new(now:).call
   end
 
   # Interviewing: a technical round later this week, an onsite proposed, and a Suggested change
