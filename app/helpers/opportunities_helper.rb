@@ -17,8 +17,18 @@ module OpportunitiesHelper
   end
 
   def interview_title(interview)
-    time = interview.starts_at&.in_time_zone&.strftime("%a %-d %b, %-I:%M %p")
+    time = interview_time(interview.starts_at) if interview.starts_at
     [ interview.kind.humanize, interview.status, time ].compact.join(" · ")
+  end
+
+  # When an Interview is, or was, as the owner reads it: "Wed 9 Dec, 1:00 PM".
+  def interview_time(time)
+    time.in_time_zone.strftime("%a %-d %b, %-I:%M %p")
+  end
+
+  # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
+  def contact_initials(contact)
+    contact.display_name.to_s.split(/[\s.@_-]+/).compact_blank.map { _1[0] }.join.first(2).upcase
   end
 
   # Other Opportunities at the same Company, or via the same Agency.

@@ -126,7 +126,13 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .pad h3 { margin: 12px 0 4px; }
 form.notes { display: grid; gap: 6px; justify-items: start; margin-top: 10px; }
 
-.rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+/* Interviews as wide rows: the Interview's own lines, then the people on it (below them on a phone). */
+.irows { display: grid; gap: 8px; }
+.ir { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; }
+.ir-people { display: grid; gap: 8px; align-content: start; margin: 0; }
+.ir-person { display: flex; gap: 8px; align-items: flex-start; border-left: 2px solid var(--line); padding-left: 10px; }
+.ir-av { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--ink) 70%, #3a8fb0); color: var(--bg); }
+@media (max-width: 600px) { .ir { grid-template-columns: 1fr; } }
 .rc { border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; overflow-wrap: anywhere; border-top: 4px solid var(--line); }
 .rc.done { border-top-color: var(--ok); }
 .rc.scheduled { border-top-color: var(--hot); }
