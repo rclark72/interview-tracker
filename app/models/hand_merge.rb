@@ -42,7 +42,7 @@ class HandMerge
 
   KINDS = {
     Opportunity => Kind.new(
-      fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "prep_notes" ],
+      fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "notes" ],
       unique_by: { participants: %i[contact_id part], opportunity_emails: %i[email_id] },
       moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other automatic_merges_kept
                            automatic_merges_away],
@@ -50,7 +50,7 @@ class HandMerge
       keeps: "every Email, Interview, Participant, Stage change and Follow-up"
     ),
     Company => Kind.new(
-      fields: %w[name notes], unique_by: {}, moved_separately: [], leaves_pointer: false,
+      fields: %w[name], unique_by: {}, moved_separately: [], leaves_pointer: false,
       keeps: "every Opportunity, Contact and email domain"
     ),
     Contact => Kind.new(

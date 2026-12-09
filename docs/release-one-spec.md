@@ -52,9 +52,9 @@ amended by later tickets.
 | Mailbox cursor | mailbox name, `uidvalidity`, `last_uid` | belongs to an Inbox |
 | **Email** | Message-ID, Gmail `X-GM-MSGID` / `X-GM-THRID` when present, In-Reply-To, References, From, To, Cc, date with zone, subject, direction (incoming or sent), raw source, prepared text, preparer version, whether it was cut, attachment list, bulk hint, processing state (unprocessed, checked, filtered), relevance and reason when checked | belongs to an Inbox; many to many with Opportunities (zero allowed) |
 | **Filtered email** | an Email kept as headers only (sender, subject, date) with the rule that stopped it | an Email in the filtered state; no body is kept |
-| **Opportunity** | Stage, Company (may be blank), Agency (optional), Role fields, offer note (free text), prep notes (free text), merged-into pointer | has many Stage changes, Interviews, Participants, Follow-ups, Emails |
+| **Opportunity** | Stage, Company (may be blank), Agency (optional), Role fields, offer note (free text), notes (free text), merged-into pointer | has many Stage changes, Interviews, Participants, Follow-ups, Emails |
 | **Role** (fields on Opportunity) | title, level, location, remote, employment type (full-time, contract, contract-to-hire), compensation as stated, posting link, other details | not its own table |
-| **Company** | name, email domains (several), owner's notes | has many Opportunities |
+| **Company** | name, email domains (several) | has many Opportunities |
 | **Agency** | name, email domains | has many Opportunities |
 | **Contact** | name, email addresses (zero or more), current Company or Agency as a hint | has many Participants |
 | **Participant** | part (recruiter, hiring manager, interviewer) | joins a Contact to an Opportunity |
@@ -315,11 +315,11 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   Opportunity ends on a red (Rejected) or grey (Withdrawn, Ghosted) marker.
 - Main column: its review items; What's next (Follow-ups with source and due date, Done / Not
   needed, Reopen, "Add a follow-up"); Interview cards (kind, time, people, notes, .ics download);
-  Prep notes (free text); the timeline of Emails, Stage changes, Interviews and closed Follow-ups;
-  then its Conversations (below). The timeline keeps one line per related Email, leaves out the
+  Notes (free text: prep, and anything about the Company); the timeline of Emails, Stage changes,
+  Interviews and closed Follow-ups; then its Conversations (below). The timeline keeps one line per related Email, leaves out the
   owner's sent replies, and each Email line jumps to that message among the Conversations.
 - Side column: Company panel (domains, People with their part, other Opportunities at the same
-  Company or Agency, the owner's Company notes, the Company profile), then the Role
+  Company or Agency, the Company profile), then the Role
   fields and the offer note.
 
 ### Conversations on the Opportunity page

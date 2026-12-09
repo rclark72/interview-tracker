@@ -50,13 +50,4 @@ RSpec.describe "Naming a Company by hand", type: :request do
     expect(flash[:alert]).to eq("Name is taken by another Company: merge with it instead")
     expect(company.reload.name).to eq("Quarry")
   end
-
-  it "still saves Company notes" do
-    company = Company.create!(name: "Quarry Labs")
-
-    patch company_path(company), params: { notes: "Met them at a meetup" }
-
-    expect(company.reload.notes).to eq("Met them at a meetup")
-    expect(company.name).to eq("Quarry Labs")
-  end
 end

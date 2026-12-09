@@ -188,7 +188,7 @@ RSpec.describe HandMerge do
   end
 
   describe "two Companies" do
-    let!(:kept) { Company.create!(name: "Northwind", notes: "Met at a meetup").tap { _1.add_domain("northwind.example") && _1.save! } }
+    let!(:kept) { Company.create!(name: "Northwind").tap { _1.add_domain("northwind.example") && _1.save! } }
     let!(:other) { Company.create!(name: "Northwind Freight").tap { _1.add_domain("northwindfreight.example") && _1.save! } }
 
     it "keeps every Opportunity, Contact, domain and Flag of both" do
@@ -199,7 +199,7 @@ RSpec.describe HandMerge do
 
       described_class.new(kept, other).merge!("name" => "other")
 
-      expect(kept.reload).to have_attributes(name: "Northwind Freight", notes: "Met at a meetup")
+      expect(kept.reload).to have_attributes(name: "Northwind Freight")
       expect(kept.opportunities).to contain_exactly(mine, theirs)
       expect(kept.domain_names).to contain_exactly("northwind.example", "northwindfreight.example")
       expect(jo.reload.employer).to eq(kept)
@@ -209,8 +209,7 @@ RSpec.describe HandMerge do
     end
 
     it "lists only the fields that differ" do
-      expect(described_class.new(kept, other).differences.map(&:field)).to eq(%w[name notes])
-      expect(described_class.new(kept, other).differences.last.default_pick).to eq("kept")
+      expect(described_class.new(kept, other).differences.map(&:field)).to eq(%w[name])
     end
   end
 

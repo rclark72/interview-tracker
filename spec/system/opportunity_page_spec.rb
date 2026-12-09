@@ -104,8 +104,7 @@ RSpec.describe "Opportunity page", type: :system do
   it "shows the Opportunity's Stage, Interviews, timeline and Company at a glance" do
     travel_to Time.zone.local(2026, 12, 8, 9) do
       harbor = Agency.create!(name: "Harborline Talent")
-      northwind.add_domain("northwind.example")
-      northwind.update!(notes: "Freight logistics, Series C")
+      northwind.add_domain("northwind.example") && northwind.save!
       opportunity = Opportunity.start!(stage: "applied", company: northwind, agency: harbor, role_title: "Staff Engineer",
                                        role_level: "Staff", role_remote: "Hybrid", at: Time.zone.local(2026, 11, 10))
       StageChanges.by_hand!(opportunity, "screening", at: Time.zone.local(2026, 11, 18))
@@ -153,7 +152,7 @@ RSpec.describe "Opportunity page", type: :system do
       end
       within(".company") do
         expect(page).to have_text("northwind.example")
-        expect(page).to have_field("Your notes on Northwind Freight", with: "Freight logistics, Series C")
+        expect(page).to have_no_field("Your notes")
         expect(page).to have_text("Priya Shah").and have_text("Recruiter")
         expect(page).to have_link("Platform Lead")
       end
@@ -204,23 +203,14 @@ RSpec.describe "Opportunity page", type: :system do
     expect(opportunity.reload.stage_changes.last).to have_attributes(from_stage: "screening", to_stage: "offer", cause: "by_hand")
   end
 
-  it "saves the owner's Prep notes" do
+  it "saves the owner's Notes" do
     visit opportunity_path(opportunity)
-    fill_in "Prep notes", with: "Read the freight-routing blog posts"
-    click_button "Save prep notes"
+    fill_in "Your notes", with: "Read the freight-routing blog posts"
+    click_button "Save notes"
 
-    expect(page).to have_text("Prep notes saved.")
-    expect(page).to have_field("Prep notes", with: "Read the freight-routing blog posts")
-    expect(opportunity.reload.prep_notes).to eq("Read the freight-routing blog posts")
-  end
-
-  it "saves the owner's notes on the Company" do
-    visit opportunity_path(opportunity)
-    fill_in "Your notes on Northwind Freight", with: "Freight logistics, Series C"
-    click_button "Save Company notes"
-
-    expect(page).to have_text("Company notes saved.")
-    expect(northwind.reload.notes).to eq("Freight logistics, Series C")
+    expect(page).to have_text("Notes saved.")
+    expect(page).to have_field("Your notes", with: "Read the freight-routing blog posts")
+    expect(opportunity.reload.notes).to eq("Read the freight-routing blog posts")
   end
 
   it "names the Company of an Opportunity whose Company is unknown" do

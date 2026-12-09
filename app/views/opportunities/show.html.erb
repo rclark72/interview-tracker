@@ -100,13 +100,13 @@
       <% end %>
     </section>
 
-    <section class="panel pad" aria-labelledby="prep-heading">
-      <h2 id="prep-heading">Prep</h2>
-      <%= form_with url: opportunity_prep_notes_path(o), method: :patch, class: "notes" do %>
-        <%= label_tag :prep_notes, "Prep notes", class: "sm mute" %>
-        <%= text_area_tag :prep_notes, o.prep_notes, rows: 6,
-              placeholder: "Research on the business, product and tech; questions to ask…" %>
-        <button>Save prep notes</button>
+    <section class="panel pad" aria-labelledby="notes-heading">
+      <h2 id="notes-heading">Notes</h2>
+      <%= form_with url: opportunity_notes_path(o), method: :patch, class: "notes" do %>
+        <%= label_tag :notes, "Your notes", class: "sm mute" %>
+        <%= text_area_tag :notes, o.notes, rows: 6,
+              placeholder: "The business, product and tech; people you know there; questions to ask…" %>
+        <button>Save notes</button>
       <% end %>
     </section>
 
