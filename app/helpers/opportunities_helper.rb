@@ -29,6 +29,24 @@ module OpportunitiesHelper
   # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
   def contact_initials(contact) = initials_of(contact.display_name)
 
+  # An Interviewer brief's bullets (contact profiles spec, section 7): one based on a web finding
+  # links its source, by its site's name.
+  def brief_bullets(items)
+    tag.ul do
+      safe_join(items.map do |item|
+        url = item["url"]
+        source = link_to("#{source_site(url)} ↗", url, class: "mute", target: "_blank", rel: "noopener noreferrer") if url
+        tag.li(safe_join([ item["text"], source ].compact, " "))
+      end)
+    end
+  end
+
+  def source_site(url)
+    URI.parse(url).host || url
+  rescue URI::InvalidURIError
+    url
+  end
+
   # What a page that shows contacts' Contact profiles works out once: whether an Apify key is saved,
   # as without one only Contact profiles already in show, with no way to look them up again or find
   # anyone (contact profiles spec, sections 9 and 10); whether it is failing, said on the profile;

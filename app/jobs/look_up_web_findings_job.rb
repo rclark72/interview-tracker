@@ -7,8 +7,9 @@
 # unable to search, and they are skipped (ContactProfile#web_findings_held_back! either way).
 # Anything else is tried a few more times, then the findings failed. The lookup started by clearing
 # what was found before (ContactProfile#look_up_web_findings_later), so none of these leaves old
-# findings. Never in the Demo (section 11): one queued before the Demo started is not looked up
-# at all. When the owner said "Not them" first, the profile is gone and it finishes quietly.
+# findings. Each outcome then writes the Contact's Interviewer briefs (section 7). Never in the
+# Demo (section 11): one queued before the Demo started is not looked up at all. When the owner
+# said "Not them" first, the profile is gone and it finishes quietly.
 class LookUpWebFindingsJob < ApplicationJob
   ATTEMPTS = 3
 
@@ -17,11 +18,27 @@ class LookUpWebFindingsJob < ApplicationJob
   discard_on ActiveJob::DeserializationError
 
   retry_on LlmClient::Failed, WebFindingsLookup::Failed, wait: :polynomially_longer, attempts: ATTEMPTS do |job, _error|
-    job.arguments.first.update!(web_findings_status: :failed)
+    profile = job.arguments.first
+    profile.update!(web_findings_status: :failed)
+    write_briefs_after(profile)
+  end
+
+  # Its Interviewer briefs are written next (section 7), whatever was found: none while the key
+  # can't search, and those that wait for the key wait too.
+  def self.write_briefs_after(profile)
+    profile.write_briefs_later if ContactProfile.exists?(profile.id)
   end
 
   def perform(profile)
     return profile.update!(web_findings_status: nil) unless Demo.allows?(:look_up_on_the_web)
+
+    look_up(profile)
+    self.class.write_briefs_after(profile)
+  end
+
+  private
+
+  def look_up(profile)
     return if profile.web_findings_held_back!(LlmKey.in_use.refusal(:lookup))
 
     WebFindingsLookup.call(profile)

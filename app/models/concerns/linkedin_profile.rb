@@ -126,6 +126,21 @@ module LinkedinProfile
   # Up to SKILLS_SHOWN skill names, in LinkedIn's order.
   def skills = entries("skills").filter_map { text_of(_1["name"]) }.first(SKILLS_SHOWN)
 
+  # What an Interviewer brief reads of it (section 7), as lines of text: the facts shown, with each
+  # position's description, which the profile fold leaves out.
+  def brief_facts
+    lines = [ "Name: #{name}", ("Headline: #{headline}" if headline), ("Location: #{location}" if location) ]
+    lines << "Experience, newest first:" if entries("experience").any?
+    entries("experience").each do |entry|
+      job = [ text_of(entry["position"]), text_of(entry["companyName"]) ].compact.join(" at ")
+      lines << "- #{job}#{" (#{dates_of(entry)})" if dates_of(entry)}#{": #{text_of(entry["description"])}" if text_of(entry["description"])}"
+    end
+    education.each { lines << "Education: #{_1.values_at(:school, :degree, :field, :period).compact.join(', ')}" }
+    lines << "About: #{about}" if about
+    lines << "Skills: #{skills.join(', ')}" if skills.any?
+    lines.compact.join("\n")
+  end
+
   private
 
   def entries(key) = Array(raw.to_h[key]).grep(Hash)

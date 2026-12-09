@@ -25,9 +25,24 @@ class OwnerProfile < ApplicationRecord
     true
   end
 
-  # Clearing the URL deletes the Owner profile, photo and raw record included (spec's call).
-  # Returns whether there was one.
-  def self.clear! = current&.destroy!.present?
+  # Clearing the URL deletes the Owner profile, photo and raw record included (spec's call), and
+  # the briefs on proposed and scheduled Interviews are written again without the common ground it
+  # gave (section 7). Returns whether there was one.
+  def self.clear!
+    return false unless (profile = current)
+
+    profile.destroy!
+    rewrite_briefs
+    true
+  end
+
+  # The briefs on proposed and scheduled Interviews, written again in the background. Done and
+  # cancelled ones keep theirs as they were (section 7).
+  def self.rewrite_briefs = InterviewerBrief.on_open_interviews.find_each(&:write_later)
+
+  # LinkedinProfile's hook, once a lookup has found it: the briefs are written again to find the
+  # common ground (section 7).
+  def arrived = self.class.rewrite_briefs
 
   private
 

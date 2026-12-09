@@ -1,7 +1,8 @@
 <%# One Interview as a wide row: its own lines on the left, every Contact on it on the right
     (below, on a phone). Under each person, their Contact profile, whose headline is their status
-    line, or until it is in, where finding them on LinkedIn stands; their Interviewer brief joins
-    it later. linkedin: OpportunitiesHelper#linkedin_for, worked out once for the page. %>
+    line, or until it is in, where finding them on LinkedIn stands; and their Interviewer brief,
+    open on the next proposed or scheduled Interview. linkedin: OpportunitiesHelper#linkedin_for,
+    worked out once for the page. %>
 <div class="rc ir <%= interview.status %>">
   <div class="ir-lines">
     <div class="sm mute"><%= "Round #{rounds.index(interview) + 1} · " unless interview.cancelled? %><%= interview.status.humanize %></div>
@@ -43,7 +44,8 @@
           <% end %>
           <div class="ir-who">
             <div><b><%= contact.display_name %></b><% if their_parts.any? %> <span class="sm mute ir-parts">· <%= their_parts.join(", ") %></span><% end %></div>
-            <%= render "opportunities/person_linkedin", contact:, profile:, linkedin:, slot: "ir-slot", blank_slot: true %>
+            <%= render "opportunities/person_linkedin", contact:, profile:, linkedin:, slot: "ir-slot", blank_slot: true,
+                  interview:, open_brief: interview == interviews.find(&:open?) %>
           </div>
         </li>
       <% end %>

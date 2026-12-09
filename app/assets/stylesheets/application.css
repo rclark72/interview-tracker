@@ -141,7 +141,12 @@ img.ir-av { object-fit: cover; }
 .lp-paste input { flex: 1 1 12em; min-width: 0; }
 .lp-refused { color: var(--hot); margin: 0; }
 .lp-key-failing { color: var(--hot); margin: 0 0 6px; }
-.lp summary { cursor: pointer; }
+.ib summary, .lp summary { cursor: pointer; }
+.ib h4 { margin: 8px 0 2px; font-size: inherit; }
+.ib ul { margin: 0; padding-left: 18px; }
+.ib p { margin: 4px 0; }
+.ib-state { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+.ib-written { gap: 6px; align-items: center; margin-top: 6px; }
 .lp h4 { margin: 8px 0 2px; font-size: inherit; }
 .lp p { margin: 4px 0; }
 .lp-head { margin-top: 4px; }
