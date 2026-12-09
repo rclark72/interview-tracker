@@ -111,6 +111,7 @@ class HandMerge
     moving_contacts = other.contacts.ids if kept.is_a?(Company)
     kept.transaction do
       move_associations
+      LinkedinSearch.merged!(kept, other) if kept.is_a?(Contact)
       InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
       move_locks(from_other) if moved_separately?(:locked_fields)
       MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)

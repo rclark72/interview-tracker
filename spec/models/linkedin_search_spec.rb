@@ -100,6 +100,18 @@ RSpec.describe LinkedinSearch do
       expect(contact.reload.linkedin_search).to have_attributes(company_linkedin_url: "https://www.linkedin.com/company/fixture-company-2")
     end
 
+    it "searches with the company filter once the Company's profile finds its LinkedIn page, after a name-only search" do
+      contact.update!(employer: company_on_linkedin("Contoso", nil))
+      put_on_interview
+      described_class.start!(contact.reload)
+      expect(contact.reload.linkedin_search).to be_name_only
+
+      contact.company.profile.update!(linkedin_url: "https://www.linkedin.com/company/fixture-company-2")
+
+      expect(contact.reload.linkedin_search)
+        .to have_attributes(status: "searching", company_linkedin_url: "https://www.linkedin.com/company/fixture-company-2")
+    end
+
     it "searches nothing in the Demo" do
       Setting.current.update!(demo_loaded: true)
       put_on_interview
@@ -168,6 +180,34 @@ RSpec.describe LinkedinSearch do
 
       expect(contact.possible_matches.count).to eq(2)
       expect(SearchLinkedinJob).not_to have_been_enqueued
+    end
+  end
+
+  describe "a Contact merge" do
+    let(:other) { Contact.create!(name: "Avery Blake", employer: company) }
+
+    it "keeps the other Contact's search when the kept one has none, so its Possible matches show" do
+      contact # on no Interview, so never searched
+      put_on_interview(other)
+      with_matches(other, "fixture-1")
+
+      HandMerge.new(contact, other).merge!
+
+      expect(contact.reload.linkedin_search).to have_attributes(status: "found")
+      expect(contact.possible_matches.pluck(:slug)).to eq(%w[fixture-1])
+    end
+
+    it "never offers a URL either Contact rejected" do
+      put_on_interview
+      with_matches(contact, "fixture-1")
+      put_on_interview(other)
+      with_matches(other, "fixture-2")
+      contact.rejected_linkedin_urls.create!(linkedin_url: "https://www.linkedin.com/in/fixture-2")
+      other.rejected_linkedin_urls.create!(linkedin_url: "https://www.linkedin.com/in/fixture-1")
+
+      HandMerge.new(contact, other).merge!
+
+      expect(contact.reload.possible_matches).to be_empty
     end
   end
 

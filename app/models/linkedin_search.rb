@@ -34,15 +34,16 @@ class LinkedinSearch < ApplicationRecord
   end
 
   # Searches on its own when contact has just become due a search (section 4): eligible, with no
-  # Contact profile and no search yet, a full name (two words or more), and a Company whose
-  # Company profile has a LinkedIn page. Anyone else eligible gets Find on LinkedIn instead.
+  # Contact profile, a full name (two words or more), and a Company whose Company profile has a
+  # LinkedIn page, with no search yet or only one by name alone, from before the Company had its
+  # page. Anyone else eligible gets Find on LinkedIn instead.
   def self.start_if_due(contact)
     contact = Contact.find_by(id: contact.id) or return # read afresh, leaving the caller's copy as it is
     start!(contact) if due?(contact)
   end
 
   def self.due?(contact)
-    ApifyKey.saved? && contact.profile.nil? && contact.linkedin_search.nil? && contact.name.to_s.squish.include?(" ") &&
+    ApifyKey.saved? && contact.profile.nil? && (contact.linkedin_search.nil? || contact.linkedin_search.name_only?) && contact.name.to_s.squish.include?(" ") &&
       company_linkedin_url(contact).present? && ContactProfile.eligible?(contact)
   end
 
@@ -55,6 +56,13 @@ class LinkedinSearch < ApplicationRecord
       where(contact_id: contact.id).destroy_all
     end
     start_if_due(contact)
+  end
+
+  # A Contact merge (section 4): the kept Contact keeps its own search, or takes the other's, and
+  # its Possible matches lose any URL either Contact rejected, which it now remembers.
+  def self.merged!(kept, other)
+    where(contact_id: other.id).update_all(contact_id: kept.id) unless exists?(contact_id: kept.id)
+    kept.possible_matches.where(linkedin_url: kept.rejected_linkedin_urls.select(:linkedin_url)).delete_all
   end
 
   # The name split at the last space: [first, last], last nil for a one-word name.
