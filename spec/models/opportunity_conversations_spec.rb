@@ -22,15 +22,17 @@ RSpec.describe OpportunityConversations do
     reply = email(thread_key: "<t1>", at: 10, direction: :sent, from_address: "owner@home.example")
     email(thread_key: "<unrelated>", at: 11)
 
-    expect(conversations.map { _1.messages.map(&:email) }).to eq([ [ ask, reply ] ])
+    expect(conversations.map { _1.messages.map(&:email) }).to eq([ [ reply, ask ] ])
   end
 
-  it "puts the Conversation with the latest message first and keeps messages oldest to newest" do
-    old_start = link(email(thread_key: "<old>", at: 8), acme)
+  it "puts the Conversation with the latest message first, and the newest message first inside each" do
+    old_start = link(email(thread_key: "<old>", at: 8, subject: "Role at Acme"), acme)
     new_start = link(email(thread_key: "<new>", at: 9), acme)
-    old_reply = email(thread_key: "<old>", at: 12, direction: :sent)
+    old_reply = email(thread_key: "<old>", at: 12, direction: :sent, subject: "Re: Role at Acme")
 
-    expect(conversations.map { _1.messages.map(&:email) }).to eq([ [ old_start, old_reply ], [ new_start ] ])
+    expect(conversations.map { _1.messages.map(&:email) }).to eq([ [ old_reply, old_start ], [ new_start ] ])
+    expect(conversations.first.latest.email).to eq(old_reply)
+    expect(conversations.first.subject).to eq("Role at Acme")
   end
 
   it "keeps a thread in another Inbox apart, even under the same thread key" do

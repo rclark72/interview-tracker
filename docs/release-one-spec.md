@@ -327,7 +327,7 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 - Every Conversation holding at least one Email related to the Opportunity, in full: incoming
   Emails and the owner's sent replies. Newest Conversation (by its latest message) first, and it
   starts open; older ones fold to one line: subject, message count, last sender and date, and the
-  first words of the latest message. Inside one, messages run oldest to newest.
+  first words of the latest message. Inside one, messages run newest to oldest.
 - A message shows its plain text, taken from the stored raw source (the text/plain part, else the
   HTML turned into text), never the LLM's prepared text. Quoted earlier messages fold behind
   "show quoted text". Nothing is loaded from the web: no HTML as sent, no remote images. Web
