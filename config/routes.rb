@@ -120,5 +120,10 @@ Rails.application.routes.draw do
     resource :apify_key, only: %i[update destroy], module: :settings do
       post :test
     end
+    # Your LinkedIn URL: saving it looks up the Owner profile, saving it blank deletes it.
+    resource :owner_profile, only: :update, module: :settings do
+      post :look_up_again
+      resource :photo, only: :show, module: :owner_profiles
+    end
   end
 end

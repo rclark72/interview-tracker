@@ -1,5 +1,5 @@
 # Searches LinkedIn for a Contact's Possible matches (PossibleMatchSearch;
-# docs/contact-profiles-spec.md section 4), as LookUpContactProfileJob looks up a Contact profile.
+# docs/contact-profiles-spec.md section 4), as LookUpLinkedinProfileJob looks up a LinkedIn profile.
 # When it couldn't reach LinkedIn it is tried a few more times, then the search says so. When the
 # Apify key is to blame (a wrong key or no credit), the call has marked the key failing and the
 # search waits for the key, with no retry; while the key is already failing, it waits with no call

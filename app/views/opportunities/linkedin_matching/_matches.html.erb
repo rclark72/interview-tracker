@@ -7,7 +7,7 @@
   <% matches.each do |match| %>
     <li>
       <span class="pm-photo">
-        <span class="pm-av pm-av-initials" aria-hidden="true"><%= initials(match.name || match.slug) %></span>
+        <span class="pm-av pm-av-initials" aria-hidden="true"><%= initials_of(match.name || match.slug) %></span>
         <% if match.photo_url %>
           <%= image_tag match.photo_url, class: "pm-av", alt: "", referrerpolicy: "no-referrer", loading: "lazy",
                 data: { controller: "photo", action: "error->photo#fallback" } %>

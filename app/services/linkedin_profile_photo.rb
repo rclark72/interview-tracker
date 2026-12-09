@@ -1,10 +1,12 @@
 require "net/http"
 
-# A small copy of a Contact profile's photo (docs/contact-profiles-spec.md section 5), made at
-# lookup time because LinkedIn's photo links expire in weeks (ADR 0003). Takes the record's
-# smallest size of at least WIDTH pixels, and keeps it only when it is a plain image (TYPES, never
-# an SVG, which could carry script when served) of at most MAX_BYTES. A photo that can't be fetched is no photo, not a failed lookup: initials show instead.
-class ContactProfilePhoto
+# A small copy of a LinkedIn profile's photo, a Contact profile's or the Owner profile's
+# (LinkedinProfile; docs/contact-profiles-spec.md sections 3 and 5), made at lookup time because
+# LinkedIn's photo links expire in weeks (ADR 0003). Takes the record's smallest size of at least
+# WIDTH pixels, and keeps it only when it is a plain image (TYPES, never an SVG, which could carry
+# script when served) of at most MAX_BYTES. A photo that can't be fetched is no photo, not a failed
+# lookup: initials show instead.
+class LinkedinProfilePhoto
   WIDTH = 200
   MAX_BYTES = 100.kilobytes
   TIMEOUT = 10
@@ -27,7 +29,7 @@ class ContactProfilePhoto
 
     { bytes: response.body.b, content_type: }
   rescue URI::InvalidURIError, *NetworkErrors => error
-    Rails.logger.warn("Couldn't copy a Contact profile photo: #{error.class}: #{error.message}")
+    Rails.logger.warn("Couldn't copy a LinkedIn profile photo: #{error.class}: #{error.message}")
     nil
   end
 

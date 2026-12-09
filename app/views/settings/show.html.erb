@@ -248,5 +248,6 @@
     </div>
     <%= render "settings/key_test", result: @key_test if @key_test_form == "apify" %>
   <% end %>
+  <%= render "settings/owner_profile", profile: OwnerProfile.current if apify_key.saved? %>
 </section>
 </main>

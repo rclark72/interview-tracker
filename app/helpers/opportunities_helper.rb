@@ -27,12 +27,7 @@ module OpportunitiesHelper
   end
 
   # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
-  def contact_initials(contact) = initials(contact.display_name)
-
-  # Up to two letters standing in for a photo of someone called name.
-  def initials(name)
-    name.to_s.split(/[\s.@_-]+/).compact_blank.map { _1[0] }.join.first(2).upcase
-  end
+  def contact_initials(contact) = initials_of(contact.display_name)
 
   # A person's status line on the Interview row (contact profiles spec, section 10): their
   # headline once their Contact profile is in. Until then, where finding them on LinkedIn stands,
