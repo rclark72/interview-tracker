@@ -37,7 +37,8 @@ RSpec.describe "Contact merges with Contact profiles", type: :request do
       expect(response).to redirect_to(opportunity_path(opportunity))
       expect(contact.reload.profile).to be_nil
       expect(LookUpContactProfileJob).not_to have_been_enqueued
-      expect(flash[:linkedin_paste]).to include("contact_id" => contact.id, "merge_with" => avery_xu.id)
+      expect(flash[:linkedin_paste]).to include("contact_id" => contact.id,
+                                                "merge" => { "other_id" => avery_xu.id, "profile_id" => xu_profile.id })
     end
 
     it "asks on the Interview row, with Yes opening the merge picker and No leaving the Possible matches" do
@@ -49,8 +50,8 @@ RSpec.describe "Contact merges with Contact profiles", type: :request do
       offer = shown.at_css(".lp-merge")
       expect(offer.at_css("p").text.squish).to eq("This is already Avery Xu. Merge them?")
       links = offer.css("a").map { [ _1.text.squish, _1["href"] ] }
-      expect(links).to eq([ [ "Merge them", new_contact_merge_path(contact, other_id: avery_xu.id, profile_id: xu_profile.id, from: opportunity.id) ],
-                            [ "Not now", opportunity_path(opportunity) ] ])
+      expect(links).to eq([ [ "Merge them", new_contact_merge_path(contact, other_id: avery_xu.id, profile_id: xu_profile.id, from: opportunity.id) ] ])
+      expect(offer.css("button").map { [ _1.text.squish, _1["type"], _1["data-action"] ] }).to eq([ [ "Not now", "button", "dismiss#dismiss" ] ])
       expect(offer.at_css("a")["data-turbo-frame"]).to eq("merge_dialog")
       expect(shown.css(".pm-list li").size).to eq(1)
       expect(contact.reload.possible_matches.count).to eq(1)

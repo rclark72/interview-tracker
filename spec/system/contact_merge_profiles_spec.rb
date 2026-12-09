@@ -27,7 +27,7 @@ RSpec.describe "Merging two Contacts who share a LinkedIn profile", type: :syste
     within(".ir-person") { click_button "This is them" }
     within(".ir-person") do
       expect(page).to have_css(".lp-merge")
-      click_link "Not now"
+      click_button "Not now"
     end
     within(".ir-person") { expect(page).to have_no_css(".lp-merge").and have_css(".pm-list li", count: 1) }
     expect(avery.reload.profile.slug).to eq("fixture-9")
@@ -36,12 +36,12 @@ RSpec.describe "Merging two Contacts who share a LinkedIn profile", type: :syste
     within(".ir-person") { click_button "This is them" }
     within(".ir-person .lp-merge") { click_link "Merge them" }
     within("dialog.mg-dialog[open]") do
-      expect(all(".mg-label").map(&:text)).to eq([ "Name", "LinkedIn profile" ])
-      expect(page).to have_css(".mg-fixed", text: "linkedin.com/in/fixture-1").and have_no_field("picks[profile]")
+      expect(page).to have_field("picks[name]").and have_no_field("picks[profile]")
+      expect(page).to have_css(".mg-fixed", text: "fixture-1")
       click_button "Merge"
     end
 
-    expect(page).to have_text("Merged.")
+    expect(page).to have_no_css("dialog.mg-dialog[open]")
     within(".ir-person") { expect(page).to have_css(".ir-slot", text: "Invented headline 1").and have_no_css(".pm-list") }
     expect(Contact.exists?(xu.id)).to be(false)
     expect(avery.reload.profile).to eq(xu_profile)

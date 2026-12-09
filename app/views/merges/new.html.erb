@@ -24,7 +24,7 @@
           <%= hidden_field_tag :other_id, @other.id %>
           <%= hidden_field_tag :from, params[:from] if params[:from].present? %>
           <%= hidden_field_tag :return_to, @return_to if @return_to %>
-          <%= hidden_field_tag :profile_id, params[:profile_id] if params[:profile_id].present? %>
+          <%= hidden_field_tag :profile_id, @merge.settled_profile.id if @merge.settled_profile %>
           <div class="mg-body">
             <div class="mg-grid">
               <div class="mg-spacer"></div>
@@ -55,7 +55,7 @@
                 <% else %>
                   <div class="mg-fixed">
                     <b><%= value_display(difference.field, difference.default_pick == "kept" ? difference.kept_value : difference.other_value) %></b>
-                    <span class="mute">· <%= difference.field == "profile" ? "the one you confirmed" : "the furthest along, always kept" %></span>
+                    <span class="mute">· <%= difference.fixed_reason %></span>
                   </div>
                 <% end %>
               <% end %>

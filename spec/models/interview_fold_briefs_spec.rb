@@ -48,6 +48,15 @@ RSpec.describe "Interviewer briefs through Interview folds" do
       expect(WriteInterviewerBriefJob).not_to have_been_enqueued
     end
 
+    it "writes again a brief it takes that had failed" do
+      sam_brief.update!(status: :failed)
+
+      InterviewDuplicates.collapse!(opportunity)
+
+      expect(sam_brief.reload).to have_attributes(interview: screen, status: "writing")
+      expect(WriteInterviewerBriefJob).to have_been_enqueued.once.with(sam_brief)
+    end
+
     it "gives the Interview that splits off fresh briefs when the fold is undone, while it is proposed" do
       InterviewDuplicates.collapse!(opportunity)
       clear_enqueued_jobs

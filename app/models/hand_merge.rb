@@ -10,17 +10,16 @@ class HandMerge
   class NotMergeable < StandardError; end
 
   # preferred: the side a merge takes unless the owner picks, where the field has its own rule.
-  # settled: the preferred side was settled before the picker opened, so the owner doesn't pick.
-  Difference = Data.define(:field, :kept_value, :other_value, :preferred, :settled) do
-    def initialize(field:, kept_value:, other_value:, preferred: nil, settled: false)
+  # fixed_reason: why the owner doesn't pick, in the owner's words, for a field whose preferred side
+  # is always taken; nil when the owner picks.
+  Difference = Data.define(:field, :kept_value, :other_value, :preferred, :fixed_reason) do
+    def initialize(field:, kept_value:, other_value:, preferred: nil, fixed_reason: nil)
       super
     end
 
-    # Whether the owner picks between the two values. An Opportunity's Stage is never picked: the
-    # furthest along is always kept. Nor is a Contact profile the owner settled before merging.
-    def pickable?
-      field != "stage" && !settled
-    end
+    # Whether the owner picks between the two values. Not for an Opportunity's Stage, where the
+    # furthest along is always kept, nor for a Contact profile the owner settled before merging.
+    def pickable? = fixed_reason.nil?
 
     # Which side's value a merge takes unless the owner picks: the preferred side if the field has
     # one, otherwise the kept one, unless it is blank.
@@ -64,15 +63,16 @@ class HandMerge
     )
   }.freeze
 
-  attr_reader :kept, :other, :kind
+  attr_reader :kept, :other, :kind, :settled_profile
 
   # A merge of two records where the right one carries on: of two Opportunities, the one whose
   # Stage is furthest along, or the older one when neither is further; of two Companies or two
   # Contacts, the first.
-  def self.between(first, second, **)
-    return new(first, second, **) unless first.is_a?(Opportunity) && second.is_a?(Opportunity)
+  # settled_profile: as new takes it.
+  def self.between(first, second, settled_profile: nil)
+    return new(first, second, settled_profile:) unless first.is_a?(Opportunity) && second.is_a?(Opportunity)
 
-    new(*[ first, second ].sort_by { |opportunity| [ -progress(opportunity), opportunity.id ] })
+    new(*[ first, second ].sort_by { |opportunity| [ -progress(opportunity), opportunity.id ] }, settled_profile:)
   end
 
   def self.progress(opportunity)
@@ -81,10 +81,11 @@ class HandMerge
 
   # settled_profile: a Contact profile of one of two Contacts that the owner already said is the
   # merged Contact's ("This is already {other Contact}. Merge them?", contact profiles spec,
-  # section 8), so it is kept with no choice.
+  # section 8), so it is kept with no choice. Only two Contacts have one.
   def initialize(kept, other, settled_profile: nil)
     raise NotMergeable, "only two records of one kind merge" unless kept.class == other.class && KINDS.key?(kept.class)
     raise NotMergeable, "a record cannot merge with itself" if kept == other
+    raise ArgumentError, "only two Contacts have a Contact profile settled" if settled_profile && !kept.is_a?(Contact)
 
     @kept = kept
     @other = other
@@ -100,7 +101,9 @@ class HandMerge
       other_value = other.public_send(field)
       next if kept_value.presence == other_value.presence
 
-      Difference.new(field:, kept_value:, other_value:, preferred: (furthest_stage if field == "stage"))
+      next stage_difference(kept_value, other_value) if field == "stage"
+
+      Difference.new(field:, kept_value:, other_value:)
     end + [ profile_difference ].compact
   end
 
@@ -116,7 +119,6 @@ class HandMerge
     kept.transaction do
       move_associations
       merge_profiles(from_other) if kept.is_a?(Contact)
-      LinkedinSearch.merged!(kept, other) if kept.is_a?(Contact)
       InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
       move_locks(from_other) if moved_separately?(:locked_fields)
       MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
@@ -124,10 +126,8 @@ class HandMerge
       finish_other
     end
     # The merged Contact's proposed and scheduled Interviews get fresh briefs from the Contact
-    # profile kept (contact profiles spec, section 8), unless its web findings are still being
-    # looked up, which writes them once they land.
-    profile = ContactProfile.find_by(contact_id: kept.id) if kept.is_a?(Contact)
-    profile.write_briefs_later if profile && !profile.web_findings_looking_up?
+    # profile kept (contact profiles spec, section 8).
+    ContactProfile.find_by(contact_id: kept.id)&.write_briefs_later if kept.is_a?(Contact)
     # The merged Company may now have other domains, so its Company profile is looked up again.
     kept.look_up_profile_later if kept.is_a?(Company)
     # A Company merge isn't a Company change: no Contact is searched again, but one the kept
@@ -146,33 +146,34 @@ class HandMerge
 
   private
 
-  # "LinkedIn profile" (contact profiles spec, section 8): a choice only when both Contacts have a
-  # Contact profile, the kept side's by default, or the side the owner settled. With only one, that
-  # one is kept.
+  def stage_difference(kept_value, other_value)
+    Difference.new(field: "stage", kept_value:, other_value:, preferred: furthest_stage,
+                   fixed_reason: "the furthest along, always kept")
+  end
+
+  # "LinkedIn profile" (contact profiles spec, section 8): a choice when both Contacts have a
+  # Contact profile, the kept side's by default, unless only one of them is confirmed, which is
+  # then kept as the only one is (ContactProfile.merge!). The side the owner settled is kept with
+  # no choice.
   def profile_difference
     return unless kept.is_a?(Contact) && kept.profile && other.profile
 
-    settled = [ kept.profile, other.profile ].include?(@settled_profile)
-    preferred = other.profile == @settled_profile ? "other" : "kept"
-    Difference.new(field: "profile", kept_value: kept.profile, other_value: other.profile, preferred:, settled:)
+    profiles = { "kept" => kept.profile, "other" => other.profile }
+    if (settled = profiles.key(@settled_profile))
+      Difference.new(field: "profile", kept_value: kept.profile, other_value: other.profile, preferred: settled,
+                     fixed_reason: "the one you confirmed")
+    elsif kept.profile.confirmed? == other.profile.confirmed?
+      Difference.new(field: "profile", kept_value: kept.profile, other_value: other.profile)
+    end
   end
 
-  # Two Contacts' Contact profiles become one (contact profiles spec, section 8): the one picked, or
-  # the only one, goes to the kept Contact. The one not picked is deleted, with every Interviewer
-  # brief built from it, and its URL remembered as Not them for the merged Contact. The URL kept is
-  # never one it rejects.
+  # The two Contacts' Contact profiles become one, the one picked, if they were a choice
+  # (ContactProfile.merge!); then their Possible matches and searches (LinkedinSearch.merged!).
   def merge_profiles(from_other)
-    profiles = ContactProfile.where(contact_id: [ kept.id, other.id ]).index_by(&:contact_id)
-    picked_other = from_other.any? { _1.field == "profile" } || profiles[kept.id].nil?
-    picked, dropped = profiles.values_at(*(picked_other ? [ other.id, kept.id ] : [ kept.id, other.id ]))
-    if dropped
-      kept.rejected_linkedin_urls.find_or_create_by!(linkedin_url: dropped.linkedin_url)
-      dropped.destroy!
-    end
-    picked&.update!(contact: kept)
-    kept.rejected_linkedin_urls.where(linkedin_url: picked.linkedin_url).delete_all if picked
-    kept.association(:profile).reset
-    other.association(:profile).reset
+    difference = differences.find { _1.field == "profile" }
+    picked = (from_other.include?(difference) ? difference.other_value : difference.kept_value) if difference
+    ContactProfile.merge!(kept, other, picked:)
+    LinkedinSearch.merged!(kept, other)
   end
 
   def move_associations
@@ -204,8 +205,9 @@ class HandMerge
   end
 
   def take_values(from_other)
+    # Kind fields are attributes, the Stage aside; the Contact profile is not one (merge_profiles).
     from_other.each do |difference|
-      next if %w[stage profile].include?(difference.field)
+      next if difference.field == "stage" || kind.fields.exclude?(difference.field)
 
       kept.public_send("#{difference.field}=", difference.other_value)
     end

@@ -49,6 +49,13 @@ RSpec.describe "Contact merges with Contact profiles" do
       expect(difference).to be_pickable
     end
 
+    it "offers no choice when only one is confirmed, beside one LinkedIn has no profile at" do
+      kept.create_profile!(linkedin_url: url("fixture-1"), slug: "fixture-1", status: :not_found)
+      profile_for(other, "fixture-2")
+
+      expect(HandMerge.new(kept, other).differences.map(&:field)).not_to include("profile")
+    end
+
     it "offers no choice when only one has a Contact profile" do
       profile_for(other, "fixture-2")
 
@@ -88,10 +95,20 @@ RSpec.describe "Contact merges with Contact profiles" do
       expect(kept.rejected_linkedin_urls).to be_empty
     end
 
-    it "keeps a profile the owner settled, with no choice, and no longer rejects its URL" do
+    it "keeps the confirmed one over one LinkedIn has no profile at, which it remembers as Not them" do
+      kept_profile = kept.create_profile!(linkedin_url: url("fixture-1"), slug: "fixture-1", status: :not_found)
+      other_profile = profile_for(other, "fixture-2")
+
+      HandMerge.new(kept, other).merge!
+
+      expect(kept.reload.profile).to eq(other_profile)
+      expect(ContactProfile.exists?(kept_profile.id)).to be(false)
+      expect(kept.rejected_linkedin_urls.pluck(:linkedin_url)).to eq([ url("fixture-1") ])
+    end
+
+    it "keeps a profile the owner settled, with no choice" do
       profile_for(kept, "fixture-1")
       other_profile = profile_for(other, "fixture-2")
-      kept.rejected_linkedin_urls.create!(linkedin_url: url("fixture-2"))
       merge = HandMerge.new(kept, other, settled_profile: other_profile)
 
       expect(merge.differences.find { _1.field == "profile" }).to have_attributes(default_pick: "other", pickable?: false)
@@ -99,6 +116,15 @@ RSpec.describe "Contact merges with Contact profiles" do
 
       expect(kept.reload.profile).to eq(other_profile)
       expect(kept.rejected_linkedin_urls.pluck(:linkedin_url)).to eq([ url("fixture-1") ])
+    end
+
+    it "keeps a settled profile when the other side's is the one LinkedIn has no profile at" do
+      kept.create_profile!(linkedin_url: url("fixture-1"), slug: "fixture-1", status: :not_found)
+      other_profile = profile_for(other, "fixture-2")
+
+      HandMerge.new(kept, other, settled_profile: other_profile).merge!
+
+      expect(kept.reload.profile).to eq(other_profile)
     end
   end
 
@@ -127,6 +153,17 @@ RSpec.describe "Contact merges with Contact profiles" do
       expect(kept.reload.possible_matches).to be_empty
       expect(kept.linkedin_search).to be_nil
       expect(SearchLinkedinJob).not_to have_been_enqueued
+    end
+
+    it "combines both sides' Possible matches when the profile kept is one LinkedIn has no profile at" do
+      with_matches(kept, "fixture-3")
+      with_matches(other, "fixture-4")
+      kept.create_profile!(linkedin_url: url("fixture-1"), slug: "fixture-1", status: :not_found)
+
+      HandMerge.new(kept, other).merge!
+
+      expect(kept.reload.possible_matches.pluck(:slug)).to contain_exactly("fixture-3", "fixture-4")
+      expect(kept.linkedin_search).to be_found
     end
 
     it "combines both sides' Possible matches without a Contact profile, minus the rejected" do

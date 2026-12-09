@@ -82,11 +82,14 @@ class InterviewDuplicates
       keeper.interview_contacts.where(contact_id: journal["added_contact_ids"]).destroy_all
       Flag.where(id: journal["flag_ids"]).update_all(record_id: other.id)
       FollowUp.where(id: journal["follow_up_ids"], interview_id: keeper.id).update_all(interview_id: other.id)
-      InterviewerBrief.where(id: journal["brief_ids"], interview_id: keeper.id)
-                      .where(contact_profile: ContactProfile.where(contact_id: journal["added_contact_ids"]))
-                      .update_all(interview_id: other.id)
+      back = InterviewerBrief.where(id: journal["brief_ids"], interview_id: keeper.id)
+                             .where(contact_profile: ContactProfile.where(contact_id: journal["added_contact_ids"])).ids
+      InterviewerBrief.where(id: back).update_all(interview_id: other.id)
       keeper.update!(journal["keeper"])
-      ContactProfile.where(contact_id: journal["contact_ids"]).find_each { _1.write_brief_later(other) }
+      # A brief that came back is written afresh here; each Contact with none there gets theirs from
+      # being put on it (ContactProfile#put_on, which leaves one being written alone), so each brief
+      # is queued once.
+      InterviewerBrief.where(id: back).includes(:contact_profile).each { _1.contact_profile.write_brief_later(other) }
       other
     end
   end

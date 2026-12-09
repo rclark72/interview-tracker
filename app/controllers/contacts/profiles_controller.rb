@@ -20,9 +20,7 @@ class Contacts::ProfilesController < ApplicationController
   rescue ContactProfile::Refused => refusal
     flash[:linkedin_paste] = { "contact_id" => @contact.id, "message" => refusal.message, "pasted" => params[:linkedin_url].to_s.truncate(200) }
     # Already another Contact's: the merge is offered, with that Contact profile settled (section 8).
-    if refusal.is_a?(ContactProfile::AlreadyAnothers)
-      flash[:linkedin_paste].merge!("merge_with" => refusal.profile.contact_id, "profile_id" => refusal.profile.id)
-    end
+    flash[:linkedin_paste]["merge"] = refusal.merge_params if refusal.is_a?(ContactProfile::TakenByAnotherContact)
     redirect_back_or_to root_path
   end
 

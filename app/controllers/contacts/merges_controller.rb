@@ -9,8 +9,7 @@ class Contacts::MergesController < MergesController
   end
 
   # The Contact profile settled, only if it is one of the two Contacts'.
-  def settled
-    profile = ContactProfile.find_by(id: params[:profile_id], contact_id: [ @record.id, @other.id ]) if params[:profile_id].present?
-    profile ? { settled_profile: profile } : {}
+  def settled_profile
+    ContactProfile.find_by(id: params[:profile_id], contact_id: [ @record.id, @other.id ]) if params[:profile_id].present?
   end
 end
