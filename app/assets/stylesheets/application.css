@@ -140,6 +140,7 @@ img.ir-av { object-fit: cover; }
 .lp-paste { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 .lp-paste input { flex: 1 1 12em; min-width: 0; }
 .lp-refused { color: var(--hot); margin: 0; }
+.lp-key-failing { color: var(--hot); margin: 0 0 6px; }
 .lp summary { cursor: pointer; }
 .lp h4 { margin: 8px 0 2px; font-size: inherit; }
 .lp p { margin: 4px 0; }

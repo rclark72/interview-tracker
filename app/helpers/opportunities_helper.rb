@@ -30,11 +30,14 @@ module OpportunitiesHelper
   def contact_initials(contact) = initials_of(contact.display_name)
 
   # What a page that shows contacts' Contact profiles works out once: whether an Apify key is saved,
-  # as without one none of the Contact profile shows (contact profiles spec, section 10), and the
-  # ids of those of contacts that can be looked up (ContactProfile.eligible_ids).
+  # as without one only Contact profiles already in show, with no way to look them up again or find
+  # anyone (contact profiles spec, sections 9 and 10); whether it is failing, said on the profile;
+  # and the ids of those of contacts that can be looked up (ContactProfile.eligible_ids).
   def linkedin_for(contacts)
-    key_saved = ApifyKey.saved?
-    { key_saved:, eligible_ids: key_saved ? ContactProfile.eligible_ids(contacts) : Set.new }
+    key = ApifyKey.new
+    key_saved = key.saved?
+    { key_saved:, key_failing: key_saved && key.failing?,
+      eligible_ids: key_saved ? ContactProfile.eligible_ids(contacts) : Set.new }
   end
 
   # A person's status line on the Interview row or in the People list (contact profiles spec,

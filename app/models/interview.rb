@@ -28,6 +28,12 @@ class Interview < ApplicationRecord
   # A Round is an Interview that is not cancelled.
   scope :rounds, -> { where.not(status: :cancelled) }
   scope :upcoming, -> { scheduled.where(starts_at: Time.current..).order(:starts_at) }
+  # Proposed or scheduled, with no time yet or one still ahead, of an open Opportunity not merged
+  # away: those not yet past or closed.
+  scope :ahead_on_open_opportunities, lambda {
+    open_status.where(starts_at: nil).or(open_status.where(starts_at: Time.current..))
+               .joins(:opportunity).merge(Opportunity.open_stage.unmerged)
+  }
 
   # A scheduled Interview whose end has passed took place: it is done. An invite or Email that
   # moves it later schedules it again.

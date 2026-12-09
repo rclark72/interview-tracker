@@ -16,6 +16,7 @@ class LinkedinSearch < ApplicationRecord
   belongs_to :contact
 
   enum :status, STATUSES, validate: true
+  include ApifyCallFailure
 
   validates :first_name, presence: true
   validates :contact_id, uniqueness: true
@@ -23,15 +24,18 @@ class LinkedinSearch < ApplicationRecord
 
   # Searches for contact's Possible matches, on the owner's word (Find on LinkedIn, Search again):
   # anyone ContactProfile.eligible? with a name. Each search starts over: what it finds replaces
-  # the Possible matches. Returns the search, or nil when there is no name to search for.
+  # the Possible matches. While the Apify key is failing the search waits for it, with no call,
+  # and runs once a test of the key passes (section 9); with no key saved nothing queues until a
+  # new key passes one. Returns the search, or nil when there is no name to search for.
   def self.start!(contact)
     first_name, last_name = contact.name_parts
     return unless first_name && Demo.allows?(:look_up_on_linkedin)
 
+    key = ApifyKey.new
     search = contact.linkedin_search || contact.build_linkedin_search
-    search.update!(status: :searching, failure_reason: nil, first_name:, last_name:,
+    search.update!(status: key.failing? ? :failed : :searching, failure_reason: key.failure, first_name:, last_name:,
                    company_linkedin_url: contact.company_linkedin_page)
-    search.tap { SearchLinkedinJob.perform_later(_1) }
+    search.tap { SearchLinkedinJob.perform_later(_1) if _1.searching? && key.saved? }
   end
 
   # Searches on its own when contact has just become due a search (section 4): eligible, with no
@@ -107,9 +111,6 @@ class LinkedinSearch < ApplicationRecord
       update!(status: :none_of_these, failure_reason: nil)
     end
   end
-
-  def waiting_for_key? = failed? && ApifyClient::Failed::KEY_FAILURES.include?(failure_reason&.to_sym)
-  def couldnt_reach_linkedin? = failed? && failure_reason == ApifyClient::Failed::COULDNT_REACH_LINKEDIN.to_s
 
   # The actor's input (section 2): no location or job title.
   def input

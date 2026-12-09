@@ -28,6 +28,17 @@ RSpec.describe "Contact profiles", type: :request do
       expect(LookUpContactProfileJob).to have_been_enqueued.with(contact.profile)
     end
 
+    it "still confirms it while the Apify key is failing, and waits for the key with no call" do
+      Setting.current.update!(apify_key_failure: "wrong_key")
+
+      paste "linkedin.com/in/fixture-1"
+
+      expect(response).to redirect_to(opportunity_path(opportunity))
+      expect(contact.profile).to have_attributes(linkedin_url: "https://www.linkedin.com/in/fixture-1", status: "failed",
+                                                 failure_reason: "wrong_key")
+      expect(LookUpContactProfileJob).not_to have_been_enqueued
+    end
+
     it "refuses anything but a LinkedIn profile address" do
       paste "https://www.linkedin.com/company/fixture-company-1"
 
@@ -110,6 +121,16 @@ RSpec.describe "Contact profiles", type: :request do
       expect(response).to redirect_to(opportunity_path(opportunity))
       expect(profile.reload).to have_attributes(status: "looking_up", headline: "Invented headline 1", photo: ApifySpecHelpers::PHOTO)
       expect(LookUpContactProfileJob).to have_been_enqueued.with(profile)
+    end
+
+    it "waits for the Apify key when looked up again while it is failing, keeping what it shows" do
+      Setting.current.update!(apify_key_failure: "no_credit")
+
+      patch contact_profile_path(contact), headers: from_page
+
+      expect(response).to redirect_to(opportunity_path(opportunity))
+      expect(profile.reload).to have_attributes(status: "failed", failure_reason: "no_credit", headline: "Invented headline 1")
+      expect(LookUpContactProfileJob).not_to have_been_enqueued
     end
 
     it "is deleted with its photo and raw record by Not them, and its URL remembered" do
@@ -293,13 +314,34 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
     expect(shown.css("form, details, .lp-state")).to be_empty
   end
 
-  it "shows nothing of a profile already in once the Apify key is removed: names only" do
+  it "keeps showing a profile already in once the Apify key is removed, with Not them but no Look up again" do
+    found_profile(status: :failed, failure_reason: "couldnt_reach_linkedin")
+    Setting.current.update!(apify_api_key: nil)
+
+    shown = person
+    expect(shown.at_css(".ir-slot").text.squish).to eq("Invented headline 1")
+    expect(shown.at_css("img.ir-av")).to be_present
+    expect(shown.at_css("details.lp summary").text).to eq("LinkedIn profile")
+    expect(shown.css("details.lp form button").map(&:text)).to eq([ "Not them" ])
+    expect(shown.css(".lp-state, .lp-paste, .pm, .lp-key-failing")).to be_empty
+  end
+
+  it "says the Apify key is failing at the top of the profile fold, linking to it" do
     found_profile
+    Setting.current.update!(apify_key_failure: "no_credit")
+
+    warning = person.at_css("details.lp > summary + .lp-key-failing")
+    expect(warning.text.squish).to eq("Apify key failing")
+    expect(warning.at_css("a")["href"]).to eq(settings_path(anchor: "apify"))
+  end
+
+  it "offers no paste box or Find on LinkedIn once the Apify key is removed" do
+    contact.create_linkedin_search!(first_name: "Avery", last_name: "Blake", status: :failed, failure_reason: "no_credit")
     Setting.current.update!(apify_api_key: nil)
 
     shown = person
     expect(shown.text.squish).to eq("AB Avery Blake")
-    expect(shown.css("img, form, details, .lp-state, .lp-elsewhere")).to be_empty
+    expect(shown.css("form, .pm, .lp-state")).to be_empty
   end
 
   it "offers no paste box for someone at an Agency, or on no proposed or scheduled Interview" do

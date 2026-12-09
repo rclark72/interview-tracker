@@ -42,7 +42,7 @@
         <div class="pl-name"><%= contact.display_name %> <span class="sm mute"><%= participant.part.humanize %></span>
           <%= link_to "Merge…", new_contact_merge_path(contact, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></div>
         <% if participant.hiring_manager? && hiring_managers.include?(contact) %>
-          <%= render "opportunities/person_linkedin", contact:, profile: (contact.profile if linkedin[:key_saved]), linkedin:, slot: "pl-slot" %>
+          <%= render "opportunities/person_linkedin", contact:, profile: contact.profile, linkedin:, slot: "pl-slot" %>
         <% end %>
       </li>
     <% end %>

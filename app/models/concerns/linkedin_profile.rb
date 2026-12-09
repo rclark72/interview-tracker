@@ -24,6 +24,7 @@ module LinkedinProfile
 
   included do
     enum :status, STATUSES, validate: true
+    include ApifyCallFailure
 
     validates :linkedin_url, presence: true
     validates :failure_reason, inclusion: { in: FAILURE_REASONS, allow_nil: true }
@@ -78,14 +79,19 @@ module LinkedinProfile
   # Nothing by default; a Contact profile looks up its web findings next (section 6).
   def arrived; end
 
-  # Queues its lookup, on the job the including class names in its private lookup_job.
-  def look_up_later = lookup_job.perform_later(self)
+  # Queues its lookup, on the job the including class names in its private lookup_job. While the
+  # Apify key is failing it waits for the key instead, with no call (section 9): a confirm, a paste
+  # or Look up again still counts, and is looked up once a test of the key passes. With no key
+  # saved nothing queues; it stays looking up until a new key passes a test (ApifyKeyCatchUpJob).
+  def look_up_later
+    key = ApifyKey.new
+    if key.failing? then failed!(key.failure)
+    elsif key.saved? then lookup_job.perform_later(self)
+    end
+  end
 
   # Whether a lookup has filled it, so its facts show whatever the latest lookup did.
   def shows_facts? = raw.present?
-
-  def waiting_for_key? = failed? && ApifyClient::Failed::KEY_FAILURES.include?(failure_reason&.to_sym)
-  def couldnt_reach_linkedin? = failed? && failure_reason == ApifyClient::Failed::COULDNT_REACH_LINKEDIN.to_s
 
   # What the page says of the lookup, if anything (section 10): :looking_up, :looking_up_again
   # (while what it showed stays), :not_found, :couldnt_reach_linkedin or :waiting_for_key.

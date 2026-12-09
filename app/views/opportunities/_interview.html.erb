@@ -34,7 +34,7 @@
     <ul class="plain ir-people">
       <% interview.contacts.each do |contact| %>
         <% their_parts = parts.fetch(contact.id, []).map { _1.part.humanize } %>
-        <% profile = contact.profile if linkedin[:key_saved] %>
+        <% profile = contact.profile if linkedin[:key_saved] || contact.profile&.shows_facts? %>
         <li class="ir-person">
           <% if profile&.photo.present? %>
             <%= image_tag contact_profile_photo_path(contact, v: profile.looked_up_at.to_i), class: "ir-av", alt: "" %>

@@ -133,6 +133,22 @@ RSpec.describe LinkedinSearch do
       expect(SearchLinkedinJob).to have_been_enqueued.with(contact.linkedin_search).once
     end
 
+    it "waits for the Apify key while it is failing, with no call" do
+      Setting.current.update!(apify_key_failure: "no_credit")
+      make_hiring_manager
+
+      expect(contact.reload.linkedin_search).to have_attributes(status: "failed", failure_reason: "no_credit")
+      expect(SearchLinkedinJob).not_to have_been_enqueued
+    end
+
+    it "isn't searched with no Apify key saved" do
+      Setting.current.update!(apify_api_key: nil)
+      make_hiring_manager
+
+      expect(contact.reload.linkedin_search).to be_nil
+      expect(SearchLinkedinJob).not_to have_been_enqueued
+    end
+
     it "isn't searched on a closed Opportunity, or for any other part" do
       make_hiring_manager(of: Opportunity.start!(stage: "rejected", company:))
       Participant.create!(contact:, opportunity:, part: :recruiter)

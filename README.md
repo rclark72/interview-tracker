@@ -91,7 +91,13 @@ Interviewer briefs. Look up again replaces the findings; a key that can't search
 and while the LLM key is failing the findings wait for it. Next to the key, "Your LinkedIn URL"
 looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
 headline and when it was looked up, with Look up again, and saving the field blank deletes it.
-Without a key, Contact profiles and the Owner profile stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
+While the key is failing, only the Apify calls wait: a confirm, a paste, Find on LinkedIn and Look
+up again still count and say "Waiting for your Apify key", and the profile fold says "Apify key
+failing". Each test that passes catches up, the Owner profile first, then the lookups, then the
+searches that waited; a first key (or one added after the last was removed) also searches everyone
+who would have been searched on their own, skipping closed Opportunities and past Interviews.
+Without a key, the Owner profile and finding people stay hidden; once a key is removed, Contact
+profiles already in still show, without Look up again. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
 [the spec](docs/contact-profiles-spec.md).
 
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the

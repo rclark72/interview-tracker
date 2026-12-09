@@ -41,6 +41,16 @@ RSpec.describe "Possible matches", type: :request do
       expect(SearchLinkedinJob).to have_been_enqueued
     end
 
+    it "waits for the Apify key while it is failing, with no call, rather than being refused" do
+      Setting.current.update!(apify_key_failure: "no_credit")
+
+      post contact_linkedin_search_path(contact), headers: from_page
+
+      expect(response).to redirect_to(opportunity_path(opportunity))
+      expect(contact.reload.linkedin_search).to be_waiting_for_key
+      expect(SearchLinkedinJob).not_to have_been_enqueued
+    end
+
     it "is refused for an email-only Contact, someone at an Agency, or without an Apify key" do
       email_only = Contact.new(employer: company).tap { _1.add_address("avery@northwind.example") }.tap(&:save!)
       Interview.create!(opportunity:, kind: :technical, status: :proposed, contacts: [ email_only ])
@@ -325,6 +335,19 @@ RSpec.describe "Possible matches in the People list", type: :request do
     expect(person.at_css("details.lp > summary").text.squish).to eq("LinkedIn profile")
     expect(person.at_css(".pm")).to be_nil
     expect(person.text).not_to include("Brief")
+  end
+
+  it "keeps showing a profile already in once the Apify key is removed, with no Look up again, and says when it is failing" do
+    contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found)
+      .replace_with!(apify_record("a-full-profile"), photo: nil, looked_up_at: 1.day.ago)
+    Setting.current.update!(apify_key_failure: "no_credit")
+    expect(people.at_css("details.lp > summary + .lp-key-failing").text.squish).to eq("Apify key failing")
+
+    Setting.current.update!(apify_api_key: nil, apify_key_failure: nil)
+    person = people.at_css(".pl-person")
+    expect(person.at_css(".pl-slot").text.squish).to eq("Invented headline 1")
+    expect(person.css("details.lp form button").map(&:text)).to eq([ "Not them" ])
+    expect(person.css(".lp-state, .lp-paste, .pm, .lp-key-failing")).to be_empty
   end
 
   it "leaves a hiring manager on an Interview to their Interview row" do

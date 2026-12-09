@@ -344,7 +344,7 @@ Source: [Where Contact profiles and interviewer briefs show up](https://github.c
 - **Warnings at the top of what they're about**: "LinkedIn says they work at X" and "Apify key
   failing" on the profile; "LLM key failing" and "Writing the brief" in the brief; the Owner
   profile note where common ground would be.
-- **No Apify key**: names only, as today.
+- **No Apify key**: names only, as today, except Contact profiles already kept (section 9).
 - **Hiring managers on no Interview**: their matching and "LinkedIn profile" fold sit under their
   name in the Company panel's People list. No brief.
 - Agency recruiters on an Interview show as today, with no matching.
