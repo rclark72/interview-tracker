@@ -127,30 +127,6 @@ class ContactProfile < ApplicationRecord
     LookUpWebFindingsJob.perform_later(self)
   end
 
-  # Writes its Interviewer briefs in the background (section 7), once it has arrived with its web
-  # findings: one for every proposed or scheduled Interview the Contact is on, new or again. Done
-  # and cancelled Interviews keep theirs as they were. While its web findings are still being
-  # looked up nothing is written: they write them once they land.
-  def write_briefs_later
-    contact.interviews.open_status.find_each { write_brief_later(_1) }
-  end
-
-  # The Contact was put on interview: its brief is written now, unless it already has one there
-  # that is written or being written. Only an Interview fold puts a Contact on an Interview that
-  # holds their brief, which it brought along from the Interview folded away (section 8: the kept
-  # Interview "takes the other's" brief); one that had failed is written again. No Contact is taken
-  # off an Interview and put back, so no brief is kept from before.
-  def put_on(interview)
-    existing = briefs.find_by(interview:)
-    write_brief_later(interview) unless existing && !existing.failed?
-  end
-
-  # Writes its brief for interview, new or again, if the interview is proposed or scheduled and the
-  # profile is in, unless its web findings are still being looked up, which writes it once they land.
-  def write_brief_later(interview)
-    InterviewerBrief.write_later(interview, self) if shows_facts? && !web_findings_looking_up? && interview.open?
-  end
-
   # Its Interviewer brief for interview, if one has been made, found among the loaded briefs.
   def brief_for(interview) = briefs.find { _1.interview_id == interview.id }
 

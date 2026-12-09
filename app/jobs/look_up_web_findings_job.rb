@@ -26,7 +26,7 @@ class LookUpWebFindingsJob < ApplicationJob
   # Its Interviewer briefs are written next (section 7), whatever was found: none while the key
   # can't search, and those that wait for the key wait too.
   def self.write_briefs_after(profile)
-    profile.write_briefs_later if ContactProfile.exists?(profile.id)
+    InterviewerBriefs.write_later(profile) if ContactProfile.exists?(profile.id)
   end
 
   def perform(profile)

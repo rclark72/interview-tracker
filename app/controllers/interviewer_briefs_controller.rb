@@ -9,7 +9,7 @@ class InterviewerBriefsController < ApplicationController
     brief = InterviewerBrief.find(params[:id])
     return redirect_back_or_to(root_path) unless brief.interview.open?
 
-    brief.write_later
+    InterviewerBriefs.write_later(brief.contact_profile, on: brief.interview)
     redirect_back_or_to root_path, notice: "Writing the brief again. It takes a minute or so."
   end
 end

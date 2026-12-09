@@ -72,12 +72,13 @@ RSpec.describe LlmKeyCatchUpJob do
   end
 
   describe "Interviewer briefs (contact profiles spec, section 7)" do
-    def brief(slug, status, web_findings_status: :found)
+    def brief(slug, status, web_findings_status: :found, interview_status: :proposed, content: nil)
       contact = Contact.create!(name: slug, employer: Company.create!(name: "#{slug} Inc").tap { _1.create_profile!(status: :found) })
-      profile = contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/#{slug}", slug:, status: :found, web_findings_status:)
+      profile = contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/#{slug}", slug:, status: :found,
+                                        raw: apify_record("a-full-profile"), web_findings_status:)
       interview = Interview.create!(opportunity: Opportunity.start!(stage: "interviewing", company: contact.employer),
-                                    kind: :technical, status: :proposed)
-      InterviewerBrief.create!(interview:, contact_profile: profile, status:)
+                                    kind: :technical, status: interview_status, starts_at: (2.days.ago if interview_status == :done))
+      InterviewerBrief.create!(interview:, contact_profile: profile, status:, content:)
     end
 
     def briefs_written = queued(WriteInterviewerBriefJob).map { GlobalID::Locator.locate(_1["arguments"].first["_aj_globalid"]) }
@@ -95,6 +96,19 @@ RSpec.describe LlmKeyCatchUpJob do
       expect(waiting.reload).to be_writing
       expect(queued(LookUpWebFindingsJob).size).to eq(1)
       expect(after_findings.reload).to be_waiting_for_key
+    end
+
+    it "deletes a brief that waited on an Interview since done or cancelled and was never written, and leaves one written before as it was" do
+      unwritten_done = brief("fixture-1", :waiting_for_key, interview_status: :done)
+      unwritten_cancelled = brief("fixture-2", :waiting_for_key, interview_status: :cancelled)
+      written_before = brief("fixture-3", :waiting_for_key, interview_status: :done, content: { "who_they_are" => [ "As it was." ] })
+      llm_setting
+
+      described_class.perform_now
+
+      expect(briefs_written).to be_empty
+      expect(InterviewerBrief.where(id: [ unwritten_done, unwritten_cancelled ])).to be_empty
+      expect(written_before.reload).to have_attributes(status: "written", who_they_are: [ "As it was." ])
     end
   end
 
