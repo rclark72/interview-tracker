@@ -1,6 +1,6 @@
 # Contact profiles spec, section 3: what LinkedIn says about the owner, from "Your LinkedIn URL" in
-# Settings. At most one row. Stored like a Contact profile (section 5): the same columns, the raw
-# record kept whole and a small copy of the photo.
+# Settings. At most one row: singleton is always true, and unique. Stored like a Contact profile
+# (section 5): the same columns, the raw record kept whole and a small copy of the photo.
 class CreateOwnerProfiles < ActiveRecord::Migration[8.1]
   def change
     create_table :owner_profiles do |t|
@@ -18,7 +18,9 @@ class CreateOwnerProfiles < ActiveRecord::Migration[8.1]
       t.json :raw
       t.binary :photo
       t.string :photo_content_type
+      t.boolean :singleton, null: false, default: true
       t.timestamps
+      t.index :singleton, unique: true
     end
   end
 end

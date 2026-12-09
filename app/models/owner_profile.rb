@@ -1,9 +1,12 @@
 # What LinkedIn says about the owner (Glossary: Owner profile; docs/contact-profiles-spec.md section
-# 3), from "Your LinkedIn URL" in Settings. At most one. Stored and looked up as a Contact profile is
-# (LinkedinProfile), with the same URL rules. Interviewer briefs compare against it for common
-# ground. Clearing the URL deletes it (spec's call).
+# 3), from "Your LinkedIn URL" in Settings. At most one: singleton is always true and unique, so a
+# second row is refused, by the database too. Stored and looked up as a Contact profile is
+# (LinkedinProfile), with the same URL rules. Clearing the URL deletes it (spec's call).
 class OwnerProfile < ApplicationRecord
   include LinkedinProfile
+
+  attr_readonly :singleton
+  validates :singleton, inclusion: { in: [ true ] }, uniqueness: true
 
   # The one Owner profile, or nil while no URL is saved.
   def self.current = order(:id).first

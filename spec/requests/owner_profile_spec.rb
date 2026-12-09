@@ -20,6 +20,7 @@ RSpec.describe "Owner profile in Settings", type: :request do
 
       expect(section.at_css("label[for=linkedin_url]").text.squish).to eq("Your LinkedIn URL")
       expect(section.at_css("input#linkedin_url")["value"]).to be_nil
+      expect(section.at_css(".op-hint").text.squish).to eq("Save it blank to remove your Owner profile.")
       expect(section.at_css(".op-profile")).to be_nil
     end
 
@@ -95,13 +96,14 @@ RSpec.describe "Owner profile in Settings", type: :request do
       expect(flash[:owner_profile_refused]).to include("typed" => "https://www.linkedin.com/company/fixture-company-1")
     end
 
-    it "looks up nothing when the same URL is saved again" do
+    it "looks up nothing when the same URL is saved again, and points at Look up again" do
       OwnerProfile.create!(linkedin_url: "https://www.linkedin.com/in/fixture-2", slug: "fixture-2", status: :found)
 
       save_url "linkedin.com/in/fixture-2/"
 
       expect(OwnerProfile.current).to be_found
       expect(LookUpOwnerProfileJob).not_to have_been_enqueued
+      expect(flash[:notice]).to eq("That's already your LinkedIn URL. Look up again to refresh your Owner profile.")
     end
 
     it "replaces what the old URL brought when a new one is saved" do
@@ -155,6 +157,7 @@ RSpec.describe "Owner profile in Settings", type: :request do
       save_url ""
 
       expect(response).to redirect_to(settings_path(anchor: "owner-profile"))
+      expect(flash[:notice]).to eq("Removed your Owner profile.")
       expect(OwnerProfile.exists?(profile.id)).to be(false)
       expect(LookUpOwnerProfileJob).not_to have_been_enqueued
     end

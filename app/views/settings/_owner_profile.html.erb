@@ -9,8 +9,7 @@
         <%= text_field_tag :linkedin_url, refused ? refused["typed"] : profile&.linkedin_url, placeholder: "linkedin.com/in/…",
                            autocomplete: "off" %>
         <% if refused %><span class="sm op-refused"><%= refused["message"] %></span><% end %>
-        <span class="sm mute">Interviewer briefs compare it with the people you interview with, for common ground.
-          Save it blank to remove your LinkedIn profile.</span>
+        <span class="sm mute op-hint">Save it blank to remove your Owner profile.</span>
       </div>
       <div class="row"><%= submit_tag "Save" %></div>
     <% end %>

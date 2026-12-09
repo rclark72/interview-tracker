@@ -349,8 +349,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_042821) do
     t.json "raw"
     t.binary "photo"
     t.string "photo_content_type"
+    t.boolean "singleton", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["singleton"], name: "index_owner_profiles_on_singleton", unique: true
   end
 
   create_table "participants", force: :cascade do |t|

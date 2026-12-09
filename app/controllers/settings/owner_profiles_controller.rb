@@ -2,7 +2,8 @@ module Settings
   # "Your LinkedIn URL" next to the Apify key (docs/contact-profiles-spec.md section 3): saving a URL
   # looks up the Owner profile, saving it blank deletes it, and Look up again. Only while an Apify
   # key is saved, as every part of the feature, and never in the Demo, where nothing is looked up.
-  # A refused URL is said beside the field.
+  # A refused URL is said beside the field; the same URL saved again looks up nothing and points
+  # at Look up again.
   class OwnerProfilesController < SettingsController
     not_available_in_demo :look_up_on_linkedin
 
@@ -11,9 +12,11 @@ module Settings
     def update
       typed = params[:linkedin_url].to_s
       notice = if typed.blank?
-        "Removed your LinkedIn profile." if OwnerProfile.clear!
+        "Removed your Owner profile." if OwnerProfile.clear!
       elsif OwnerProfile.save_url!(typed)
         "Looking you up on LinkedIn. It takes a minute or so."
+      else
+        "That's already your LinkedIn URL. Look up again to refresh your Owner profile."
       end
       redirect_back_to_field notice:
     rescue LinkedinProfile::Refused => refusal
