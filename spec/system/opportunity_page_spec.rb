@@ -312,7 +312,7 @@ RSpec.describe "Opportunity page", type: :system do
       expect(folded).to have_text("Dear Robert, Thank you for applying")
       folded.find("summary").click
       within(folded) do
-        expect(page).to have_text("Senior Engineer (https://globex.example/roles/9)")
+        expect(page).to have_link("globex.example/roles/9", href: "https://globex.example/roles/9")
         expect(page).to have_text("Also on:").and have_link("Globex")
         expect(page).to have_no_css("img")
       end

@@ -6,6 +6,8 @@ module OpportunitiesHelper
     "prep_notes" => "Prep notes", "employer" => "Works for"
   }.freeze
   LONG_FIELDS = %w[role_other_details offer_note].freeze
+  MESSAGE_URL = %r{https?://[^\s<>"]+}i
+  SHORT_URL_LENGTH = 40
 
   # Title, level, remote and compensation, as far as they're known.
   def role_summary(opportunity)
@@ -53,6 +55,31 @@ module OpportunitiesHelper
     bare.(email.subject) != bare.(conversation.subject)
   end
 
+  # A message's plain text with each web address turned into a link, shown short: host and path,
+  # cut to SHORT_URL_LENGTH, with "…" where anything is left out. The link keeps the whole address.
+  def message_text(text)
+    parts = []
+    rest = text.to_s
+    while (match = MESSAGE_URL.match(rest))
+      url = trim_url(match[0])
+      parts << match.pre_match << link_to(short_url(url), url, title: url, target: "_blank", rel: "noopener noreferrer")
+      rest = rest[(match.begin(0) + url.length)..]
+    end
+    safe_join(parts << rest)
+  end
+
+  def short_url(url)
+    uri = URI.parse(url)
+    return url.truncate(SHORT_URL_LENGTH, omission: "…") if uri.host.blank?
+
+    shown = uri.host.delete_prefix("www.") + uri.path.chomp("/")
+    return shown.truncate(SHORT_URL_LENGTH, omission: "…") if shown.length > SHORT_URL_LENGTH
+
+    uri.query.present? || uri.fragment.present? ? "#{shown}…" : shown
+  rescue URI::Error
+    url.truncate(SHORT_URL_LENGTH, omission: "…")
+  end
+
   def field_label(field)
     FIELD_LABELS.fetch(field.to_s) { field.to_s.humanize }
   end
@@ -84,6 +111,20 @@ module OpportunitiesHelper
       text_area_tag :value, value, id:, rows: 3
     else
       text_field_tag :value, value, id:
+    end
+  end
+
+  private
+
+  # A URL found in text, less the punctuation that ends its sentence or closes a bracket it sits in.
+  def trim_url(url)
+    loop do
+      if url.match?(/[.,;:!?'*]\z/) || (url.end_with?(")") && url.count(")") > url.count("(")) ||
+         (url.end_with?("]") && url.count("]") > url.count("["))
+        url = url[0..-2]
+      else
+        return url
+      end
     end
   end
 end

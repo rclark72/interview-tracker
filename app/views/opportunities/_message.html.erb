@@ -17,11 +17,11 @@
   <% end %>
 
   <% if reading.text? %>
-    <div class="mtext short"><%= reading.text.presence || tag.span("(no text)", class: "empty") %></div>
+    <div class="mtext short"><%= reading.text.present? ? message_text(reading.text) : tag.span("(no text)", class: "empty") %></div>
     <% if reading.quoted? %>
       <details class="quoted">
         <summary class="sm"><span class="when-closed">Show quoted text</span><span class="when-open">Hide quoted text</span></summary>
-        <div class="mtext"><%= reading.whole_text %></div>
+        <div class="mtext"><%= message_text(reading.whole_text) %></div>
       </details>
     <% end %>
     <% if reading.attachments.any? %>

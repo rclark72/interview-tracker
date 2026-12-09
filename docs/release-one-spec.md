@@ -330,7 +330,9 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   first words of the latest message. Inside one, messages run oldest to newest.
 - A message shows its plain text, taken from the stored raw source (the text/plain part, else the
   HTML turned into text), never the LLM's prepared text. Quoted earlier messages fold behind
-  "show quoted text". Nothing is loaded from the web: no HTML as sent, no remote images.
+  "show quoted text". Nothing is loaded from the web: no HTML as sent, no remote images. Web
+  addresses in the text become links, shown short (host and path, cut to 40 characters, "…"
+  where anything is left out) and opening the whole address in a new tab.
 - Attachments are listed by name, type and size, with no download.
 - A Gmail message links to its original in Gmail, built from its `X-GM-MSGID`. Fastmail messages
   get no link.
