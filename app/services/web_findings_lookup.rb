@@ -6,12 +6,15 @@
 #
 # The model reports, for each finding, what kind of work it is and whether its source names the
 # person and their Company; the lookup keeps only professional work whose source names both, with
-# a source URL, as short lines stored on the profile. They replace what an earlier lookup kept.
+# a source URL, as short lines stored on the profile. A line longer than SHORT_LINE is dropped, not
+# trimmed: section 6 asks for a short line, and a cut one could say something its source doesn't.
+# They replace what an earlier lookup kept.
 # Nothing is kept when Not them deleted the profile, or a new URL was pasted, while it searched.
 # Raises LlmClient::Failed, or Failed when the answer can't be read.
 class WebFindingsLookup
   WEB_SEARCHES = 3
-  MAX_FINDINGS = 8
+  # Characters in a short line (section 6). The instructions ask for under 20 words, about 120.
+  SHORT_LINE = 200
   # Professional work only (section 6); anything else is "other" and dropped.
   KINDS = %w[talk article blog_post podcast open_source patent press_quote].freeze
 
@@ -24,7 +27,7 @@ class WebFindingsLookup
     media, family, home, health or politics. People share names, so report a finding only when its
     source names this person together with their current or one of their past companies.
 
-    For each finding, at most #{MAX_FINDINGS}:
+    For each finding:
     - text: one short line saying what they did, under 20 words.
     - source_url: the full https URL of the page that says it.
     - kind: talk, article, blog_post, podcast, open_source, patent or press_quote; other for
@@ -51,13 +54,14 @@ class WebFindingsLookup
     new(**options).call(profile)
   end
 
-  def initialize(client: LlmClient.new(stronger: true))
+  def initialize(client: LlmClient.new(uses: :stronger_model))
     @client = client
   end
 
   def call(profile)
     linkedin_url = profile.linkedin_url
-    answer = @client.call(instructions: INSTRUCTIONS, input: input(profile), schema: SCHEMA, web_searches: WEB_SEARCHES).parsed
+    answer = @client.call(instructions: INSTRUCTIONS, input: profile.web_search_anchor, schema: SCHEMA,
+                          web_searches: WEB_SEARCHES).parsed
     raise Failed, "The answer could not be read." unless answer.is_a?(Hash)
 
     profile.with_lock do
@@ -72,22 +76,14 @@ class WebFindingsLookup
 
   private
 
-  def input(profile)
-    lines = [ "Name: #{profile.name}" ]
-    lines << "Current job: #{[ profile.current_title, profile.current_company_name ].compact.join(' at ')}" if profile.current_company_name
-    past = profile.past_experience.filter_map { _1[:company] }.uniq - [ profile.current_company_name ]
-    lines << "Past companies: #{past.join(', ')}" if past.any?
-    lines.join("\n")
-  end
-
   def kept(findings)
     Array(findings).grep(Hash).filter_map do |finding|
       next unless KINDS.include?(finding["kind"]) && finding["names_person"] == true && finding["names_company"] == true
 
       text = finding["text"].to_s.squish.presence
       url = url(finding["source_url"])
-      { "text" => text, "url" => url } if text && url
-    end.uniq { _1["url"] }.first(MAX_FINDINGS)
+      { "text" => text, "url" => url } if text && text.length <= SHORT_LINE && url
+    end
   end
 
   def url(value)

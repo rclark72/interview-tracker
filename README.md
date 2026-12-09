@@ -77,9 +77,9 @@ looks up their profile in the background, deletes the Apify run once copied, and
 under them as "LinkedIn profile", with Look up again and Not them. Once a profile arrives, the
 stronger model of the LLM provider in use (Claude Sonnet 5.5, GPT-6.2 Sol or Gemini 3.6 Flash, on
 the same key) searches the web for their professional work, at most 3 searches, and keeps each
-finding whose source names both them and their Company, for the Interviewer briefs; a key that
-can't search finds nothing, and while the LLM key is failing the findings wait for it. Without an
-Apify key, Contact profiles stay hidden. See
+finding whose source names both them and their Company, for the Interviewer briefs. Look up
+again replaces the findings; a key that can't search finds nothing, and while the LLM key is
+failing the findings wait for it. Without an Apify key, Contact profiles stay hidden. See
 [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
 [the spec](docs/contact-profiles-spec.md).
 

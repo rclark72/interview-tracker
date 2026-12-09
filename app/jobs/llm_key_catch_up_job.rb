@@ -25,13 +25,15 @@ class LlmKeyCatchUpJob < ApplicationJob
   private
 
   def web_findings_to_look_up(key)
-    statuses = key.can_search == :yes ? %i[waiting_for_key skipped] : %i[waiting_for_key]
-    ContactProfile.found.where(web_findings_status: statuses)
+    waiting = ContactProfile.found.web_findings_waiting_for_key
+    return waiting unless key.searches?
+
+    waiting.or(ContactProfile.found.web_findings_skipped)
   end
 
   def companies_to_look_up(key)
     refused = Company.where(id: CompanyProfile.failed_because_of_key.select(:company_id))
-    return refused unless key.can_search == :yes
+    return refused unless key.searches?
 
     refused
       .or(Company.where(id: CompanyProfile.skipped.select(:company_id)))

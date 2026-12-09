@@ -47,6 +47,18 @@ RSpec.describe WebFindingsLookup do
     expect(profile.web_findings.map { _1["text"] }).not_to include("Maintains a route-planning library.")
   end
 
+  it "drops a finding whose line isn't short" do
+    finding = { source_url: "https://conf.example.com/2026/talks/dispatch-at-scale", kind: "talk",
+                names_person: true, names_company: true }
+    short = "Spoke at Freight Tech Conf 2026 on scaling dispatch at Northwind Freight."
+    long = "Spoke at Freight Tech Conf 2026 about #{'how Northwind Freight scaled its dispatch desk across regions, ' * 4}"
+    stub_anthropic(anthropic_body({ findings: [ finding.merge(text: long), finding.merge(text: short) ] }))
+
+    look_up
+
+    expect(profile.reload.web_findings.map { _1["text"] }).to eq([ short ])
+  end
+
   it "replaces the findings an earlier lookup kept" do
     profile.update!(web_findings: [ { "text" => "An old talk.", "url" => "https://old.example.com/talk" } ])
     stub_anthropic(anthropic_body({ findings: [] }))
@@ -93,7 +105,10 @@ RSpec.describe WebFindingsLookup do
       }
     end
 
-    it "asks Gemini 3.6 Flash with Google Search, told to search at most 3 times, as Gemini takes no cap" do
+    # Gemini's Google Search takes no cap (https://ai.google.dev/gemini-api/docs/google-search), so
+    # the system instruction asking for at most 3 searches is the cap itself, the one thing in the
+    # request that limits them; this asserts it is sent there, with the stronger model and the tool.
+    it "asks Gemini 3.6 Flash with Google Search, its system instruction capping it at 3 searches" do
       key_test_setting("gemini")
       url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent"
       stub_request(:post, url).to_return(llm_answer("gemini", { findings: [] }))
@@ -101,7 +116,8 @@ RSpec.describe WebFindingsLookup do
       look_up
 
       expect(WebMock).to have_requested(:post, url).with { |request|
-        web_search_request?("gemini", request) && request.body.include?("at most 3 web searches")
+        instruction = JSON.parse(request.body).dig("systemInstruction", "parts").to_a.sum("") { _1["text"].to_s }
+        web_search_request?("gemini", request) && instruction.include?("at most 3 web searches")
       }
     end
   end

@@ -1,8 +1,8 @@
 require "ruby_llm"
 
 # The one place the app talks to an LLM. The provider and model come from Settings at call time,
-# with that provider's saved key, so switching model is a Settings change. A stronger client asks
-# that provider's stronger model instead (Setting::STRONGER_MODELS), on the same key. Reasoning
+# with that provider's saved key, so switching model is a Settings change. A client that uses the
+# stronger model asks that provider's (Setting::STRONGER_MODELS) instead, on the same key. Reasoning
 # effort is low: extraction reads, it doesn't plan. Answers are structured output against a JSON
 # Schema.
 class LlmClient
@@ -84,6 +84,14 @@ class LlmClient
 
     # :wrong_key or :no_credits when the key is to blame, else nil.
     def key_failure = (kind if KEY_FAILURES.include?(kind))
+
+    # For a failure put down to the key (blamed?), why the key now refuses the call, in
+    # LlmKey#refusal's terms: :failing or :cant_search. nil otherwise.
+    def refusal
+      return unless blamed?
+
+      kind == :cant_search ? :cant_search : :failing
+    end
   end
 
   Answer = Data.define(:provider, :model, :content, :parsed, :input_tokens, :output_tokens, :duration_ms)
@@ -94,33 +102,41 @@ class LlmClient
 
   MAX_RETRIES = 2
 
+  # Which model a client asks: the model in use (Settings), or the provider's stronger model
+  # (contact profiles spec, section 7).
+  MODELS = %i[model_in_use stronger_model].freeze
+
+  # Where each provider takes a cap on the web search, in its own vocabulary: Anthropic on the tool
+  # (max_uses), OpenAI on the response (max_tool_calls, which counts every built-in tool, the search
+  # the only one given here;
+  # https://developers.openai.com/api/reference/cli/resources/responses/methods/create). Gemini's
+  # Google Search takes none (https://ai.google.dev/gemini-api/docs/google-search), so it searches
+  # as it sees fit, unless the instructions say otherwise.
+  SEARCH_CAPS = { "anthropic" => { tool: :max_uses }, "openai" => { response: :max_tool_calls }, "gemini" => {} }.freeze
+
   # max_retries: how often a rate limit, server error or dropped connection is tried again. The
-  # LLM key test asks for none, so it reports what happened at once. stronger: asks the provider's
-  # stronger model rather than the model in use.
-  def initialize(setting: Setting.current, max_retries: MAX_RETRIES, stronger: false,
+  # LLM key test asks for none, so it reports what happened at once. uses: one of MODELS.
+  def initialize(setting: Setting.current, max_retries: MAX_RETRIES, uses: :model_in_use,
                  clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
+    raise ArgumentError, "unknown model #{uses}" unless MODELS.include?(uses)
+
     @setting = setting
     @max_retries = max_retries
-    @stronger = stronger
+    @uses = uses
     @clock = clock
   end
 
   def provider = @setting.llm_provider
-  def model = @stronger ? Setting::STRONGER_MODELS.dig(provider, :id) : @setting.llm_model
+  def model = @uses == :stronger_model ? Setting::STRONGER_MODELS.fetch(provider) : @setting.llm_model
 
-  # web_searches: lets the model search the web, at most that many times where the provider
-  # takes a cap: Anthropic's tool takes max_uses, and OpenAI's response max_tool_calls, which
-  # counts every built-in tool, the search the only one given here
-  # (https://developers.openai.com/api/reference/cli/resources/responses/methods/create). Gemini's
-  # Google Search takes none (https://ai.google.dev/gemini-api/docs/google-search), so it searches
-  # as it sees fit, unless the instructions say otherwise.
+  # web_searches: lets the model search the web, at most that many times where the provider takes
+  # a cap (SEARCH_CAPS).
   def call(instructions:, input:, schema:, web_searches: nil)
     raise NotSetUp, "no #{Setting::LLM_PROVIDERS.fetch(provider)} key is saved" unless LlmKey.in_use(@setting).saved?
 
     started = @clock.call
     asking = chat.with_instructions(instructions).with_schema(schema)
-    asking = asking.with_provider_tools(**web_search(web_searches)) if web_searches
-    asking = asking.with_provider_options(max_tool_calls: web_searches) if web_searches && provider == "openai"
+    asking = searching(asking, web_searches) if web_searches
     message = asking.ask(input)
     duration_ms = elapsed_ms(started)
     Answer.new(provider:, model:, content: message.content.to_s, parsed: parse(message),
@@ -135,9 +151,10 @@ class LlmClient
 
   private
 
-  # Provider tool options use each provider's own vocabulary; only Anthropic's tool takes a cap.
-  def web_search(limit)
-    { web_search: provider == "anthropic" ? { max_uses: limit } : {} }
+  def searching(asking, limit)
+    cap = SEARCH_CAPS.fetch(provider)
+    asking = asking.with_provider_tools(web_search: cap[:tool] ? { cap[:tool] => limit } : {})
+    cap[:response] ? asking.with_provider_options(cap[:response] => limit) : asking
   end
 
   def chat

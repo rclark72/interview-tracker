@@ -5,10 +5,13 @@ interviewer and hiring manager can get a Contact profile from their public Linke
 Interview an Interviewer brief built from it. LinkedIn's own terms forbid scraping, so the tracker
 never scrapes with the owner's LinkedIn account: it runs third-party actors on Apify (harvestapi's
 search-by-name and full-profile actors) that need no LinkedIn login or cookies, on the owner's own
-Apify account and key. The same applies to the Owner profile and to the web search about each
-Contact that feeds their brief. The tracker is single-user, and the owner, not the tracker, is
-responsible for how this data is used, as Apify's terms (§5.8) already put it on the customer.
-Settings says so in one line under the Apify key.
+Apify account and key. The same applies to the Owner profile. The web search about each Contact
+that feeds their brief doesn't run on Apify: right after their profile arrives, the LLM provider in
+use searches the web on the owner's LLM key, with the stronger model and at most 3 searches,
+anchored on the name and Companies from that profile (contact profiles spec, section 6). The
+tracker is single-user, and the owner, not the tracker, is responsible for how this data is used,
+as Apify's terms (§5.8) already put it on the customer. Settings says so in one line under the
+Apify key.
 
 ## Considered Options
 
@@ -32,7 +35,9 @@ Settings says so in one line under the Apify key.
   search and lookup run from the owner's Apify account as soon as its results are copied. Otherwise
   "Not them" couldn't delete anything for good.
 - Apify sees the names and Companies that are searched and the profiles that are looked up. The
-  LLM provider sees the profiles and the web findings when it writes a brief.
+  LLM provider sees each Contact's name, title and current and past Companies when it searches the
+  web for them, right after their profile arrives, and the profiles and the web findings when it
+  writes a brief. A key that can't search (a free Gemini key) looks no one up on the web.
 - Web findings stay professional. A source counts only if it names both the person and their
   current or past Company. Personal social media, family, home, health and politics are always left
   out.

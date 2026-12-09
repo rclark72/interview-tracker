@@ -11,10 +11,13 @@ class ContactProfile < ApplicationRecord
   FAILURE_REASONS = ApifyClient::Failed::KINDS.map(&:to_s).freeze
   # Web findings (section 6), looked up after the profile arrives (WebFindingsLookup):
   # looking_up, found, skipped while the LLM key in use can't search (no warning), waiting_for_key
-  # while no LLM key is saved or it is failing (LlmKeyCatchUpJob), or failed. What an earlier
-  # lookup kept stays until the next one has found what it keeps.
+  # while no LLM key is saved or it is failing (LlmKeyCatchUpJob), or failed; nil when never looked
+  # up, as in the Demo (section 11). Each lookup starts by clearing what an earlier one kept, so
+  # they are replaced on Look up again even when the new one ends with none.
   WEB_FINDINGS_STATUSES = { looking_up: "looking_up", found: "found", skipped: "skipped",
                             waiting_for_key: "waiting_for_key", failed: "failed" }.freeze
+  # What a refusal of the LLM key in use (LlmKey#refusal, LlmClient::Failed#refusal) does to them.
+  WEB_FINDINGS_HELD_BACK = { not_saved: :waiting_for_key, failing: :waiting_for_key, cant_search: :skipped }.freeze
   # Facts filled by a lookup, all replaced by the next one, and cleared when a new URL is pasted.
   FACTS = %w[name headline location current_title current_company_name current_company_linkedin_url raw photo
              photo_content_type looked_up_at web_findings web_findings_status].freeze
@@ -90,10 +93,17 @@ class ContactProfile < ApplicationRecord
             status: :found, failure_reason: nil, looked_up_at:)
   end
 
-  # Looks up its web findings in the background (section 6), once the profile has arrived.
+  # Looks up its web findings in the background (section 6), once the profile has arrived. What an
+  # earlier lookup kept goes now, not when the new one lands.
   def look_up_web_findings_later
-    update!(web_findings_status: :looking_up)
+    update!(web_findings: nil, web_findings_status: :looking_up)
     LookUpWebFindingsJob.perform_later(self)
+  end
+
+  # Holds its web findings back, with no call, for refusal (WEB_FINDINGS_HELD_BACK): they wait
+  # for the key, or are skipped while it can't search. Returns nil when there is no refusal.
+  def web_findings_held_back!(refusal)
+    update!(web_findings_status: WEB_FINDINGS_HELD_BACK.fetch(refusal)) if refusal
   end
 
   # Look up again (section 5): what it shows stays until the new answer replaces it all.
@@ -147,6 +157,16 @@ class ContactProfile < ApplicationRecord
   end
 
   def about = text_of(raw.to_h["about"])
+
+  # What its web findings are looked up by (section 6, WebFindingsLookup): the name and current
+  # Company, with the past Companies a source may name instead.
+  def web_search_anchor
+    lines = [ "Name: #{name}" ]
+    lines << "Current job: #{[ current_title, current_company_name ].compact.join(' at ')}" if current_company_name
+    past = past_experience.filter_map { _1[:company] }.uniq - [ current_company_name ]
+    lines << "Past companies: #{past.join(', ')}" if past.any?
+    lines.join("\n")
+  end
 
   # Up to SKILLS_SHOWN skill names, in LinkedIn's order.
   def skills = entries("skills").filter_map { text_of(_1["name"]) }.first(SKILLS_SHOWN)

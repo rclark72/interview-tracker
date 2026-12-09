@@ -3,10 +3,12 @@
 Release one left web enrichment out of scope, but an Opportunity without the Company's logo, size,
 funding and what it does is hard to prepare for, so each Company now gets a Company profile looked
 up from the web. The facts come from the LLM already set up for extraction, using its provider's
-web search (at most 5 searches a lookup), and the logo from Brandfetch's free Logo API. The lookup
-is anchored on the Company's email domain because names collide; a lookup by name alone, or one
-whose website matches none of the email domains, is flagged for the owner. The profile's website
-never becomes an email domain, so a wrong lookup can't change which mail is recognised.
+web search (at most 5 searches a lookup: Anthropic and OpenAI take that cap in the request, while
+Gemini's Google Search takes none and searches as it sees fit), and the logo from Brandfetch's
+free Logo API. The lookup is anchored on the Company's email domain because names collide; a
+lookup by name alone, or one whose website matches none of the email domains, is flagged for the
+owner. The profile's website never becomes an email domain, so a wrong lookup can't change which
+mail is recognised.
 
 ## Considered Options
 
