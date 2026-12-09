@@ -6,7 +6,8 @@ RSpec.describe ApifyKeyTest do
 
     result = described_class.call(ApifySpecHelpers::KEY)
 
-    expect(result).to have_attributes(ok?: true, outcome: :credit_left, subject: "apify", found: [ 3.75, 5.0 ])
+    expect(result).to have_attributes(ok?: true, outcome: :credit_left, subject: "apify")
+    expect(result.credit).to have_attributes(left: 3.75, limit: 5.0)
     expect(WebMock).to have_requested(:get, "#{ApifySpecHelpers::API}/users/me")
       .with(headers: { "Authorization" => "Bearer #{ApifySpecHelpers::KEY}" })
   end
@@ -21,7 +22,16 @@ RSpec.describe ApifyKeyTest do
   it "reports no credit left this month once spending reaches the limit" do
     stub_apify_key_test(limit: 5, spent: 5.02)
 
-    expect(described_class.call(ApifySpecHelpers::KEY)).to have_attributes(ok?: false, outcome: :no_credit, found: [ 0.0, 5.0 ])
+    result = described_class.call(ApifySpecHelpers::KEY)
+
+    expect(result).to have_attributes(ok?: false, outcome: :no_credit)
+    expect(result.credit).to have_attributes(left: 0, limit: 5.0)
+  end
+
+  it "says the key works while any credit is left, however little" do
+    stub_apify_key_test(limit: 5, spent: 4.996)
+
+    expect(described_class.call(ApifySpecHelpers::KEY)).to have_attributes(outcome: :credit_left)
   end
 
   it "tells no network apart" do

@@ -67,10 +67,11 @@ module KeyTestsHelper
     [ label, url ]
   end
 
-  # An Apify key's credit this month, "$3.75 of $5.00", from what's left or, with spent, what's gone.
+  # An Apify key's credit this month, "$3.75 of $5.00", from what's left or, with spent, what's gone
+  # up to the limit.
   def apify_credit(result, spent: false)
-    left, limit = result.found
-    "#{number_to_currency(spent ? limit - left : left)} of #{number_to_currency(limit)}"
+    credit = result.credit
+    "#{number_to_currency(spent ? credit.limit - credit.left : credit.left)} of #{number_to_currency(credit.limit)}"
   end
 
   # "[Gmail]/All Mail" as "All Mail", "INBOX" as "Inbox".
