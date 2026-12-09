@@ -1,6 +1,6 @@
 # The Conversations on an Opportunity's page: every one holding an Email related to it, in full,
 # with the owner's sent replies and any message in it that relates elsewhere or nowhere. Newest
-# Conversation first (by its latest message); messages oldest to newest inside each.
+# Conversation first (by its latest message), and newest message first inside each.
 class OpportunityConversations
   # A message in the Conversation, with what it is to this Opportunity.
   Message = Data.define(:email, :reading, :others) do
@@ -19,9 +19,9 @@ class OpportunityConversations
   end
 
   Conversation = Data.define(:messages, :others) do
-    def latest = messages.last
-    def subject = messages.first.email.subject
-    def key = messages.first.email.thread_key
+    def latest = messages.first
+    def subject = messages.last.email.subject
+    def key = messages.last.email.thread_key
     def size = messages.size
   end
 
@@ -40,7 +40,7 @@ class OpportunityConversations
     return [] if keys.empty?
 
     emails = keys.map { |inbox_id, thread_key| Email.where(inbox_id:, thread_key:) }.reduce(:or)
-                 .includes(:inbox, opportunities: :merged_into).order(:sent_at, :id).to_a
+                 .includes(:inbox, opportunities: :merged_into).order(sent_at: :desc, id: :desc).to_a
 
     emails.group_by { [ _1.inbox_id, _1.thread_key ] }.values.map do |thread|
       messages = thread.map { |email| Message.new(email:, reading: EmailReading.new(email), others: others(email)) }
