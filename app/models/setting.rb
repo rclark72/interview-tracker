@@ -17,6 +17,23 @@ class Setting < ApplicationRecord
     "gemini-3.5-flash-lite" => { provider: "gemini", name: "Gemini 3.5 Flash-Lite", price: { input: 0.30, output: 2.50 } },
     "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite", price: { input: 0.25, output: 1.50 } }
   }.freeze
+  # The stronger model of each provider (contact profiles spec, section 7): fixed, with the same key
+  # and no setting of its own, for Interviewer briefs and web findings; extraction stays on the model
+  # in use. Not one of LLM_MODELS, so it can't be picked. Checked on 2026-12-09 against each
+  # provider's model page and ruby_llm 2.2.3's registry (lib/ruby_llm/models.json), which knows all
+  # three ids:
+  # - claude-sonnet-5-5, $2 / $10: https://platform.claude.com/docs/en/models/sonnet-5-5/overview
+  # - gpt-6.2-sol, $2 / $10: https://developers.openai.com/api/docs/models/gpt-6.2-sol
+  # - gemini-3.6-flash: https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash. Google's price
+  #   is $0.75 / $3.75 until 2026-12-31 and $1.50 / $7.50 from 2027-01-01
+  #   (https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing); ruby_llm has
+  #   the first, the spec's table and this list the lasting one.
+  # The ids are those the spec's table names; only Gemini's price differs from it, for this month.
+  STRONGER_MODELS = {
+    "anthropic" => { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", price: { input: 2.00, output: 10.00 } },
+    "openai" => { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", price: { input: 2.00, output: 10.00 } },
+    "gemini" => { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", price: { input: 1.50, output: 7.50 } }
+  }.freeze
   KEY_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_api_key" }.freeze
   # Every API key column, kept encrypted: the LLM keys and the Apify key.
   API_KEY_COLUMNS = [ *KEY_COLUMNS.values, :apify_api_key ].freeze

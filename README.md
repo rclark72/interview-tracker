@@ -65,7 +65,7 @@ connection succeeds.
 
 Each Company gets a Company profile looked up from the web when it is first seen: what it does,
 size, funding, links and its homepage's brand colour, from the LLM in use with web search (at most
-5 searches a lookup on Anthropic). Companies that existed before are looked up once when Sidekiq
+5 searches a lookup on Anthropic and OpenAI). Companies that existed before are looked up once when Sidekiq
 starts with the sync schedule on. Logos need a free Brandfetch client ID, saved in Settings; without
 one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profiles-from-the-web.md).
 
@@ -74,8 +74,13 @@ Saving it tests it for free (the account and this month's credit left), and Sett
 working or failing beside the field; Test again retries it. With a key, each person at a Company on
 a proposed or scheduled Interview gets "Paste their LinkedIn URL" on the Interview row; a paste
 looks up their profile in the background, deletes the Apify run once copied, and shows it folded
-under them as "LinkedIn profile", with Look up again and Not them. Without a key, Contact profiles
-stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
+under them as "LinkedIn profile", with Look up again and Not them. Once a profile arrives, the
+stronger model of the LLM provider in use (Claude Sonnet 5.5, GPT-6.2 Sol or Gemini 3.6 Flash, on
+the same key) searches the web for their professional work, at most 3 searches, and keeps each
+finding whose source names both them and their Company, for the Interviewer briefs; a key that
+can't search finds nothing, and while the LLM key is failing the findings wait for it. Without an
+Apify key, Contact profiles stay hidden. See
+[ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
 [the spec](docs/contact-profiles-spec.md).
 
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the

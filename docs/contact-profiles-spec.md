@@ -220,7 +220,9 @@ Source: [What goes in an interviewer brief](https://github.com/rclark72/intervie
 
 - Run **once per Contact profile lookup**, right after the profile arrives, not per brief. The
   stronger model (section 7), with at most 3 web searches, anchored on the name and current Company
-  from the confirmed profile.
+  from the confirmed profile. Anthropic caps the searches on the tool (`max_uses`) and OpenAI on
+  the response (`max_tool_calls`); Gemini's Google Search takes no cap, so there the instructions
+  alone ask for at most 3.
 - A finding is kept only if its source names both the person and their current or past Company.
   Professional work only: talks, articles, blog posts, podcasts, open-source work, patents and press
   quotes. Never personal social media, family, home, health or politics.
@@ -263,8 +265,11 @@ building:
 | Provider | Model | Price (in / out per million tokens) |
 |---|---|---|
 | Anthropic | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2 / $10 |
-| OpenAI | GPT-6.2 Sol | about $2 / $10 |
-| Google | Gemini 3.6 Flash | $1.50 / $7.50 |
+| OpenAI | GPT-6.2 Sol (`gpt-6.2-sol`) | $2 / $10 |
+| Google | Gemini 3.6 Flash (`gemini-3.6-flash`) | $1.50 / $7.50 ($0.75 / $3.75 until 2026-12-31) |
+
+The ids were checked on 2026-12-09 against each provider's model page and ruby_llm's registry;
+the sources are beside `Setting::STRONGER_MODELS`.
 
 Cost: about 4K tokens in and 600 out, about $0.015 a brief on Sonnet 5.5; web findings add $0.03 to
 $0.06 once per Contact.

@@ -65,6 +65,13 @@ module LlmSpecHelpers
       .to_return(status: response[:status], headers: { "Content-Type" => "application/json" }, body:)
   end
 
+  # A 200 answer from provider, for WebMock's to_return: answer is an object for the structured
+  # output, or a recorded Anthropic body (a String, recorded_answer) for Anthropic.
+  def llm_answer(provider, answer)
+    body = provider == "anthropic" && answer.is_a?(String) ? answer : llm_answer_body(provider, answer)
+    { status: 200, headers: { "Content-Type" => "application/json" }, body: }
+  end
+
   def web_search_request?(provider, request)
     tools = Array(JSON.parse(request.body)["tools"])
     case provider
@@ -86,16 +93,21 @@ module LlmSpecHelpers
     end.to_json
   end
 
-  def llm_ok_body(provider)
+  def llm_ok_body(provider) = llm_answer_body(provider, { ok: true })
+
+  # Each provider's plain answer with answer as its structured output: Anthropic's messages
+  # (anthropic_body), OpenAI's responses (https://developers.openai.com/api/reference/resources/responses/methods/create)
+  # and Gemini's generateContent (https://ai.google.dev/api/generate-content).
+  def llm_answer_body(provider, answer)
     case provider
-    when "anthropic" then anthropic_body({ ok: true })
+    when "anthropic" then anthropic_body(answer)
     when "openai"
       { id: "resp_spec", object: "response", status: "completed", model: "gpt-6-luna",
         output: [ { type: "message", id: "msg_spec", status: "completed", role: "assistant",
-                    content: [ { type: "output_text", text: { ok: true }.to_json, annotations: [] } ] } ],
+                    content: [ { type: "output_text", text: answer.to_json, annotations: [] } ] } ],
         usage: { input_tokens: 20, output_tokens: 5, total_tokens: 25 } }.to_json
     when "gemini"
-      { candidates: [ { content: { role: "model", parts: [ { text: { ok: true }.to_json } ] }, finishReason: "STOP" } ],
+      { candidates: [ { content: { role: "model", parts: [ { text: answer.to_json } ] }, finishReason: "STOP" } ],
         usageMetadata: { promptTokenCount: 20, candidatesTokenCount: 5, totalTokenCount: 25 } }.to_json
     end
   end

@@ -9,15 +9,22 @@ class ContactProfile < ApplicationRecord
   # looked up again once the key works. A failure, or not_found, keeps the facts shown before.
   STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed" }.freeze
   FAILURE_REASONS = ApifyClient::Failed::KINDS.map(&:to_s).freeze
+  # Web findings (section 6), looked up after the profile arrives (WebFindingsLookup):
+  # looking_up, found, skipped while the LLM key in use can't search (no warning), waiting_for_key
+  # while no LLM key is saved or it is failing (LlmKeyCatchUpJob), or failed. What an earlier
+  # lookup kept stays until the next one has found what it keeps.
+  WEB_FINDINGS_STATUSES = { looking_up: "looking_up", found: "found", skipped: "skipped",
+                            waiting_for_key: "waiting_for_key", failed: "failed" }.freeze
   # Facts filled by a lookup, all replaced by the next one, and cleared when a new URL is pasted.
   FACTS = %w[name headline location current_title current_company_name current_company_linkedin_url raw photo
-             photo_content_type looked_up_at].freeze
+             photo_content_type looked_up_at web_findings web_findings_status].freeze
   SKILLS_SHOWN = 10
   PROFILE_URL = %r{\A(?:https?://)?(?:[a-z0-9-]+\.)?linkedin\.com/in/([^/?#\s]+)}i
 
   belongs_to :contact
 
   enum :status, STATUSES, validate: true
+  enum :web_findings_status, WEB_FINDINGS_STATUSES, prefix: :web_findings, validate: { allow_nil: true }
 
   validates :linkedin_url, presence: true, uniqueness: true
   validates :contact_id, uniqueness: true
@@ -83,13 +90,19 @@ class ContactProfile < ApplicationRecord
             status: :found, failure_reason: nil, looked_up_at:)
   end
 
+  # Looks up its web findings in the background (section 6), once the profile has arrived.
+  def look_up_web_findings_later
+    update!(web_findings_status: :looking_up)
+    LookUpWebFindingsJob.perform_later(self)
+  end
+
   # Look up again (section 5): what it shows stays until the new answer replaces it all.
   def look_up_again!
     update!(status: :looking_up, failure_reason: nil)
     LookUpContactProfileJob.perform_later(self)
   end
 
-  # Not them: deleted for good, photo and raw record included, and its URL remembered so it is
+  # Not them: deleted for good, photo, raw record and web findings included, and its URL remembered so it is
   # never offered for this Contact again (ADR 0003).
   def not_them!
     transaction do

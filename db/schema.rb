@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_035443) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_042946) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -90,6 +90,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_035443) do
     t.string "photo_content_type"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "web_findings"
+    t.string "web_findings_status"
     t.index ["contact_id"], name: "index_contact_profiles_on_contact_id", unique: true
     t.index ["linkedin_url"], name: "index_contact_profiles_on_linkedin_url", unique: true
   end
