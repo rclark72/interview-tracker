@@ -106,6 +106,21 @@ RSpec.describe InterviewerBrief do
     expect(brief_request).to have_been_made.twice
   end
 
+  it "waits for the Contact's web findings when the Owner profile arrives meanwhile, so it is written once" do
+    profile.update!(status: :found, raw: apify_record("a-full-profile"), web_findings_status: :looking_up)
+    brief = described_class.create!(interview: proposed, contact_profile: profile, status: :written,
+                                    content: { "who_they_are" => [ "As it was." ] })
+    owner = OwnerProfile.create!(linkedin_url: "https://www.linkedin.com/in/fixture-2", slug: "fixture-2", status: :found,
+                                 raw: apify_record("c-full-profile-hidden-last-name"))
+
+    owner.arrived
+    expect(WriteInterviewerBriefJob).not_to have_been_enqueued
+
+    profile.update!(web_findings_status: :found)
+    LookUpWebFindingsJob.write_briefs_after(profile)
+    expect(WriteInterviewerBriefJob).to have_been_enqueued.once.with(brief)
+  end
+
   it "is rewritten on open Interviews without common ground when the Owner profile is cleared" do
     OwnerProfile.create!(linkedin_url: "https://www.linkedin.com/in/fixture-2", slug: "fixture-2", status: :found,
                          raw: apify_record("c-full-profile-hidden-last-name"))

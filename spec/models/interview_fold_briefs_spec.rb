@@ -21,6 +21,14 @@ RSpec.describe "Interviewer briefs through Interview folds" do
                             raw: apify_record("a-full-profile"), web_findings_status: :found)
   end
 
+  # The Contacts whose briefs were queued, one entry per brief queued. A fold, an undone fold and an
+  # undone Automatic merge each queue at most one brief per Contact: the InterviewContact callback
+  # that puts a Contact on an Interview finds the briefs already moved (InterviewDuplicates#fold!).
+  def contacts_queued
+    enqueued_jobs.select { _1["job_class"] == "WriteInterviewerBriefJob" }
+                 .map { GlobalID::Locator.locate(_1["arguments"].first["_aj_globalid"]).contact_profile.contact }
+  end
+
   def brief(interview, profile)
     InterviewerBrief.find_or_initialize_by(interview:, contact_profile: profile)
                     .tap { _1.update!(status: :written, content: { "who_they_are" => [ interview.kind ] }) }
@@ -55,6 +63,17 @@ RSpec.describe "Interviewer briefs through Interview folds" do
 
       expect(sam_brief.reload).to have_attributes(interview: screen, status: "writing")
       expect(WriteInterviewerBriefJob).to have_been_enqueued.once.with(sam_brief)
+    end
+
+    it "queues at most one brief per Contact, folded and undone, even when every brief had failed" do
+      InterviewerBrief.update_all(status: "failed")
+
+      InterviewDuplicates.collapse!(opportunity)
+      expect(contacts_queued.tally.values).to all(eq(1))
+
+      clear_enqueued_jobs
+      Flag.folded.sole.undo!
+      expect(contacts_queued).to contain_exactly(pat, sam)
     end
 
     it "gives the Interview that splits off fresh briefs when the fold is undone, while it is proposed" do
@@ -102,6 +121,12 @@ RSpec.describe "Interviewer briefs through Interview folds" do
         .to contain_exactly([ pat_profile, "writing" ], [ sam_profile, "writing" ])
       expect(restored["done"].interviewer_briefs).to be_empty
       expect(WriteInterviewerBriefJob).to have_been_enqueued.twice
+    end
+
+    it "queues at most one brief per Contact when undone" do
+      Flag.sole.undo!
+
+      expect(contacts_queued).to contain_exactly(pat, sam)
     end
   end
 end
