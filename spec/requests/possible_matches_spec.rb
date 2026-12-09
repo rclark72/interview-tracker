@@ -283,13 +283,14 @@ RSpec.describe "Possible matches on the Interview row", type: :request do
   end
 end
 
-# Contact profiles spec, sections 4 and 10: a hiring manager on no Interview is matched under their
-# name in the Company panel's People list, with no brief.
+# Contact profiles spec, sections 4 and 10: a hiring manager on no Interview, or anyone on no
+# Interview at Interviewing, is matched under their name in the Company panel's People list, with
+# no brief.
 RSpec.describe "Possible matches in the People list", type: :request do
   include ActiveJob::TestHelper
 
   let(:company) { Company.create!(name: "Northwind Freight") }
-  let(:opportunity) { Opportunity.start!(stage: "interviewing", company:) }
+  let(:opportunity) { Opportunity.start!(stage: "screening", company:) }
   let(:contact) { Contact.create!(name: "Avery Blake", employer: company) }
   let(:from_page) { { "HTTP_REFERER" => opportunity_path(opportunity) } }
 
@@ -367,6 +368,18 @@ RSpec.describe "Possible matches in the People list", type: :request do
     contact.update!(employer: company)
     Setting.current.update!(apify_api_key: nil)
     expect(people.at_css(".pm")).to be_nil
+  end
+
+  it "matches anyone on no Interview once the Opportunity is at Interviewing, once each" do
+    recruiter = Contact.create!(name: "Jo Park", employer: company)
+    Participant.create!(contact: recruiter, opportunity:, part: :recruiter)
+    Participant.create!(contact:, opportunity:, part: :recruiter)
+    expect(people.css(".pm").size).to eq(1)
+
+    opportunity.update_columns(stage: "interviewing")
+    expect(people.css(".pm").size).to eq(2)
+    post contact_linkedin_search_path(recruiter), headers: from_page
+    expect(recruiter.reload.linkedin_search).to have_attributes(status: "searching")
   end
 
   it "shows no matching, and refuses Find on LinkedIn, once the Opportunity is closed" do

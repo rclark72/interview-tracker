@@ -72,14 +72,16 @@ one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profile
 Contact profiles come from LinkedIn through Apify, on the owner's own Apify key saved in Settings.
 Saving it tests it for free (the account and this month's credit left), and Settings shows it
 working or failing beside the field; Test again retries it. With a key, each person at a Company on
-a proposed or scheduled Interview, or with the hiring manager part on an open Opportunity, is
-searched for on LinkedIn on their own when they have a full name and the Company's Company profile
-has a LinkedIn page: when they are put on the Interview or given the hiring manager part, the
+a proposed or scheduled Interview, with the hiring manager part on an open Opportunity, or taking
+part in an Opportunity at Interviewing (scheduled Interview or not), is searched for on LinkedIn on
+their own when they have a full name and the Company's Company profile has a LinkedIn page: when
+they are put on the Interview, given the hiring manager part or any part at Interviewing, their
+Opportunity reaches Interviewing, the
 Company profile finds its page (even after a search by name only), or their name or Company changes
 (which drops the old Possible matches first; a Company merge doesn't). Anyone else gets Find on
 LinkedIn, the same search, by name only when the Company has no LinkedIn page, whose results may
 then be strangers; someone known only by email address gets only the paste box. The Interview
-row (or, for a hiring manager on no Interview, the Company panel's People list, with no brief)
+row (or, for someone on no Interview, the Company panel's People list, with no brief)
 shows the Possible matches with This is them and None of these, which marks them not found with
 Search again; a rejected URL is never offered for that person again. This is them, or "Paste their
 LinkedIn URL", looks up their profile in the background, deletes the Apify run once copied, and
