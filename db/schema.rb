@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_032621) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_035443) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -70,6 +70,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_032621) do
     t.datetime "updated_at", null: false
     t.index ["address"], name: "index_contact_addresses_on_address", unique: true
     t.index ["contact_id"], name: "index_contact_addresses_on_contact_id"
+  end
+
+  create_table "contact_profiles", force: :cascade do |t|
+    t.integer "contact_id", null: false
+    t.string "linkedin_url", null: false
+    t.string "slug", null: false
+    t.string "name"
+    t.string "headline"
+    t.string "location"
+    t.string "current_title"
+    t.string "current_company_name"
+    t.string "current_company_linkedin_url"
+    t.string "status", default: "looking_up", null: false
+    t.string "failure_reason"
+    t.datetime "looked_up_at"
+    t.json "raw"
+    t.binary "photo"
+    t.string "photo_content_type"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_contact_profiles_on_contact_id", unique: true
+    t.index ["linkedin_url"], name: "index_contact_profiles_on_linkedin_url", unique: true
   end
 
   create_table "contacts", force: :cascade do |t|
@@ -323,6 +345,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_032621) do
     t.index ["opportunity_id"], name: "index_participants_on_opportunity_id"
   end
 
+  create_table "rejected_linkedin_urls", force: :cascade do |t|
+    t.integer "contact_id", null: false
+    t.string "linkedin_url", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id", "linkedin_url"], name: "index_rejected_linkedin_urls_on_contact_id_and_linkedin_url", unique: true
+    t.index ["contact_id"], name: "index_rejected_linkedin_urls_on_contact_id"
+  end
+
   create_table "settings", force: :cascade do |t|
     t.text "anthropic_api_key"
     t.text "openai_api_key"
@@ -384,6 +415,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_032621) do
   add_foreign_key "automatic_merges", "opportunities", column: "other_opportunity_id"
   add_foreign_key "company_profiles", "companies"
   add_foreign_key "contact_addresses", "contacts"
+  add_foreign_key "contact_profiles", "contacts"
   add_foreign_key "emails", "inboxes"
   add_foreign_key "extractions", "emails"
   add_foreign_key "extractions", "opportunities"
@@ -406,6 +438,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_032621) do
   add_foreign_key "opportunity_emails", "opportunities"
   add_foreign_key "participants", "contacts"
   add_foreign_key "participants", "opportunities"
+  add_foreign_key "rejected_linkedin_urls", "contacts"
   add_foreign_key "stage_changes", "emails"
   add_foreign_key "stage_changes", "opportunities"
   add_foreign_key "suggested_changes", "emails"

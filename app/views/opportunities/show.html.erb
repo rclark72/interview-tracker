@@ -62,8 +62,11 @@
         <% interviews = o.interviews_in_order %>
         <% rounds = interviews.reject(&:cancelled?) %>
         <% parts = o.participants.in_part_order.group_by(&:contact_id) %>
+        <%# Contact profiles show only once an Apify key is saved (contact profiles spec, section 10). %>
+        <% linkedin = { key_saved: ApifyKey.saved? } %>
+        <% linkedin[:eligible_ids] = linkedin[:key_saved] ? ContactProfile.eligible_ids(interviews.flat_map(&:contacts)) : Set.new %>
         <div class="irows">
-          <%= render partial: "interview", collection: interviews, locals: { interviews:, rounds:, parts: } %>
+          <%= render partial: "interview", collection: interviews, locals: { interviews:, rounds:, parts:, linkedin: } %>
         </div>
       <% else %>
         <p class="mute">No Interviews yet.</p>

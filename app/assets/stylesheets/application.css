@@ -132,6 +132,21 @@ form.notes { display: grid; gap: 6px; justify-items: start; margin-top: 10px; }
 .ir-people { display: grid; gap: 8px; align-content: start; margin: 0; }
 .ir-person { display: flex; gap: 8px; align-items: flex-start; border-left: 2px solid var(--line); padding-left: 10px; }
 .ir-av { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--ink) 70%, #3a8fb0); color: var(--bg); }
+img.ir-av { object-fit: cover; }
+.ir-who { display: grid; gap: 2px; min-width: 0; }
+/* A person's Contact profile: the lookup's state, the paste box, and the "LinkedIn profile" fold. */
+.lp-state, .lp-elsewhere { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lp-elsewhere { color: var(--lock); }
+.lp-paste { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.lp-paste input { flex: 1 1 12em; min-width: 0; }
+.lp-refused { color: var(--hot); margin: 0; }
+.lp summary { cursor: pointer; }
+.lp h4 { margin: 8px 0 2px; font-size: inherit; }
+.lp p { margin: 4px 0; }
+.lp-head { margin-top: 4px; }
+.lp-experience, .lp-education { margin: 0; }
+.lp-skills { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.lp-skills li { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
 @media (max-width: 600px) { .ir { grid-template-columns: 1fr; } }
 .rc { border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; overflow-wrap: anywhere; border-top: 4px solid var(--line); }
 .rc.done { border-top-color: var(--ok); }

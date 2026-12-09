@@ -34,6 +34,21 @@ module ApifySpecHelpers
 
   def stub_apify_search(records) = stub_apify_run(ApifyClient::SEARCH_ACTOR, records)
 
+  # A full-profile run giving record, or no items when record is nil (a profile that's gone).
+  def stub_apify_profile(record) = stub_apify_run(ApifyClient::PROFILE_ACTOR, [ record ].compact)
+
+  # The one record of a scrubbed fixture in spec/fixtures/files/apify/ (spec section 12), such as
+  # "a-full-profile", as Apify gives it, to edit freely.
+  def apify_record(name) = JSON.parse(file_fixture("apify/#{name}.json").read).first
+
+  # The photo a record's profilePicture links to, at url (on example.com in the fixtures).
+  def stub_profile_photo(url, body: PHOTO, content_type: "image/jpeg")
+    stub_request(:get, url).to_return(status: 200, headers: { "Content-Type" => content_type }, body:)
+  end
+
+  # A few bytes standing in for a JPEG.
+  PHOTO = "\xFF\xD8\xFF\xE0spec photo\xFF\xD9".b.freeze
+
   # One of the ways an actor call fails, for actor.
   def stub_apify_failure(failure, actor: ApifyClient::PROFILE_ACTOR)
     case failure

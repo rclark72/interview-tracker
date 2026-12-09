@@ -1,0 +1,33 @@
+# The Contact profile, under each person on an Interview row (docs/contact-profiles-spec.md
+# sections 4, 5 and 10): Paste their LinkedIn URL, Look up again, and Not them. A paste is only for
+# someone ContactProfile.eligible?, and Look up again only while an Apify key is saved; Not them
+# works on any profile kept. A refused paste is said beside that person's paste box.
+class Contacts::ProfilesController < ApplicationController
+  not_available_in_demo :look_up_on_linkedin, only: %i[create update]
+
+  before_action { @contact = Contact.find(params[:contact_id]) }
+
+  def create
+    return head :not_found unless ContactProfile.eligible?(@contact)
+
+    ContactProfile.paste!(@contact, params[:linkedin_url])
+    redirect_back_or_to root_path, notice: "Looking up #{@contact.display_name} on LinkedIn. It takes a minute or so."
+  rescue ContactProfile::Refused => refusal
+    flash[:linkedin_paste] = { "contact_id" => @contact.id, "message" => refusal.message, "pasted" => params[:linkedin_url].to_s.truncate(200) }
+    redirect_back_or_to root_path
+  end
+
+  # Look up again: replaces everything once the new answer lands; until then what it showed stays.
+  def update
+    return head :not_found unless ApifyKey.saved?
+
+    @contact.profile!.look_up_again!
+    redirect_back_or_to root_path, notice: "Looking up #{@contact.display_name} on LinkedIn again."
+  end
+
+  # Not them: deletes the profile, its photo and raw record, and remembers its URL.
+  def destroy
+    @contact.profile!.not_them!
+    redirect_back_or_to root_path, notice: "Removed that LinkedIn profile from #{@contact.display_name}."
+  end
+end

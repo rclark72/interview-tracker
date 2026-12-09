@@ -1,0 +1,72 @@
+<%# A person's Contact profile on an Interview row (contact profiles spec, sections 5 and 10): the
+    lookup's state, the paste box until a profile is in or while LinkedIn has none at its address,
+    and once it is in, the folded "LinkedIn profile". Rendered only once an Apify key is saved.
+    eligible: whether they can be looked up (ContactProfile.eligible?). %>
+<% paste_refusal = flash[:linkedin_paste] if flash[:linkedin_paste].is_a?(Hash) && flash[:linkedin_paste]["contact_id"] == contact.id %>
+<% look_up_again = capture do %>
+  <%= outside_demo(:look_up_on_linkedin) do %><%= button_to "Look up again", contact_profile_path(contact), method: :patch, class: "sm" %><% end %>
+<% end %>
+<% not_them = capture do %>
+  <%= button_to "Not them", contact_profile_path(contact), method: :delete, class: "sm",
+        form: { data: { turbo_confirm: "Remove this LinkedIn profile from #{contact.display_name}?" } } %>
+<% end %>
+<% if (state = profile&.display_state) %>
+  <div class="sm lp-state">
+    <% if state == :looking_up %>Looking up <%= profile.slug %> on LinkedIn. Reload in a minute or so.
+    <% elsif state == :looking_up_again %>Looking it up again on LinkedIn…
+    <% elsif state == :not_found %>LinkedIn has no profile at this address
+    <% elsif state == :couldnt_reach_linkedin %>Couldn't reach LinkedIn <%= look_up_again %>
+    <% else %>Waiting for your <%= link_to "Apify key", settings_path(anchor: "apify") %>
+    <% end %>
+  </div>
+<% end %>
+<% if eligible && (profile.nil? || profile.not_found?) %>
+  <%= outside_demo(:look_up_on_linkedin) do %>
+    <%= form_with url: contact_profile_path(contact), method: :post, class: "sm lp-paste" do %>
+      <%= label_tag "linkedin_url_#{contact.id}", "Paste their LinkedIn URL", class: "mute" %>
+      <%= text_field_tag :linkedin_url, paste_refusal && paste_refusal["pasted"], id: "linkedin_url_#{contact.id}", placeholder: "linkedin.com/in/…" %>
+      <button>Look up</button>
+    <% end %>
+  <% end %>
+<% end %>
+<% if paste_refusal %><p class="sm lp-refused"><%= paste_refusal["message"] %></p><% end %>
+<% if profile&.shows_facts? %>
+  <% if profile.works_elsewhere? %>
+    <div class="sm lp-elsewhere">LinkedIn says they work at <%= profile.current_company_name %> <%= not_them %></div>
+  <% end %>
+  <details class="sm lp">
+    <summary>LinkedIn profile</summary>
+    <div class="lp-head">
+      <b><%= profile.name %></b>
+      <% if profile.headline %><div><%= profile.headline %></div><% end %>
+      <% if profile.location %><div class="mute"><%= profile.location %></div><% end %>
+    </div>
+    <% if profile.current_title || profile.current_company_name %>
+      <p class="lp-now"><%= [ profile.current_title, profile.current_company_name ].compact.join(" at ") %><%= ", since #{profile.current_since}" if profile.current_since %></p>
+    <% end %>
+    <% if profile.past_experience.any? %>
+      <h4>Experience</h4>
+      <ul class="plain lp-experience">
+        <% profile.past_experience.each do |job| %>
+          <li><%= [ job[:title], job[:company] ].compact.join(", ") %><%= " · #{job[:dates]}" if job[:dates] %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if profile.education.any? %>
+      <h4>Education</h4>
+      <ul class="plain lp-education">
+        <% profile.education.each do |school| %>
+          <li><%= school.values_at(:school, :degree, :field).compact.join(", ") %><%= " · #{school[:period]}" if school[:period] %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if profile.about %><h4>About</h4><p class="lp-about"><%= profile.about %></p><% end %>
+    <% if profile.skills.any? %>
+      <h4>Skills</h4>
+      <ul class="lp-skills"><% profile.skills.each do |skill| %><li><%= skill %></li><% end %></ul>
+    <% end %>
+    <p><%= link_to "Open on LinkedIn", profile.linkedin_url, class: "lp-link", target: "_blank", rel: "noopener noreferrer" %></p>
+    <% if profile.looked_up_at %><p class="mute lp-when">From LinkedIn, looked up <%= profile.looked_up_at.in_time_zone.strftime("%-d %b %Y") %>.</p><% end %>
+    <div class="row"><%= look_up_again %><%= not_them %></div>
+  </details>
+<% end %>

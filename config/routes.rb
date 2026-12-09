@@ -80,6 +80,11 @@ Rails.application.routes.draw do
   end
   resources :contacts, only: [] do
     resource :merge, only: %i[new create], module: :contacts
+    # The Contact profile: Paste their LinkedIn URL (create), Look up again (update) and Not them
+    # (destroy), and its photo copy.
+    resource :profile, only: %i[create update destroy], module: :contacts do
+      resource :photo, only: :show, module: :profiles
+    end
   end
 
   resources :filtered_emails, only: :index do
