@@ -5,8 +5,6 @@ module Settings
   # A refused URL is said beside the field; the same URL saved again looks up nothing and points
   # at Look up again. While the Apify key is failing a lookup waits for it (section 9).
   class OwnerProfilesController < SettingsController
-    WAITING = "Waiting for your Apify key to look you up on LinkedIn.".freeze
-
     not_available_in_demo :look_up_on_linkedin
 
     before_action { head :not_found unless ApifyKey.saved? }
@@ -16,7 +14,7 @@ module Settings
       notice = if typed.blank?
         "Removed your Owner profile." if OwnerProfile.clear!
       elsif OwnerProfile.save_url!(typed)
-        OwnerProfile.current.waiting_for_key? ? WAITING : "Looking you up on LinkedIn. It takes a minute or so."
+        linkedin_notice(OwnerProfile.current, waiting: "look you up", notice: "Looking you up on LinkedIn. It takes a minute or so.")
       else
         "That's already your LinkedIn URL. Look up again to refresh your Owner profile."
       end
@@ -30,7 +28,7 @@ module Settings
       profile = OwnerProfile.current or return head(:not_found)
 
       profile.look_up_again!
-      redirect_back_to_field notice: profile.waiting_for_key? ? WAITING : "Looking you up on LinkedIn again."
+      redirect_back_to_field notice: linkedin_notice(profile, waiting: "look you up", notice: "Looking you up on LinkedIn again.")
     end
 
     private

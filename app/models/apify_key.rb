@@ -4,7 +4,8 @@
 # a new key is saved or a test passes. Kept in the plain apify_key_failure column, so pages read it
 # without decrypting the key.
 #
-# Without a saved key every part of Contact profiles is hidden: the rest of the feature asks
+# Without a saved key Contact profiles already kept still show, but nothing else of the feature
+# does and nothing is looked up or searched (section 9): the rest of the feature asks
 # ApifyKey.saved?.
 #
 # Each test that passes catches up on what waited for the key (ApifyKeyCatchUpJob, section 9). A
@@ -74,12 +75,16 @@ class ApifyKey
   end
 
   # Before a Setting is saved: a new key clears what was known about the old one, and one saved
-  # where there was none makes everyone due a search; removing it leaves no search due.
+  # where there was none makes everyone due a search. That stays due through keys replacing it
+  # until a test passes and the search runs (searched_everyone!); removing the key leaves no search
+  # due, and adding one again makes it due again.
   def reset_if_replaced
     return unless setting.will_save_change_to_apify_api_key?
 
     setting.apify_key_failure = nil
-    setting.apify_search_everyone_due = saved? && !saved_before?
+    if !saved? then setting.apify_search_everyone_due = false
+    elsif !saved_before? then setting.apify_search_everyone_due = true
+    end
   end
 
   private

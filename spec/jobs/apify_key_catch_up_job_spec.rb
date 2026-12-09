@@ -131,6 +131,20 @@ RSpec.describe ApifyKeyCatchUpJob do
       expect(LinkedinSearch.pluck(:contact_id)).to eq([ due.id ])
     end
 
+    it "searches once a corrected key passes, when the first key failed its test" do
+      due = person("Avery Blake")
+      stub_apify_key_test_refused
+      apify_setting
+      ApifyKey.new.test!
+
+      WebMock.reset!
+      stub_apify_key_test
+      apify_setting(key: "apify_api_corrected")
+      perform_enqueued_jobs(only: described_class) { ApifyKey.new.test! }
+
+      expect(LinkedinSearch.pluck(:contact_id)).to eq([ due.id ])
+    end
+
     it "searches no one again when the key passes a second test, or is replaced" do
       person("Avery Blake")
       stub_apify_key_test
@@ -175,6 +189,30 @@ RSpec.describe ApifyKeyCatchUpJob do
       expect(queued).to contain_exactly([ "LookUpContactProfileJob", stuck.to_global_id.to_s ],
                                         [ "SearchLinkedinJob", stuck_search.to_global_id.to_s ])
     end
+  end
+
+  it "queues no lookup or search with no key saved, and runs them once a new key passes" do
+    stub_apify_key_test
+    apify_setting
+    kept = profile(person("Avery Blake"), "fixture-1", status: :found, failure_reason: nil)
+    owner = OwnerProfile.create!(linkedin_url: "https://www.linkedin.com/in/fixture-3", slug: "fixture-3", status: :found)
+    contact = person("Blair Chen")
+    Setting.current.update!(apify_api_key: nil)
+    clear_enqueued_jobs
+
+    [ kept, owner ].each(&:look_up_again!)
+    search = LinkedinSearch.start!(contact)
+
+    expect(enqueued_jobs).to be_empty
+
+    apify_setting
+    ApifyKey.new.test!
+    clear_enqueued_jobs
+    described_class.perform_now
+
+    expect(queued).to contain_exactly([ "LookUpOwnerProfileJob", owner.to_global_id.to_s ],
+                                      [ "LookUpContactProfileJob", kept.to_global_id.to_s ],
+                                      [ "SearchLinkedinJob", search.to_global_id.to_s ])
   end
 
   it "catches up on nothing in the Demo" do

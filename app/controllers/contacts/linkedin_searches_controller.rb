@@ -10,9 +10,7 @@ class Contacts::LinkedinSearchesController < ApplicationController
     search = LinkedinSearch.start!(contact) if ContactProfile.eligible?(contact)
     return head :not_found unless search
 
-    notice = if search.waiting_for_key? then "Waiting for your Apify key to look for #{contact.display_name} on LinkedIn."
-    else "Looking for #{contact.display_name} on LinkedIn. It takes a minute or so."
-    end
-    redirect_back_or_to root_path, notice:
+    redirect_back_or_to root_path, notice: linkedin_notice(search, waiting: "look for #{contact.display_name}",
+                                                           notice: "Looking for #{contact.display_name} on LinkedIn. It takes a minute or so.")
   end
 end

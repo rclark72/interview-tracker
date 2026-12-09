@@ -39,6 +39,13 @@ class ApplicationController < ActionController::Base
     redirect_to welcome_path if request.get? && Setting.current.first_run?
   end
 
+  # The notice once a LinkedIn lookup or search is asked for (record, a LinkedinProfile or
+  # LinkedinSearch): while the Apify key is failing it waits to `waiting` on LinkedIn (contact
+  # profiles spec, section 9); otherwise it is notice.
+  def linkedin_notice(record, waiting:, notice:)
+    record.waiting_for_key? ? "Waiting for your Apify key to #{waiting} on LinkedIn." : notice
+  end
+
   def use_display_time_zone(&)
     Time.use_zone(Setting.current.display_time_zone, &)
   end

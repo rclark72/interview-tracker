@@ -13,7 +13,8 @@ class Contacts::ProfilesController < ApplicationController
     return head :not_found unless ContactProfile.eligible?(@contact)
 
     profile = ContactProfile.paste!(@contact, params[:linkedin_url])
-    redirect_back_or_to root_path, notice: waiting_or(profile, "Looking up #{@contact.display_name} on LinkedIn. It takes a minute or so.")
+    redirect_back_or_to root_path, notice: linkedin_notice(profile, waiting: "look up #{@contact.display_name}",
+                                                           notice: "Looking up #{@contact.display_name} on LinkedIn. It takes a minute or so.")
   rescue ContactProfile::Refused => refusal
     flash[:linkedin_paste] = { "contact_id" => @contact.id, "message" => refusal.message, "pasted" => params[:linkedin_url].to_s.truncate(200) }
     redirect_back_or_to root_path
@@ -24,18 +25,13 @@ class Contacts::ProfilesController < ApplicationController
     return head :not_found unless ApifyKey.saved?
 
     profile = @contact.profile!.tap(&:look_up_again!)
-    redirect_back_or_to root_path, notice: waiting_or(profile, "Looking up #{@contact.display_name} on LinkedIn again.")
+    redirect_back_or_to root_path, notice: linkedin_notice(profile, waiting: "look up #{@contact.display_name}",
+                                                           notice: "Looking up #{@contact.display_name} on LinkedIn again.")
   end
 
   # Not them: deletes the profile, its photo and raw record, and remembers its URL.
   def destroy
     @contact.profile!.not_them!
     redirect_back_or_to root_path, notice: "Removed that LinkedIn profile from #{@contact.display_name}."
-  end
-
-  private
-
-  def waiting_or(profile, notice)
-    profile.waiting_for_key? ? "Waiting for your Apify key to look up #{@contact.display_name} on LinkedIn." : notice
   end
 end

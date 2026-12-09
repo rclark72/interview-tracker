@@ -36,8 +36,7 @@ class ApifyKeyCatchUpJob < ApplicationJob
   end
 
   def search_everyone(key)
-    interviews = Interview.open_status.where(starts_at: nil).or(Interview.open_status.where(starts_at: Time.current..))
-                          .joins(:opportunity).merge(Opportunity.open_stage.unmerged)
+    interviews = Interview.ahead_on_open_opportunities
     Contact.at_company.where(id: InterviewContact.where(interview: interviews).select(:contact_id))
            .find_each { LinkedinSearch.start_if_due(_1) }
     key.searched_everyone!
