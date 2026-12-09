@@ -52,7 +52,7 @@ Rails.application.routes.draw do
       resource :stage, only: :update
       resources :fields, only: :update, param: :name
       resources :locks, only: :destroy, param: :name
-      resource :prep_notes, only: :update
+      resource :notes, only: :update
       # Names the Company while it is still unknown.
       resource :company, only: :update
       # A hand merge: pick the other one, then pick between the fields that differ.

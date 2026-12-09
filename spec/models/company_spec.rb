@@ -36,8 +36,4 @@ RSpec.describe Company do
 
     expect(agency).not_to be_valid
   end
-
-  it "keeps the owner's notes" do
-    expect(Company.create!(name: "Acme", notes: "Met at a meetup").notes).to eq("Met at a meetup")
-  end
 end

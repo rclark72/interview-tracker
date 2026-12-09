@@ -3,7 +3,7 @@ module OpportunitiesHelper
     "role_title" => "Title", "role_level" => "Level", "role_location" => "Location", "role_remote" => "Remote",
     "role_employment_type" => "Employment type", "role_compensation" => "Compensation",
     "role_posting_url" => "Posting link", "role_other_details" => "Other details", "offer_note" => "Offer note",
-    "prep_notes" => "Prep notes", "employer" => "Works for"
+    "notes" => "Notes", "employer" => "Works for"
   }.freeze
   LONG_FIELDS = %w[role_other_details offer_note].freeze
   MESSAGE_URL = %r{https?://[^\s<>"]+}i

@@ -53,9 +53,4 @@
 
 <% if company %>
   <p><%= link_to "Merge with another Company…", new_company_merge_path(company, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></p>
-  <%= form_with url: company_path(company), method: :patch, class: "notes" do %>
-    <%= label_tag "company_notes", "Your notes on #{company.name}", class: "sm mute" %>
-    <%= text_area_tag :notes, company.notes, id: "company_notes", rows: 3 %>
-    <button>Save Company notes</button>
-  <% end %>
 <% end %>

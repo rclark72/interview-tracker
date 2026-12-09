@@ -59,7 +59,7 @@ class DemoLoader
   # Interviewing: a technical round later this week, an onsite proposed, and a Suggested change
   # waiting on the pay the owner Locked.
   def meta_production_engineer
-    meta = company("Meta", "meta.com", "fb.com", notes: "Friend from the CoverMyMeds days works on Infra there.")
+    meta = company("Meta", "meta.com", "fb.com")
     priya = contact("Priya Raman", "priya.raman@meta.com", employer: meta)
     marcus = contact("Marcus Bell", "mbell@fb.com", employer: meta)
     next_steps = email("Next steps: technical interview", from: priya, at: now - 9.days, body: <<~TEXT)
@@ -83,8 +83,9 @@ class DemoLoader
 
         Priya
       TEXT
-      stage: :applied, company: meta, prep_notes: "Lead with the TriumphPay extraction story (40%+ fewer bad fields) and the Kubernetes " \
-                                         "move at HaulHub. Ask about on-call load.",
+      stage: :applied, company: meta, notes: "Friend from the CoverMyMeds days works on Infra there. Lead with the TriumphPay " \
+                                    "extraction story (40%+ fewer bad fields) and the Kubernetes move at HaulHub. " \
+                                    "Ask about on-call load.",
       role: { title: "Production Engineer", level: "E5", location: "Menlo Park, CA", remote: "Hybrid, 3 days in office",
               employment_type: :full_time, compensation: "$185k-$215k base", posting_url: "https://www.metacareers.com/jobs/" },
       moves: {
@@ -322,7 +323,7 @@ class DemoLoader
 
   # Went quiet after the screen; apply_rules makes it Ghosted.
   def gitlab_gone_quiet
-    gitlab = company("GitLab", "gitlab.com", notes: "All-remote, async culture.")
+    gitlab = company("GitLab", "gitlab.com")
     hana = contact("Hana Ito", "hana.ito@gitlab.com", employer: gitlab)
 
     opp = opportunity(
@@ -467,8 +468,8 @@ class DemoLoader
     @theo ||= contact("Theo Grant", "theo@keystonesearch.example", employer: keystone)
   end
 
-  def company(name, *domains, notes: nil)
-    organization(Company.new(name:, notes:), domains)
+  def company(name, *domains)
+    organization(Company.new(name:), domains)
   end
 
   def agency(name, *domains)

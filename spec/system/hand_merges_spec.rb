@@ -130,23 +130,19 @@ RSpec.describe "Hand merges", type: :system do
   end
 
   it "merges two Companies from the Company panel" do
-    freight = Company.create!(name: "Northwind Freight GmbH", notes: "The German arm")
+    freight = Company.create!(name: "Northwind Freight GmbH")
     other = Opportunity.start!(stage: "applied", company: freight, role_title: "Data Engineer")
 
     visit opportunity_path(platform)
     within(".company") { click_link "Merge with another Company…" }
     within("dialog.mg-dialog[open]") { click_link "Northwind Freight GmbH" }
 
-    expect_compare_for([ "Name", "Notes" ])
-    within("dialog.mg-dialog[open]") do
-      expect(page).to have_checked_field("The German arm")
-      click_button "Merge"
-    end
+    expect_compare_for([ "Name" ])
+    within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_css("h1", text: "Northwind Freight")
     expect(page).to have_text("Merged.")
     expect(other.reload.company).to eq(northwind)
-    expect(northwind.reload.notes).to eq("The German arm")
     expect(Company.exists?(freight.id)).to be(false)
   end
 
