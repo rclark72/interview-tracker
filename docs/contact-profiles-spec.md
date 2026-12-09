@@ -378,8 +378,9 @@ Source: [Faking Apify in tests](https://github.com/rclark72/interview-tracker/is
   kept; every string replaced with invented text except a short allowlist (`employmentType`,
   `workplaceType`, `"Present"`); `moreProfiles` shrunk to two invented stubs. Robert runs it on his
   Mac against `~/interview-tracker-samples/linkedin-profiles/` and reads the output before it's
-  committed. A `spec/repo/` check fails on any LinkedIn URL there that isn't
-  `linkedin.com/in/fixture-…`.
+  committed. A `spec/repo/` check fails on any LinkedIn URL there that isn't a `fixture-` one
+  (`linkedin.com/in/fixture-…`, or `/company/fixture-…` and `/school/fixture-…` for the pages a
+  record links to), and on any `licdn.com` URL.
 - **Briefs and web findings** use hand-written recorded answers in `spec/fixtures/files/llm/`, in
   Anthropic's shape, sources on `example.com`. Content specs run on Anthropic only; one small spec
   per provider checks the stronger model is asked for and the web search is capped at 3.
