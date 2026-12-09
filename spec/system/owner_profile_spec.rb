@@ -43,7 +43,7 @@ RSpec.describe "The Owner profile in Settings", type: :system do
     perform_enqueued_jobs
     visit settings_path
     within("#owner-profile") do
-      expect(page).to have_css(".op-state", text: "Apify key failing")
+      expect(page).to have_css(".op-state[data-state=waiting_for_key]")
       expect(page).to have_text("Avery Blake")
     end
 

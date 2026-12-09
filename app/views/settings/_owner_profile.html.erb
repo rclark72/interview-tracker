@@ -15,7 +15,7 @@
     <% end %>
   <% end %>
   <% if (state = profile&.display_state) %>
-    <p class="sm op-state">
+    <p class="sm op-state" data-state="<%= state %>">
       <% if state == :looking_up %>Looking up <%= profile.slug %> on LinkedIn. Reload in a minute or so.
       <% elsif state == :looking_up_again %>Looking it up again on LinkedIn…
       <% elsif state == :not_found %>LinkedIn has no profile at this address
