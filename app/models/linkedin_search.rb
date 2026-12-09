@@ -1,9 +1,10 @@
 # A Contact's search for Possible matches on LinkedIn, and where it stands (Glossary: Possible
 # match; docs/contact-profiles-spec.md section 4). One per Contact. It keeps what it searched with:
-# the name split at the last space, and the Company profile's LinkedIn page as the company filter,
-# or none for a name-only search, whose results may be strangers. The search runs on its own only
-# at the moments section 4 lists (start_if_due); otherwise the owner asks with Find on LinkedIn or
-# Search again (start!). A name or Company change drops it with the Possible matches (reset!).
+# the name split at the last space (Contact#name_parts), and the Company profile's LinkedIn page
+# as the company filter, or none for a name-only search, whose results may be strangers. The search
+# runs on its own only at the moments section 4 lists (start_if_due); otherwise the owner asks with
+# Find on LinkedIn or Search again (start!), with the company filter whenever there is one. A name
+# or Company change drops it with the Possible matches (reset!).
 class LinkedinSearch < ApplicationRecord
   # searching: the search runs, or waits to. found: it ran; the Possible matches are whatever it
   # found, maybe none. none_of_these: the owner said none of them is the Contact. failed: see
@@ -24,12 +25,12 @@ class LinkedinSearch < ApplicationRecord
   # anyone ContactProfile.eligible? with a name. Each search starts over: what it finds replaces
   # the Possible matches. Returns the search, or nil when there is no name to search for.
   def self.start!(contact)
-    first_name, last_name = name_parts(contact.name)
+    first_name, last_name = contact.name_parts
     return unless first_name && Demo.allows?(:look_up_on_linkedin)
 
     search = contact.linkedin_search || contact.build_linkedin_search
     search.update!(status: :searching, failure_reason: nil, first_name:, last_name:,
-                   company_linkedin_url: company_linkedin_url(contact))
+                   company_linkedin_url: contact.company_linkedin_page)
     search.tap { SearchLinkedinJob.perform_later(_1) }
   end
 
@@ -43,8 +44,8 @@ class LinkedinSearch < ApplicationRecord
   end
 
   def self.due?(contact)
-    ApifyKey.saved? && contact.profile.nil? && (contact.linkedin_search.nil? || contact.linkedin_search.name_only?) && contact.name.to_s.squish.include?(" ") &&
-      company_linkedin_url(contact).present? && ContactProfile.eligible?(contact)
+    ApifyKey.saved? && contact.profile.nil? && contact.full_name? && contact.company_linkedin_page.present? &&
+      (contact.linkedin_search.nil? || contact.linkedin_search.name_only?) && ContactProfile.eligible?(contact)
   end
 
   # A name or Company change (section 4): the Possible matches are dropped with the search, the
@@ -65,32 +66,9 @@ class LinkedinSearch < ApplicationRecord
     kept.possible_matches.where(linkedin_url: kept.rejected_linkedin_urls.select(:linkedin_url)).delete_all
   end
 
-  # The name split at the last space: [first, last], last nil for a one-word name.
-  def self.name_parts(name)
-    words = name.to_s.squish.split
-    return [] if words.empty?
-    return [ words.first, nil ] if words.one?
-
-    [ words[0..-2].join(" "), words.last ]
-  end
-
-  def self.company_linkedin_url(contact) = contact.company&.profile&.linkedin_url.presence&.chomp("/")
-
-  # Where finding contact on LinkedIn stands, for the Interview row until a profile is in (section
-  # 10): :email_only (no name, so no search), :no_company_page or :first_name_only (why it didn't
-  # search on its own: Find on LinkedIn), :not_searched (nor has it yet, such as before the Apify key
-  # was saved), or the search's own state: :searching, :matches, :no_one_found, :none_of_these,
-  # :couldnt_reach_linkedin or :waiting_for_key.
-  def self.state_of(contact)
-    search = contact.linkedin_search
-    return search.state(contact.possible_matches) if search
-    return :email_only if contact.name.blank?
-    return :no_company_page if company_linkedin_url(contact).nil?
-    return :first_name_only unless contact.name.squish.include?(" ")
-
-    :not_searched
-  end
-
+  # Where the search stands, for the Interview row (section 10): :searching, :matches,
+  # :no_one_found, :none_of_these, :couldnt_reach_linkedin or :waiting_for_key. matches: the
+  # Contact's Possible matches.
   def state(matches)
     if searching? then :searching
     elsif found? then matches.any? ? :matches : :no_one_found

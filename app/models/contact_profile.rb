@@ -13,6 +13,7 @@ class ContactProfile < ApplicationRecord
   FACTS = %w[name headline location current_title current_company_name current_company_linkedin_url raw photo
              photo_content_type looked_up_at].freeze
   SKILLS_SHOWN = 10
+  URL_PREFIX = "https://www.linkedin.com/in/"
   PROFILE_URL = %r{\A(?:https?://)?(?:[a-z0-9-]+\.)?linkedin\.com/in/([^/?#\s]+)}i
 
   belongs_to :contact
@@ -52,7 +53,7 @@ class ContactProfile < ApplicationRecord
     transaction do
       contact.rejected_linkedin_urls.where(linkedin_url: url).destroy_all
       profile.assign_attributes(FACTS.index_with(nil)) unless profile.linkedin_url == url
-      profile.update!(linkedin_url: url, slug: url.delete_prefix("https://www.linkedin.com/in/"),
+      profile.update!(linkedin_url: url, slug: slug_of(url),
                       status: :looking_up, failure_reason: nil)
     end
     profile.tap { LookUpContactProfileJob.perform_later(_1) }
@@ -62,8 +63,11 @@ class ContactProfile < ApplicationRecord
   # trailing slash, from any subdomain (section 4). nil for anything else.
   def self.normalize_url(pasted)
     slug = pasted.to_s.strip.match(PROFILE_URL)&.captures&.first
-    "https://www.linkedin.com/in/#{slug.downcase.gsub(/%\h\h/, &:upcase)}" if slug
+    "#{URL_PREFIX}#{slug.downcase.gsub(/%\h\h/, &:upcase)}" if slug
   end
+
+  # The slug of a normalized LinkedIn profile address, as linkedin.com/in/<slug> shows it.
+  def self.slug_of(url) = url.delete_prefix(URL_PREFIX)
 
   # The lookup failed for reason, one of FAILURE_REASONS. What the profile showed stays.
   def failed!(reason)

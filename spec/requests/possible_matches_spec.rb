@@ -63,8 +63,9 @@ RSpec.describe "Possible matches", type: :request do
 
       post contact_linkedin_search_path(contact), headers: from_page
 
-      expect(flash[:alert]).to eq("Not available in demo")
+      expect(response).to redirect_to(opportunity_path(opportunity))
       expect(contact.linkedin_search).to be_nil
+      expect(SearchLinkedinJob).not_to have_been_enqueued
     end
   end
 
@@ -143,7 +144,7 @@ RSpec.describe "Possible matches on the Interview row", type: :request do
     expect(shown.at_css(".pm-state").text.squish).to eq("Looking for Avery Blake on LinkedIn among people at Northwind Freight…")
   end
 
-  it "shows A's Possible match with This is them, None of these and the paste box" do
+  it "shows A's Possible match with This is them, None of these and the paste box folded beside it" do
     found("a-search-by-company")
 
     shown = person
@@ -160,8 +161,20 @@ RSpec.describe "Possible matches on the Interview row", type: :request do
     expect([ link.text, link["href"] ]).to eq([ "Open on LinkedIn", "https://www.linkedin.com/in/fixture-1" ])
     expect(buttons(match)).to eq([ [ "This is them", contact_profile_path(contact), nil ] ])
     expect(match.at_css("input[name=linkedin_url]")["value"]).to eq("https://www.linkedin.com/in/fixture-1")
-    expect(buttons(shown.at_css(".pm-choices"))).to eq([ [ "None of these", contact_possible_matches_path(contact), "delete" ] ])
-    expect(shown.at_css("form.lp-paste")).to be_present
+    choices = shown.at_css(".pm-choices")
+    expect(buttons(choices)).to eq([ [ "None of these", contact_possible_matches_path(contact), "delete" ],
+                                     [ "Look up", contact_profile_path(contact), nil ] ])
+    expect(choices.at_css("details:not([open]) > summary").text.squish).to eq("Paste their LinkedIn URL")
+    expect(choices.at_css("details form.lp-paste")).to be_present
+    expect(shown.css("form.lp-paste").size).to eq(1)
+  end
+
+  it "opens the folded paste box again when a paste was refused" do
+    found("a-search-by-company")
+    post contact_profile_path(contact), params: { linkedin_url: "linkedin.com/company/x" },
+                                        headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(person.at_css(".pm-choices details[open] form.lp-paste input[name=linkedin_url]")["value"]).to eq("linkedin.com/company/x")
   end
 
   it "warns that E's name-only search may be strangers" do

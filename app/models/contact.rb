@@ -47,6 +47,34 @@ class Contact < ApplicationRecord
     name.presence || addresses.first&.address
   end
 
+  # Their name split at the last space, as LinkedIn is searched with it (contact profiles spec,
+  # section 4): [first, last], last nil for a one-word name, or [] with no name. "Mary Ann Okafor"
+  # is Mary Ann, Okafor.
+  def name_parts
+    words = name.to_s.squish.split
+    words.size > 1 ? [ words[0..-2].join(" "), words.last ] : words
+  end
+
+  def first_name = name_parts.first
+
+  # Whether their name has a last name too: two words or more.
+  def full_name? = name_parts.size == 2
+
+  # Their Company's LinkedIn page, the search's company filter; nil at an Agency or while the
+  # Company profile knows none.
+  def company_linkedin_page = company&.linkedin_page
+
+  # Where finding them on LinkedIn stands, for the Interview row until a profile is in (contact
+  # profiles spec, section 10): the search's own state (LinkedinSearch#state), else :email_only
+  # (no name, so no search) or :find_on_linkedin (it didn't search on its own: no Company LinkedIn
+  # page, a first name alone, or no Apify key at the time).
+  def linkedin_matching_state
+    if linkedin_search then linkedin_search.state(possible_matches)
+    elsif name.blank? then :email_only
+    else :find_on_linkedin
+    end
+  end
+
   private
 
   def searched_as_changed?

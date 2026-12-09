@@ -34,9 +34,11 @@ class Company < ApplicationRecord
   # Whether a company LinkedIn names, by name or company page URL, is this one: the same name in any
   # case, or its Company profile's LinkedIn page (contact profiles spec, section 5).
   def known_on_linkedin_as?(name:, linkedin_url:)
-    page = profile&.linkedin_url&.chomp("/")
-    name.to_s.squish.casecmp?(self.name.to_s.squish) || (page.present? && page.casecmp?(linkedin_url.to_s))
+    name.to_s.squish.casecmp?(self.name.to_s.squish) || linkedin_page&.casecmp?(linkedin_url.to_s)
   end
+
+  # Its Company profile's LinkedIn page, with no trailing slash; nil while it knows none.
+  def linkedin_page = profile&.linkedin_url.presence&.chomp("/")
 
   # Held back, with no LLM call, while the key in use can't make it (CompanyProfile.held_back!),
   # so the owner hears why at once. The job checks again when it runs, as the key may have changed

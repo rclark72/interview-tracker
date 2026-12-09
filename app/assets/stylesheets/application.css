@@ -157,6 +157,8 @@ img.ir-av { object-fit: cover; }
 .pm-photo { position: relative; flex: none; width: 28px; height: 28px; }
 .pm-av { position: absolute; inset: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 11px; font-weight: 600; background: color-mix(in srgb, var(--ink) 70%, #3a8fb0); color: var(--bg); }
 img.pm-av { object-fit: cover; }
+.lp-paste-fold > summary { cursor: pointer; text-decoration: underline; }
+.lp-paste-fold[open] { flex-basis: 100%; }
 @media (max-width: 600px) { .ir { grid-template-columns: 1fr; } }
 .rc { border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; overflow-wrap: anywhere; border-top: 4px solid var(--line); }
 .rc.done { border-top-color: var(--ok); }

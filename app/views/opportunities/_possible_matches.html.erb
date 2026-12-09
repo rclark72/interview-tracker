@@ -1,62 +1,10 @@
 <%# Finding a person on LinkedIn, under them on an Interview row until their Contact profile is in
-    (contact profiles spec, sections 4 and 10): the search's state, the Possible matches with This
-    is them and None of these, the strangers warning for a name-only search, and Find on LinkedIn
-    or Search again where the tracker didn't search on its own. Paste their LinkedIn URL follows,
-    from _contact_profile. Rendered for someone ContactProfile.eligible? with no profile, or one LinkedIn has none at. %>
-<% state = LinkedinSearch.state_of(contact) %>
-<% search = contact.linkedin_search %>
-<% first = first_name(contact) %>
-<% search_button = ->(label) { outside_demo(:look_up_on_linkedin) { button_to label, contact_linkedin_search_path(contact), class: "sm" } } %>
+    (contact profiles spec, sections 4 and 10): what Contact#linkedin_matching_state says, each
+    state in its own partial under linkedin_matching/, then Paste their LinkedIn URL, which the
+    Possible matches fold beside None of these. Rendered for someone ContactProfile.eligible? with
+    no profile, or one LinkedIn has none at. pasted: what a refused paste said, shown again. %>
+<% state = contact.linkedin_matching_state %>
 <div class="sm pm">
-  <% case state %>
-  <% when :searching %>
-    <p class="mute pm-state">Looking for <%= contact.name %> on LinkedIn<%= " among people at #{contact.company.name}" unless search.name_only? %>…</p>
-  <% when :matches %>
-    <% matches = contact.possible_matches %>
-    <p class="pm-ask"><b><%= matches.one? ? "Is this #{contact.name}?" : "Is one of these #{contact.name}?" %></b></p>
-    <% if search.name_only? %><p class="pm-strangers">No company filter, so these may be strangers.</p><% end %>
-    <ul class="plain pm-list">
-      <% matches.each do |match| %>
-        <li>
-          <span class="pm-photo">
-            <span class="pm-av pm-av-initials" aria-hidden="true"><%= initials(match.name || match.slug) %></span>
-            <% if match.photo_url %>
-              <%= image_tag match.photo_url, class: "pm-av", alt: "", referrerpolicy: "no-referrer", loading: "lazy",
-                    data: { controller: "photo", action: "error->photo#fallback" } %>
-            <% end %>
-          </span>
-          <div class="grow">
-            <div class="pm-who"><b><%= match.name || match.slug %></b><% if match.location %> <span class="mute">· <%= match.location %></span><% end %></div>
-            <% if match.headline %><div class="pm-headline"><%= match.headline %></div><% end %>
-            <div class="mute"><span class="pm-slug">linkedin.com/in/<%= match.slug %></span> · <%= link_to "Open on LinkedIn", match.linkedin_url, class: "pm-link", target: "_blank", rel: "noopener noreferrer" %></div>
-          </div>
-          <%= outside_demo(:look_up_on_linkedin) do %>
-            <%= button_to "This is them", contact_profile_path(contact), params: { linkedin_url: match.linkedin_url }, class: "sm" %>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
-    <div class="row pm-choices"><%= button_to "None of these", contact_possible_matches_path(contact), method: :delete, class: "sm" %></div>
-  <% when :no_one_found %>
-    <p class="mute pm-state">LinkedIn has no one called <%= contact.name %><%= " at #{contact.company.name}" unless search.name_only? %>.</p>
-    <%= search_button.("Search again") %>
-  <% when :none_of_these %>
-    <p class="mute pm-state">You said none of the Possible matches is <%= first %>.</p>
-    <%= search_button.("Search again") %>
-  <% when :couldnt_reach_linkedin %>
-    <p class="pm-state">Couldn't reach LinkedIn after a few tries.</p>
-    <%= search_button.("Search again") %>
-  <% when :waiting_for_key %>
-    <p class="pm-state">Waiting for your <%= link_to "Apify key", settings_path(anchor: "apify") %></p>
-  <% when :email_only %>
-    <p class="mute pm-state">The tracker only knows this Contact's email address. Give them a name to look for them, or paste their profile.</p>
-  <% else %>
-    <p class="mute pm-state">
-      <% if state == :no_company_page %><%= contact.company.name %>'s Company profile has no LinkedIn page, so the tracker didn't look for <%= first %> on its own.
-      <% elsif state == :first_name_only %>Only a first name is known, so the tracker didn't look for <%= first %> on its own.
-      <% else %>The tracker hasn't looked for <%= first %> on LinkedIn yet.
-      <% end %>
-    </p>
-    <%= search_button.("Find on LinkedIn") %>
-  <% end %>
+  <%= render "opportunities/linkedin_matching/#{state}", contact:, search: contact.linkedin_search, pasted: %>
 </div>
+<%= render "opportunities/linkedin_paste", contact:, pasted:, folded: false unless state == :matches %>

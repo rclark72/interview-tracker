@@ -14,7 +14,7 @@ class PossibleMatch < ApplicationRecord
   def self.from_record(record)
     url = ContactProfile.normalize_url(record["linkedinUrl"]) or return
 
-    Found.new(linkedin_url: url, slug: url.delete_prefix("https://www.linkedin.com/in/"), name: text_of(record["name"]),
+    Found.new(linkedin_url: url, slug: ContactProfile.slug_of(url), name: text_of(record["name"]),
               headline: text_of(record["position"]), location: text_of(record.dig("location", "linkedinText")),
               photo_url: (text_of(record["photo"]) if record["photo"].to_s.start_with?("https://")))
   end

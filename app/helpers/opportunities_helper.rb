@@ -35,28 +35,29 @@ module OpportunitiesHelper
   end
 
   # A person's status line on the Interview row (contact profiles spec, section 10): their
-  # headline once their Contact profile is in; until then, where finding them on LinkedIn stands.
-  # matching: whether the matching shows for them (eligible, with no profile or one LinkedIn has
-  # none at).
+  # headline once their Contact profile is in. Until then, where finding them on LinkedIn stands,
+  # when it is searching, has Possible matches, has no name to search for or found no one; blank
+  # otherwise, as the matching under them says it. matching: whether the matching shows for them
+  # (eligible, with no profile or one LinkedIn has none at).
   def linkedin_status_line(contact, profile, matching:)
     return profile.headline if profile&.shows_facts?
     return unless matching
 
-    matches = contact.possible_matches.size
-    case LinkedinSearch.state_of(contact)
+    case contact.linkedin_matching_state
     when :searching then "Looking for them on LinkedIn…"
-    when :matches
-      if contact.linkedin_search.name_only? then "#{pluralize(matches, "Possible match")}, by name only"
-      elsif matches == 1 then "1 Possible match: is it #{first_name(contact)}?"
-      else "#{matches} Possible matches: is one of them #{first_name(contact)}?"
-      end
+    when :matches then possible_matches_line(contact)
     when :email_only then "No name yet, so no search"
     when :no_one_found, :none_of_these then "Not found on LinkedIn"
     end
   end
 
-  # The first word of a Contact's name, as the matching speaks of them.
-  def first_name(contact) = contact.name.to_s.split.first
+  def possible_matches_line(contact)
+    matches = contact.possible_matches.size
+    if contact.linkedin_search.name_only? then "#{pluralize(matches, "Possible match")}, by name only"
+    elsif matches == 1 then "1 Possible match: is it #{contact.first_name}?"
+    else "#{matches} Possible matches: is one of them #{contact.first_name}?"
+    end
+  end
 
   # Other Opportunities at the same Company, or via the same Agency.
   def related_opportunities(opportunity)

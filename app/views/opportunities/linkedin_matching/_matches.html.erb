@@ -1,0 +1,30 @@
+<%# The Possible matches, with This is them on each, None of these, and Paste their LinkedIn URL
+    folded beside it; the strangers warning for a name-only search (contact profiles spec, section 4). %>
+<% matches = contact.possible_matches %>
+<p class="pm-ask"><b><%= matches.one? ? "Is this #{contact.name}?" : "Is one of these #{contact.name}?" %></b></p>
+<% if search.name_only? %><p class="pm-strangers">No company filter, so these may be strangers.</p><% end %>
+<ul class="plain pm-list">
+  <% matches.each do |match| %>
+    <li>
+      <span class="pm-photo">
+        <span class="pm-av pm-av-initials" aria-hidden="true"><%= initials(match.name || match.slug) %></span>
+        <% if match.photo_url %>
+          <%= image_tag match.photo_url, class: "pm-av", alt: "", referrerpolicy: "no-referrer", loading: "lazy",
+                data: { controller: "photo", action: "error->photo#fallback" } %>
+        <% end %>
+      </span>
+      <div class="grow">
+        <div class="pm-who"><b><%= match.name || match.slug %></b><% if match.location %> <span class="mute">· <%= match.location %></span><% end %></div>
+        <% if match.headline %><div class="pm-headline"><%= match.headline %></div><% end %>
+        <div class="mute"><span class="pm-slug">linkedin.com/in/<%= match.slug %></span> · <%= link_to "Open on LinkedIn", match.linkedin_url, class: "pm-link", target: "_blank", rel: "noopener noreferrer" %></div>
+      </div>
+      <%= outside_demo(:look_up_on_linkedin) do %>
+        <%= button_to "This is them", contact_profile_path(contact), params: { linkedin_url: match.linkedin_url }, class: "sm" %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
+<div class="row pm-choices">
+  <%= button_to "None of these", contact_possible_matches_path(contact), method: :delete, class: "sm" %>
+  <%= render "opportunities/linkedin_paste", contact:, pasted:, folded: true %>
+</div>
