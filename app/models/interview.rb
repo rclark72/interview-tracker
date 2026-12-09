@@ -38,6 +38,9 @@ class Interview < ApplicationRecord
     end
   end
 
+  # Proposed or scheduled (open_status): still to take place.
+  def open? = proposed? || scheduled?
+
   # The start time in the zone it was given in.
   def local_starts_at
     return unless starts_at

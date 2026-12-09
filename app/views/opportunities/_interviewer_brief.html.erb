@@ -2,9 +2,14 @@
     above their "LinkedIn profile" fold: open on the next proposed or scheduled Interview (open),
     folded on the rest. Its state at the top ("Writing the brief", "LLM key failing"), then what it
     said, if it has been written; the Owner profile note where common ground would be. brief is nil
-    while its Contact profile's web findings are still looked up, which write it once they land. %>
-<% rewrite = brief && capture do %>
-  <%= outside_demo(:write_briefs) do %><%= button_to "Rewrite", interviewer_brief_path(brief), method: :patch, class: "sm" %><% end %>
+    while its Contact profile's web findings are still looked up, which write it once they land.
+    Rewrite only on a proposed or scheduled Interview: done and cancelled ones keep theirs as they
+    were. %>
+<% rewrite = nil %>
+<% if brief&.interview&.open? %>
+  <% rewrite = capture do %>
+    <%= outside_demo(:write_briefs) do %><%= button_to "Rewrite", interviewer_brief_path(brief), method: :patch, class: "sm" %><% end %>
+  <% end %>
 <% end %>
 <details class="sm ib" <%= "open" if open %>>
   <summary>Brief for this <%= interview.kind.humanize.downcase %></summary>

@@ -19,7 +19,6 @@ class InterviewerBriefWriter
 
     - who_they_are: at most two lines: their job and how long they have been there. Say plainly
       when they work in recruiting or talent acquisition.
-    - talent_acquisition: true when they work in recruiting or talent acquisition.
     - common_ground: only facts in both their profile and the owner's profile: employers, schools,
       places, skills. Empty when there are none, or when no owner's profile is given.
     - likely_to_probe: from the Role, their job, and the interview's kind and notes. For someone in
@@ -38,7 +37,6 @@ class InterviewerBriefWriter
 
   SCHEMA = Extraction::Schema.object(
     who_they_are: Extraction::Schema.array({ type: "string" }),
-    talent_acquisition: { type: "boolean" },
     common_ground: BULLETS,
     likely_to_probe: BULLETS,
     openers: BULLETS
@@ -79,18 +77,11 @@ class InterviewerBriefWriter
     [
       "# The person\n#{profile.brief_facts}",
       ("# What the web says about them\n#{web_findings(profile).map { "- #{_1['text']} (#{_1['url']})" }.join("\n")}" if web_findings(profile).any?),
-      "# The Role\n#{role(opportunity)}",
-      ("# The Company\n#{opportunity.company.profile.summary}" if opportunity.company&.profile&.summary.present?),
+      "# The Role\n#{opportunity.role_facts || 'Not known'}",
+      ("# The Company\n#{opportunity.company_summary}" if opportunity.company_summary),
       "# The interview\nKind: #{interview.kind.humanize}#{"\nNotes: #{interview.notes}" if interview.notes.present?}",
       ("# The owner's profile\n#{owner.brief_facts}" if owner)
     ].compact.join("\n\n")
-  end
-
-  def role(opportunity)
-    {
-      "Company" => opportunity.company_name, "Title" => opportunity.role_title, "Level" => opportunity.role_level,
-      "Location" => opportunity.role_location, "Remote" => opportunity.role_remote, "Details" => opportunity.role_other_details
-    }.compact_blank.map { "#{_1}: #{_2}" }.join("\n").presence || "Not known"
   end
 
   def web_findings(profile) = Array(profile.web_findings).grep(Hash)
@@ -99,7 +90,6 @@ class InterviewerBriefWriter
     urls = web_findings(profile).map { _1["url"] }
     {
       "who_they_are" => Array(answer["who_they_are"]).grep(String).filter_map { _1.squish.presence },
-      "talent_acquisition" => answer["talent_acquisition"] == true,
       "common_ground" => (bullets(answer["common_ground"], urls) if owner),
       "likely_to_probe" => bullets(answer["likely_to_probe"], urls),
       "openers" => bullets(answer["openers"], urls)

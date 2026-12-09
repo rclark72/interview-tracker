@@ -90,6 +90,18 @@ class Opportunity < ApplicationRecord
     company&.name
   end
 
+  # What is known of the Role, as lines of text, for an Interviewer brief (contact profiles spec,
+  # section 7); nil while nothing is.
+  def role_facts
+    {
+      "Company" => company_name, "Title" => role_title, "Level" => role_level, "Location" => role_location,
+      "Remote" => role_remote, "Details" => role_other_details
+    }.compact_blank.map { "#{_1}: #{_2}" }.join("\n").presence
+  end
+
+  # Its Company profile's summary, if one has been looked up.
+  def company_summary = company&.profile&.summary.presence
+
   # The owner names the Company of an Opportunity whose Company is still unknown: an existing
   # Company with that name (case aside) is used, otherwise a new one is made.
   def name_company_by_hand!(name)

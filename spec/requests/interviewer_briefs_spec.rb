@@ -18,7 +18,7 @@ RSpec.describe "Interviewer briefs", type: :request do
                             web_findings: [ { "text" => "Spoke at Freight Tech Conf 2026.", "url" => talk } ])
   end
   let(:content) do
-    { "who_they_are" => [ "Head of Dispatch at Northwind Freight since June 2023." ], "talent_acquisition" => false,
+    { "who_they_are" => [ "Head of Dispatch at Northwind Freight since June 2023." ],
       "common_ground" => [ { "text" => "You were both at Harbor Logistics.", "url" => nil } ],
       "likely_to_probe" => [ { "text" => "Scaling dispatch to more regions.", "url" => talk } ],
       "openers" => [ { "text" => "What changed since your talk?", "url" => talk }, { "text" => "What would I own first?", "url" => nil } ] }
@@ -57,6 +57,7 @@ RSpec.describe "Interviewer briefs", type: :request do
     expect(brief.at_css(".ib-written").text.squish).to eq("Written 8 Dec 2026 Rewrite")
     expect(fold(done)).not_to have_attribute("open")
     expect(fold(done).at_css("summary").text).to eq("Brief for this phone screen")
+    expect(fold(done).at_css(".ib-written").text.squish).to eq("Written 8 Dec 2026")
   end
 
   it "says where to add the Owner profile in place of common ground when written without one" do
@@ -128,6 +129,17 @@ RSpec.describe "Interviewer briefs", type: :request do
       expect(response).to redirect_to(opportunity_path(opportunity))
       expect(brief.reload).to be_writing
       expect(WriteInterviewerBriefJob).to have_been_enqueued.with(brief)
+    end
+
+    it "is not offered on a done or cancelled Interview, which keeps its brief as it was" do
+      cancelled = Interview.create!(opportunity:, kind: :onsite, status: :cancelled, contacts: [ contact ])
+      briefs = [ brief_on(done), brief_on(cancelled, status: :failed) ]
+
+      briefs.each { patch interviewer_brief_path(_1), headers: { "HTTP_REFERER" => opportunity_path(opportunity) } }
+
+      expect(response).to redirect_to(opportunity_path(opportunity))
+      expect(briefs.map { _1.reload.status }).to eq(%w[written failed])
+      expect(WriteInterviewerBriefJob).not_to have_been_enqueued
     end
 
     it "is not available in the Demo" do

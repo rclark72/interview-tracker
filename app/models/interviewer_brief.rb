@@ -3,10 +3,10 @@
 # Contact profile, which it is built from and deleted with ("Not them"). One per Interview per
 # Contact.
 #
-# Its content is the answer, kept as JSON: who_they_are (lines), talent_acquisition, and
-# common_ground, likely_to_probe and openers as bullets ({ "text", "url" }, the url only for a
-# bullet based on a web finding). common_ground is nil when it was written without an Owner
-# profile, and empty when the two share nothing. model and written_at say who wrote it and when.
+# Its content is the answer, kept as JSON: who_they_are (lines), and common_ground, likely_to_probe
+# and openers as bullets ({ "text", "url" }, the url only for a bullet based on a web finding).
+# common_ground is nil when it was written without an Owner profile, and empty when the two share
+# nothing. model and written_at say who wrote it and when.
 class InterviewerBrief < ApplicationRecord
   # writing: queued or under way, what it said before still shown. written. waiting_for_key while
   # no LLM key is saved or it is failing ("LLM key failing"; LlmKeyCatchUpJob). failed after its
@@ -26,7 +26,8 @@ class InterviewerBrief < ApplicationRecord
   scope :on_open_interviews, -> { joins(:interview).merge(Interview.open_status) }
 
   # Writes profile's brief for interview in the background, a new one or again (section 7): it says
-  # "Writing the brief" meanwhile, over what it said before. Not in the Demo (section 11).
+  # "Writing the brief" meanwhile, over what it said before. Not in the Demo (section 11), checked
+  # here too so that no empty brief is created there.
   def self.write_later(interview, profile)
     return unless Demo.allows?(:write_briefs)
 
@@ -42,7 +43,6 @@ class InterviewerBrief < ApplicationRecord
   end
 
   def who_they_are = Array(content.to_h["who_they_are"])
-  def talent_acquisition? = content.to_h["talent_acquisition"] == true
   def common_ground = content.to_h["common_ground"]
   def without_owner_profile? = content.present? && common_ground.nil?
   def likely_to_probe = Array(content.to_h["likely_to_probe"])

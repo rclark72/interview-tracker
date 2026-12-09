@@ -106,6 +106,20 @@ RSpec.describe InterviewerBrief do
     expect(brief_request).to have_been_made.twice
   end
 
+  it "is rewritten on open Interviews without common ground when the Owner profile is cleared" do
+    OwnerProfile.create!(linkedin_url: "https://www.linkedin.com/in/fixture-2", slug: "fixture-2", status: :found,
+                         raw: apify_record("c-full-profile-hidden-last-name"))
+    profile_arrives
+    kept = described_class.create!(interview: done, contact_profile: profile, status: :written, written_at: 2.weeks.ago,
+                                   content: { "who_they_are" => [ "As it was." ], "common_ground" => [] })
+    stub_llm
+
+    perform_enqueued_jobs { OwnerProfile.clear! }
+
+    expect(described_class.where(interview: [ proposed, scheduled ])).to all(be_without_owner_profile)
+    expect(kept.reload).to have_attributes(common_ground: [], written_at: kept.written_at)
+  end
+
   it "is deleted by Not them, on done and cancelled Interviews too" do
     profile_arrives
     described_class.create!(interview: done, contact_profile: profile, status: :written)
@@ -116,13 +130,22 @@ RSpec.describe InterviewerBrief do
     expect(described_class.count).to eq(0)
   end
 
-  it "is deleted when another LinkedIn URL is pasted for the Contact" do
+  it "is deleted on open Interviews when another LinkedIn URL is pasted, while done and cancelled ones keep theirs" do
     profile_arrives
+    kept = [ done, cancelled ].map { described_class.create!(interview: _1, contact_profile: profile, status: :written) }
     profile.reload.update!(status: :not_found)
 
     ContactProfile.paste!(contact, "https://www.linkedin.com/in/fixture-2")
 
-    expect(described_class.count).to eq(0)
+    expect(described_class.all).to match_array(kept)
+  end
+
+  it "is kept when the same LinkedIn URL is pasted again" do
+    profile_arrives
+
+    ContactProfile.paste!(contact, profile.linkedin_url)
+
+    expect(described_class.where(contact_profile: profile).map(&:interview)).to contain_exactly(proposed, scheduled)
   end
 
   it "is never written in the Demo" do

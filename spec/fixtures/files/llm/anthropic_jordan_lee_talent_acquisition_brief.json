@@ -6,7 +6,7 @@
   "content": [
     {
       "type": "text",
-      "text": "{\"who_they_are\":[\"Senior Technical Recruiter at Northwind Freight since February 2025. Works in talent acquisition, so this is a screening call.\"],\"talent_acquisition\":true,\"common_ground\":[],\"likely_to_probe\":[{\"text\":\"Why you're looking, and why Northwind Freight.\",\"source_url\":\"\"},{\"text\":\"Your compensation expectations.\",\"source_url\":\"\"},{\"text\":\"Your timeline, and other processes you're in.\",\"source_url\":\"\"},{\"text\":\"Location and working arrangements.\",\"source_url\":\"\"}],\"openers\":[{\"text\":\"What do the rest of the rounds look like, and how long do they usually take?\",\"source_url\":\"\"},{\"text\":\"What does the team's week in the office look like?\",\"source_url\":\"\"}]}"
+      "text": "{\"who_they_are\":[\"Senior Technical Recruiter at Northwind Freight since February 2025. Works in talent acquisition, so this is a screening call.\"],\"common_ground\":[],\"likely_to_probe\":[{\"text\":\"Why you're looking, and why Northwind Freight.\",\"source_url\":\"\"},{\"text\":\"Your compensation expectations.\",\"source_url\":\"\"},{\"text\":\"Your timeline, and other processes you're in.\",\"source_url\":\"\"},{\"text\":\"Location and working arrangements.\",\"source_url\":\"\"}],\"openers\":[{\"text\":\"What do the rest of the rounds look like, and how long do they usually take?\",\"source_url\":\"\"},{\"text\":\"What does the team's week in the office look like?\",\"source_url\":\"\"}]}"
     }
   ],
   "stop_reason": "end_turn",

@@ -27,9 +27,8 @@
 <% end %>
 <% if paste_refusal %><p class="sm lp-refused"><%= paste_refusal["message"] %></p><% end %>
 <% if profile&.shows_facts? %>
-  <% brief = profile.briefs.find { _1.interview_id == interview.id } %>
-  <% if brief || (profile.web_findings_looking_up? && (interview.proposed? || interview.scheduled?)) %>
-    <%= render "opportunities/interviewer_brief", brief:, interview:, open: open_brief %>
+  <% if profile.shows_brief_on?(interview) %>
+    <%= render "opportunities/interviewer_brief", brief: profile.brief_for(interview), interview:, open: open_brief %>
   <% end %>
   <% if profile.works_elsewhere? %>
     <div class="sm lp-elsewhere">LinkedIn says they work at <%= profile.current_company_name %> <%= not_them %></div>

@@ -47,7 +47,7 @@
             <div class="sm mute ir-slot"><%= linkedin_status_line(contact, profile, matching: (profile.nil? || profile.not_found?) && linkedin[:eligible_ids].include?(contact.id)) if linkedin[:key_saved] %></div>
             <% if linkedin[:key_saved] %>
               <%= render "opportunities/contact_profile", contact:, profile:, eligible: linkedin[:eligible_ids].include?(contact.id),
-                    interview:, open_brief: interview == interviews.find { _1.proposed? || _1.scheduled? } %>
+                    interview:, open_brief: interview == interviews.find(&:open?) %>
             <% end %>
           </div>
         </li>

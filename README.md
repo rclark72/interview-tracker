@@ -91,9 +91,10 @@ brief for each proposed or scheduled Interview they are on (and for one they are
 who they are, common ground with the Owner profile, what they are likely to probe (screening
 topics for a recruiter) and openers, linking each bullet based on a web finding to its source. It
 shows as "Brief for this {kind}" above the "LinkedIn profile" fold, open on the next proposed or
-scheduled Interview, with Rewrite. Looking up the Contact profile or the Owner profile again
-rewrites the briefs of proposed and scheduled Interviews; done and cancelled ones keep theirs, and
-Not them deletes them all. While the LLM key is failing they wait for it. Next to the key, "Your LinkedIn URL"
+scheduled Interview, with Rewrite. Looking up the Contact profile or the Owner profile again,
+pasting another LinkedIn URL, or clearing the Owner profile rewrites the briefs of proposed and
+scheduled Interviews; done and cancelled ones keep theirs, with no Rewrite, and Not them deletes
+them all. While the LLM key is failing they wait for it. Next to the key, "Your LinkedIn URL"
 looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
 headline and when it was looked up, with Look up again, and saving the field blank deletes it.
 Without a key, Contact profiles and the Owner profile stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and

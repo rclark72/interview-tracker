@@ -26,9 +26,11 @@ Apify key.
 ## Consequences
 
 - Nothing expires. A Contact profile, its copied photo, its web findings and its briefs are kept
-  until the owner says "Not them", a "Look up again" replaces them, or the Contact is deleted, which
-  deletes all of it. Closing an Opportunity or removing the Apify key keeps them. There is no
-  button to delete all LinkedIn data at once.
+  until the owner says "Not them", a "Look up again" or another pasted LinkedIn URL replaces them,
+  or the Contact is deleted, which deletes all of it. A replacement rewrites only the briefs on
+  proposed and scheduled Interviews: done and cancelled Interviews keep theirs as they were
+  (contact profiles spec, section 7). Closing an Opportunity or removing the Apify key keeps them.
+  There is no button to delete all LinkedIn data at once.
 - "Not them" deletes for good, with one exception: the rejected LinkedIn URL is remembered, so the
   same person isn't offered again.
 - Apify keeps run results on its side for months (4 on the Free plan), so the tracker deletes each

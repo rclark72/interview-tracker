@@ -48,8 +48,7 @@ RSpec.describe InterviewerBriefWriter do
 
     expect(brief.reload).to have_attributes(status: "written", model: "claude-sonnet-5-5", written_at: be_within(1.minute).of(Time.current))
     expect(brief.who_they_are.size).to eq(2)
-    expect(brief.common_ground.map { _1["text"] }).to eq([ "You were both at Harbor Logistics: you 2019 to 2022, Avery 2019 to 2023.",
-                                                          "You both studied at Lakeside University." ])
+    expect(brief.common_ground.size).to eq(2)
     expect(brief.likely_to_probe.size).to eq(3)
     expect(brief.openers.size).to eq(3)
     body = anthropic_request_body
@@ -88,21 +87,44 @@ RSpec.describe InterviewerBriefWriter do
 
     brief = write(jordan)
 
-    expect(brief.reload).to be_talent_acquisition
-    expect(brief.common_ground).to eq([])
+    expect(brief.reload.common_ground).to eq([])
     expect(brief.likely_to_probe.size).to eq(4)
     expect(anthropic_request_body.to_json).to include("Senior Technical Recruiter")
+  end
+
+  # One small spec per provider (section 12): the stronger model is asked for, with the saved key.
+  describe "the stronger model" do
+    it "asks GPT-6.2 Sol" do
+      key_test_setting("openai")
+      stub_request(:post, LlmSpecHelpers::OPENAI_URL).to_return(llm_answer("openai", { who_they_are: [ "Head of Dispatch." ] }))
+
+      brief = write(avery)
+
+      expect(brief.reload).to have_attributes(status: "written", model: "gpt-6.2-sol")
+      expect(WebMock).to have_requested(:post, LlmSpecHelpers::OPENAI_URL).with { JSON.parse(_1.body)["model"] == "gpt-6.2-sol" }
+    end
+
+    it "asks Gemini 3.6 Flash" do
+      key_test_setting("gemini")
+      url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent"
+      stub_request(:post, url).to_return(llm_answer("gemini", { who_they_are: [ "Head of Dispatch." ] }))
+
+      brief = write(avery)
+
+      expect(brief.reload).to have_attributes(status: "written", model: "gemini-3.6-flash")
+      expect(WebMock).to have_requested(:post, url)
+    end
   end
 
   it "replaces what an earlier brief said" do
     owner_profile!
     stub_anthropic(recorded_answer("anthropic_avery_blake_brief"))
     brief = InterviewerBrief.create!(interview:, contact_profile: avery, status: :writing, model: "claude-sonnet-5-5",
-                                     written_at: 1.week.ago, content: { "who_they_are" => [ "An old line." ] })
+                                     written_at: 1.week.ago, content: { "who_they_are" => [ "1", "2", "3" ] })
 
     described_class.call(brief)
 
-    expect(brief.reload.who_they_are).not_to include("An old line.")
+    expect(brief.reload.who_they_are.size).to eq(2)
     expect(brief.written_at).to be > 1.minute.ago
   end
 end

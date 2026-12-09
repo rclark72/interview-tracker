@@ -22,6 +22,11 @@ class ContactProfile < ApplicationRecord
   # Interviews' too.
   has_many :briefs, class_name: "InterviewerBrief", dependent: :delete_all
 
+  # Once another LinkedIn URL is saved, the briefs on open Interviews go with the facts the old one
+  # brought, to be written again from the new one; done and cancelled Interviews keep theirs as
+  # they were (section 7).
+  after_update -> { briefs.on_open_interviews.delete_all }, if: :saved_change_to_linkedin_url?
+
   enum :web_findings_status, WEB_FINDINGS_STATUSES, prefix: :web_findings, validate: { allow_nil: true }
 
   validates :linkedin_url, uniqueness: true
@@ -58,13 +63,9 @@ class ContactProfile < ApplicationRecord
     profile.tap(&:look_up_later)
   end
 
-  # A new URL clears the web findings the old one brought too (LinkedinProfile#assign_url), and
-  # deletes the Interviewer briefs built from it.
+  # A new URL clears the web findings the old one brought too (LinkedinProfile#assign_url).
   def assign_url(url)
-    unless linkedin_url == url
-      assign_attributes(WEB_FINDINGS.index_with(nil))
-      briefs.delete_all if persisted?
-    end
+    assign_attributes(WEB_FINDINGS.index_with(nil)) unless linkedin_url == url
     super
   end
 
@@ -98,7 +99,16 @@ class ContactProfile < ApplicationRecord
   # The Contact was put on interview: its brief is written now if the profile is in, unless its web
   # findings are still being looked up, which writes it once they land.
   def put_on(interview)
-    InterviewerBrief.write_later(interview, self) if shows_facts? && !web_findings_looking_up? && (interview.proposed? || interview.scheduled?)
+    InterviewerBrief.write_later(interview, self) if shows_facts? && !web_findings_looking_up? && interview.open?
+  end
+
+  # Its Interviewer brief for interview, if one has been made, found among the loaded briefs.
+  def brief_for(interview) = briefs.find { _1.interview_id == interview.id }
+
+  # Whether interview shows a brief from it (section 10): one has been made, or one will be once
+  # its web findings land, which says "Writing the brief" meanwhile.
+  def shows_brief_on?(interview)
+    shows_facts? && (brief_for(interview).present? || (web_findings_looking_up? && interview.open?))
   end
 
   # Holds its web findings back, with no call, for refusal (WEB_FINDINGS_HELD_BACK): they wait
