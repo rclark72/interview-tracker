@@ -29,6 +29,24 @@ module OpportunitiesHelper
   # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
   def contact_initials(contact) = initials_of(contact.display_name)
 
+  # An Interviewer brief's bullets (contact profiles spec, section 7): one based on a web finding
+  # links its source, by its site's name.
+  def brief_bullets(items)
+    tag.ul do
+      safe_join(items.map do |item|
+        url = item["url"]
+        source = link_to("#{source_site(url)} ↗", url, class: "mute", target: "_blank", rel: "noopener noreferrer") if url
+        tag.li(safe_join([ item["text"], source ].compact, " "))
+      end)
+    end
+  end
+
+  def source_site(url)
+    URI.parse(url).host || url
+  rescue URI::InvalidURIError
+    url
+  end
+
   # A person's status line on the Interview row (contact profiles spec, section 10): their
   # headline once their Contact profile is in. Until then, where finding them on LinkedIn stands,
   # when it is searching, has Possible matches, has no name to search for or found no one; blank

@@ -1,8 +1,9 @@
 <%# A person's Contact profile on an Interview row (contact profiles spec, sections 4, 5 and 10):
     the lookup's state; finding them on LinkedIn and the paste box (_possible_matches) until a
     profile is in or while LinkedIn has none at its address; and once it is in, the folded
-    "LinkedIn profile". Rendered only once an Apify key is
-    saved. eligible: whether they can be looked up (ContactProfile.eligible?). %>
+    "LinkedIn profile", with their Interviewer brief for interview above it (open when open_brief).
+    Rendered only once an Apify key is saved. eligible: whether they can be looked up
+    (ContactProfile.eligible?). %>
 <% paste_refusal = flash[:linkedin_paste] if flash[:linkedin_paste].is_a?(Hash) && flash[:linkedin_paste]["contact_id"] == contact.id %>
 <% look_up_again = capture do %>
   <%= outside_demo(:look_up_on_linkedin) do %><%= button_to "Look up again", contact_profile_path(contact), method: :patch, class: "sm" %><% end %>
@@ -26,6 +27,10 @@
 <% end %>
 <% if paste_refusal %><p class="sm lp-refused"><%= paste_refusal["message"] %></p><% end %>
 <% if profile&.shows_facts? %>
+  <% brief = profile.briefs.find { _1.interview_id == interview.id } %>
+  <% if brief || (profile.web_findings_looking_up? && (interview.proposed? || interview.scheduled?)) %>
+    <%= render "opportunities/interviewer_brief", brief:, interview:, open: open_brief %>
+  <% end %>
   <% if profile.works_elsewhere? %>
     <div class="sm lp-elsewhere">LinkedIn says they work at <%= profile.current_company_name %> <%= not_them %></div>
   <% end %>

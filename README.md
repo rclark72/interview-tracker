@@ -86,7 +86,14 @@ profile arrives, the stronger model of the LLM provider in use (Claude Sonnet 5.
 Gemini 3.6 Flash, on the same key) searches the web for their professional work, at most 3
 searches, and keeps each finding whose source names both them and their Company, for the
 Interviewer briefs. Look up again replaces the findings; a key that can't search finds nothing,
-and while the LLM key is failing the findings wait for it. Next to the key, "Your LinkedIn URL"
+and while the LLM key is failing the findings wait for it. Then the same model writes an Interviewer
+brief for each proposed or scheduled Interview they are on (and for one they are put on later):
+who they are, common ground with the Owner profile, what they are likely to probe (screening
+topics for a recruiter) and openers, linking each bullet based on a web finding to its source. It
+shows as "Brief for this {kind}" above the "LinkedIn profile" fold, open on the next proposed or
+scheduled Interview, with Rewrite. Looking up the Contact profile or the Owner profile again
+rewrites the briefs of proposed and scheduled Interviews; done and cancelled ones keep theirs, and
+Not them deletes them all. While the LLM key is failing they wait for it. Next to the key, "Your LinkedIn URL"
 looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
 headline and when it was looked up, with Look up again, and saving the field blank deletes it.
 Without a key, Contact profiles and the Owner profile stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and

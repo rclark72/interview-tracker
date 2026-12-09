@@ -284,6 +284,8 @@ $0.06 once per Contact.
 - Done and cancelled Interviews keep their briefs as they were.
 - While the LLM key is failing, briefs wait ("LLM key failing" in the brief) and catch up through
   `LlmKeyCatchUpJob`, as Company profiles do. While it writes: "Writing the brief".
+- Any other failure is tried a few times, then says "Couldn't write the brief", with **Rewrite**;
+  the Owner profile's first lookup rewrites briefs as a lookup again does (**spec's call**).
 
 **Deleted** by "Not them" on its Contact profile, with that profile.
 

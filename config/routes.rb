@@ -78,6 +78,8 @@ Rails.application.routes.draw do
     # "Look up again" (create) and "Wrong company" (update) on the Company profile.
     resource :profile, only: %i[create update], module: :companies
   end
+  # Rewrite on an Interviewer brief: writes it again in the background.
+  resources :interviewer_briefs, only: :update
   resources :contacts, only: [] do
     resource :merge, only: %i[new create], module: :contacts
     # The Contact profile: Paste their LinkedIn URL (create), Look up again (update) and Not them
