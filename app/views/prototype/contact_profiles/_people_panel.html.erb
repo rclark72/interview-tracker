@@ -1,0 +1,17 @@
+<%# PROTOTYPE, throwaway. Variant B: everyone on this Opportunity, matching and Contact profiles in one place.
+    People who need you come first. %>
+<section class="panel pad" aria-labelledby="people-heading">
+  <h2 id="people-heading">People</h2>
+  <% @proto.people.values.sort_by { _1.matching? ? 0 : 1 }.each do |p| %>
+    <div class="pb-person <%= "needs" if p.matching? %>" id="people-<%= p.key %>">
+      <div class="sm mute row"><span class="grow"><%= p.parts.join(", ") %></span><a class="sm" href="#">Merge…</a></div>
+      <% if p.ready? %>
+        <%= render "prototype/contact_profiles/profile", person: p, compact: true %>
+        <details class="sm"><summary>Experience, education and skills</summary><%= render "prototype/contact_profiles/profile", person: p %></details>
+      <% else %>
+        <div class="row nowrap"><%= render "prototype/contact_profiles/avatar", person: p, size: 44 %><div><b><%= p.name %></b><div class="sm mute"><%= p.status_line %></div></div></div>
+        <%= render "prototype/contact_profiles/matching", person: p %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

@@ -49,7 +49,14 @@
 <div class="doss">
   <div>
     <% review = ReviewList.new.for(o) %>
-    <% unless review.empty? %>
+    <%# PROTOTYPE, throwaway: variant C asks "Is this them?" in the Review list. %>
+    <% if @proto&.variant == "C" && @proto.needs_you.any? %>
+      <section class="panel pad" aria-labelledby="review-heading">
+        <h2 id="review-heading">Review <span class="mute"><%= review.count + @proto.needs_you.size %></span></h2>
+        <%= render "prototype/contact_profiles/review_items" %>
+        <%= render "review/list", items: review, from: "opportunity", prefix: "page" unless review.empty? %>
+      </section>
+    <% elsif !review.empty? %>
       <section class="panel pad" aria-labelledby="review-heading">
         <h2 id="review-heading">Review <span class="mute"><%= review.count %></span></h2>
         <%= render "review/list", items: review, from: "opportunity", prefix: "page" %>
@@ -58,7 +65,9 @@
     <%# What's next and Follow-ups join this column with their own slices. %>
     <section class="panel pad" aria-labelledby="interviews-heading">
       <h2 id="interviews-heading">Interviews</h2>
-      <% if o.interviews.any? %>
+      <% if @proto %>
+        <%= render "prototype/contact_profiles/interviews_#{@proto.variant.downcase}" %>
+      <% elsif o.interviews.any? %>
         <div class="rcards">
           <% interviews = o.interviews_in_order %>
           <% rounds = interviews.reject(&:cancelled?) %>
@@ -135,6 +144,9 @@
       <%= render "company", opportunity: o %>
     </section>
 
+    <%# PROTOTYPE, throwaway: variant B's People panel. %>
+    <% if @proto&.variant == "B" && !@proto.hidden? %><%= render "prototype/contact_profiles/people_panel" %><% end %>
+
     <section class="panel pad" aria-labelledby="role-heading">
       <h2 id="role-heading">Role</h2>
       <p class="sm mute">Click a value to edit it. Edited values are locked: email can't change them until you unlock.</p>
@@ -146,3 +158,4 @@
     </section>
   </div>
 </div>
+<% if @proto %><%= render "prototype/contact_profiles/switcher" %><% end %>

@@ -1,0 +1,49 @@
+/* PROTOTYPE, throwaway: Contact profile and Interviewer brief variants (Prototype::ContactProfiles). */
+.proto-bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; gap: 8px; align-items: center; background: #111; color: #fff; padding: 6px 10px; border-radius: 999px; box-shadow: 0 6px 24px rgb(0 0 0 / .35); font-size: 12px; white-space: nowrap; max-width: calc(100vw - 16px); }
+.proto-bar button { background: #333; color: #fff; border-color: #555; min-height: 26px; padding: 2px 9px; border-radius: 999px; }
+.proto-bar select { background: #222; color: #fff; border-color: #555; min-height: 26px; padding: 2px 6px; font-size: 12px; max-width: 46vw; }
+.proto-state { color: #aaa; font-family: ui-monospace, monospace; font-size: 11px; }
+@media (max-width: 700px) { .proto-state { display: none; } }
+body { padding-bottom: 70px; }
+
+/* Shared */
+.pc-av { display: inline-grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--ink) 70%, #3a8fb0); color: var(--bg); font-weight: 600; flex: none; }
+.pc-warn { background: var(--lockbg); color: var(--lock); border-radius: 6px; padding: 4px 8px; margin: 4px 0; }
+.pc-match { display: grid; gap: 6px; margin-top: 6px; }
+.pc-match p { margin: 0; }
+.pc-cands li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--line); }
+.pc-cands li:first-child { border-top: 0; }
+.pc-paste summary { cursor: pointer; color: var(--mute); text-decoration: underline; }
+.pc-paste .row { margin-top: 4px; }
+.pc-profile { display: grid; gap: 4px; }
+.pc-profile p { margin: 2px 0; }
+.pc-list { margin: 0; display: grid; gap: 2px; }
+.pc-brief h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
+.pc-brief ul { margin: 0; padding-left: 18px; }
+.pc-brief p { margin: 4px 0; }
+.pc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hot); }
+
+/* A: On the Interview */
+.pa-rows { display: grid; gap: 8px; }
+.pa-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; }
+@media (max-width: 600px) { .pa-row { grid-template-columns: 1fr; } }
+.pa-people { display: grid; gap: 8px; }
+.pa-person { border-left: 2px solid var(--line); padding-left: 10px; }
+.pa-fold summary { cursor: pointer; font-size: 12px; color: var(--mute); margin-top: 4px; }
+.pa-fold[open] > summary { color: var(--ink); font-weight: 600; }
+
+/* B: People panel */
+.pb-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.pb-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 1px; }
+.pb-chip.needs { border-color: var(--hot); }
+.pb-open { margin-top: 4px; }
+.pb-pop { width: min(640px, 94vw); max-height: 86vh; overflow: auto; padding: 16px; }
+.pb-pop::backdrop { background: rgb(0 0 0 / .35); }
+.pb-brief { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.pb-person { border-top: 1px solid var(--line); padding: 10px 0; }
+.pb-person:first-of-type { border-top: 0; padding-top: 0; }
+.pb-person.needs { background: var(--hotbg); margin: 0 -14px; padding: 10px 14px; }
+
+/* C: Pages of their own */
+.pc-prep { margin-top: 6px; font-size: 12px; min-height: 26px; }
+.pc-prep-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; padding: 14px max(2vw, 14px); align-items: start; }

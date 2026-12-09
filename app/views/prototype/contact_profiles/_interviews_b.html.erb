@@ -1,0 +1,32 @@
+<%# PROTOTYPE, throwaway. Variant B, People panel: the Interview cards keep their size; each person is a
+    chip, and "Briefs" opens every brief for that Interview in a popover. Profiles live in People. %>
+<% interviews = @opportunity.interviews_in_order; rounds = interviews.reject(&:cancelled?) %>
+<div class="rcards">
+  <% interviews.each do |interview| %>
+    <% people = @proto.people_on(interview) %>
+    <div class="rc <%= interview.status %>">
+      <%= render "prototype/contact_profiles/card_head", interview:, rounds: %>
+      <% if @proto.hidden? %>
+        <div class="sm mute"><%= people.map(&:name).to_sentence %></div>
+      <% else %>
+        <div class="pb-chips">
+          <% people.each do |p| %>
+            <a class="pb-chip <%= "needs" if p.matching? %>" href="#people-<%= p.key %>" title="<%= p.status_line %>">
+              <%= render "prototype/contact_profiles/avatar", person: p, size: 20 %><span><%= p.name %></span>
+            </a>
+          <% end %>
+        </div>
+        <button class="sm pb-open" popovertarget="briefs-<%= interview.id %>">Briefs</button>
+        <div popover id="briefs-<%= interview.id %>" class="pb-pop panel">
+          <div class="row"><h2 class="grow">Briefs: <%= interview.kind.humanize %></h2><button class="sm" popovertarget="briefs-<%= interview.id %>" popovertargetaction="hide">Close</button></div>
+          <% people.each do |p| %>
+            <section class="pb-brief">
+              <div class="row nowrap"><%= render "prototype/contact_profiles/avatar", person: p %><div><b><%= p.name %></b><div class="sm mute"><%= p.status_line %></div></div></div>
+              <%= render "prototype/contact_profiles/brief", person: p %>
+            </section>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

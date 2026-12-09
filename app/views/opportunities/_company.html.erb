@@ -28,6 +28,10 @@
 </div>
 <% if company %><%= render "opportunities/profile", company: %><% end %>
 
+<%# PROTOTYPE, throwaway: variant B moves People into its own panel. %>
+<% if @proto&.variant == "B" && !@proto.hidden? %>
+  <p class="sm mute">People and their LinkedIn profiles are in the People panel below.</p>
+<% else %>
 <h3>People</h3>
 <% if opportunity.participants.any? %>
   <ul class="plain">
@@ -38,6 +42,7 @@
   </ul>
 <% else %>
   <p class="sm mute">Nobody yet.</p>
+<% end %>
 <% end %>
 
 <% others = related_opportunities(opportunity) %>

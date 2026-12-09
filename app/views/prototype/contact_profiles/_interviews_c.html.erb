@@ -1,0 +1,17 @@
+<%# PROTOTYPE, throwaway. Variant C, Pages of their own: today's cards, with each name linking to its
+    Contact page and "Prepare" opening the Interview prep page. %>
+<% interviews = @opportunity.interviews_in_order; rounds = interviews.reject(&:cancelled?) %>
+<div class="rcards">
+  <% interviews.each do |interview| %>
+    <div class="rc <%= interview.status %>">
+      <%= render "prototype/contact_profiles/card_head", interview:, rounds: %>
+      <% people = @proto.people_on(interview) %>
+      <div class="sm">
+        <% people.each_with_index do |p, i| %><%= ", " if i.positive? %><% if p.hidden? %><span class="mute"><%= p.name %></span><% else %><%= link_to p.name, opportunity_path(@opportunity, **@proto.url(contact: p.key)) %><% if p.matching? %> <span class="pc-dot" title="<%= p.status_line %>"></span><% end %><% end %><% end %>
+      </div>
+      <% unless @proto.hidden? %>
+        <%= link_to "Prepare →", opportunity_path(@opportunity, **@proto.url(prep: interview.id)), class: "btn sm pc-prep" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

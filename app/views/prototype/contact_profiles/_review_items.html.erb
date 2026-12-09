@@ -1,0 +1,10 @@
+<%# PROTOTYPE, throwaway. Variant C: a Contact whose Possible matches wait for the owner is a Review item. %>
+<section class="rv-group">
+  <h3>Who is this on LinkedIn? <span class="mute"><%= @proto.needs_you.size %></span></h3>
+  <% @proto.needs_you.each do |p| %>
+    <div class="ri">
+      <div class="sm mute"><%= link_to p.name, opportunity_path(@opportunity, **@proto.url(contact: p.key)) %> · <%= p.parts.join(", ") %></div>
+      <%= render "prototype/contact_profiles/matching", person: p %>
+    </div>
+  <% end %>
+</section>

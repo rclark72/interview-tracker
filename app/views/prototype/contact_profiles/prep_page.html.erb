@@ -1,0 +1,28 @@
+<%# PROTOTYPE, throwaway. Variant C: an Interview prep page, one column per person on the Interview. %>
+<% o = @opportunity; i = o.interviews.find(params[:prep]); people = @proto.people_on(i) %>
+<% content_for :title, "Prepare: #{i.kind.humanize} · #{o.display_name}" %>
+<header class="hero" style="--brand:#1db954">
+  <div class="row">
+    <%= link_to "←", opportunity_path(o, **@proto.url), class: "back", aria: { label: "Back to #{o.display_name}" } %>
+    <div class="grow">
+      <h1>Prepare: <%= i.kind.humanize %> at <%= o.display_name %></h1>
+      <div><%= i.starts_at&.in_time_zone&.strftime("%a %-d %b, %-I:%M %p") %> · <%= o.role_title %></div>
+      <% if i.notes.present? %><div class="sm mute"><%= i.notes %></div><% end %>
+    </div>
+  </div>
+</header>
+<div class="pc-prep-cols">
+  <% people.each do |p| %>
+    <section class="panel pad">
+      <div class="row nowrap"><%= render "prototype/contact_profiles/avatar", person: p, size: 44 %>
+        <div class="grow"><h2><%= link_to p.name, opportunity_path(o, **@proto.url(contact: p.key)) %></h2><div class="sm mute"><%= p.status_line %></div></div></div>
+      <% if p.matching? || %w[looking_up failed_reach].include?(p.state) %>
+        <%= render "prototype/contact_profiles/matching", person: p %>
+      <% end %>
+      <% if p.state == "mismatch" %><p class="sm pc-warn">LinkedIn says they work at <b>Lyft</b>, not Spotify. <button class="link">Not them</button></p><% end %>
+      <% if p.state == "failed_key" %><p class="sm pc-warn">Couldn't look this up again: the Apify key is failing.</p><% end %>
+      <%= render "prototype/contact_profiles/brief", person: p %>
+    </section>
+  <% end %>
+</div>
+<%= render "prototype/contact_profiles/switcher" %>

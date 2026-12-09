@@ -1,0 +1,25 @@
+<%# PROTOTYPE, throwaway: one Interviewer brief, for one Contact on one Interview. %>
+<% p = person; b = p.brief %>
+<div class="pc-brief">
+  <% if p.state == "brief_writing" %>
+    <p class="sm mute">Writing the brief for <%= p.first_name %>. Reload in a minute or so.</p>
+  <% elsif p.state == "brief_waiting" %>
+    <p class="sm pc-warn">The brief for <%= p.first_name %> is waiting: the LLM key is failing. It's written on its own once the key works. <a href="/settings">Settings</a></p>
+  <% elsif !p.ready? %>
+    <p class="sm mute">A brief is written once <%= p.first_name %>'s Contact profile is in.</p>
+  <% else %>
+    <h4>Who they are</h4>
+    <ul class="sm"><% b[:who].each do |line| %><li><%= line %></li><% end %></ul>
+    <% if b[:common] %>
+      <h4>Common ground</h4>
+      <ul class="sm"><% b[:common].each do |line| %><li><%= line %></li><% end %></ul>
+    <% elsif p.state == "no_owner" %>
+      <p class="sm mute">Add your own LinkedIn URL in <a href="/settings">Settings</a> to see common ground.</p>
+    <% end %>
+    <h4>Likely to probe</h4>
+    <ul class="sm"><% b[:probe].each do |line| %><li><%= line %></li><% end %></ul>
+    <h4>Openers</h4>
+    <ul class="sm"><% b[:openers].each do |line| %><li><%= line.delete_suffix(" (source)") %><% if line.end_with?("(source)") %> <a class="mute" href="https://<%= b[:source] %>" target="_blank" rel="noopener noreferrer"><%= b[:source] %> ↗</a><% end %></li><% end %></ul>
+    <div class="row sm mute">Written <%= b[:written] %> by Claude Sonnet 5.5 <button class="sm">Rewrite</button></div>
+  <% end %>
+</div>

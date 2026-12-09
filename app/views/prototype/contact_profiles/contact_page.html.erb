@@ -1,0 +1,39 @@
+<%# PROTOTYPE, throwaway. Variant C: a Contact's own page (there is none today). %>
+<% p = @proto.person(params[:contact]); o = @opportunity %>
+<% content_for :title, "#{p.name} · Interview tracker" %>
+<header class="hero" style="--brand:#1db954">
+  <div class="row">
+    <%= link_to "←", opportunity_path(o, **@proto.url), class: "back", aria: { label: "Back to #{o.display_name}" } %>
+    <%= render "prototype/contact_profiles/avatar", person: p, size: 52 %>
+    <div class="grow">
+      <h1><%= p.name %></h1>
+      <div><%= p.status_line %></div>
+      <div class="sm mute"><%= p.email || "No email address" %> · <%= p.parts.join(", ") %> at Spotify</div>
+    </div>
+    <button>Merge with…</button>
+  </div>
+</header>
+<div class="doss">
+  <div>
+    <section class="panel pad">
+      <h2>LinkedIn</h2>
+      <% if p.ready? %><%= render "prototype/contact_profiles/profile", person: p %><% else %><%= render "prototype/contact_profiles/matching", person: p %><% end %>
+    </section>
+  </div>
+  <div>
+    <section class="panel pad">
+      <h2>Interviews</h2>
+      <% o.interviews_in_order.select { |i| @proto.people_on(i).include?(p) }.each do |i| %>
+        <div class="ri">
+          <div><b><%= o.display_name %>: <%= i.kind.humanize %></b> <span class="sm mute">· <%= i.status.humanize %><%= ", #{i.starts_at.in_time_zone.strftime("%a %-d %b")}" if i.starts_at %></span></div>
+          <%= link_to "Brief →", opportunity_path(o, **@proto.url(prep: i.id)), class: "sm" %>
+        </div>
+      <% end %>
+    </section>
+    <section class="panel pad">
+      <h2>Opportunities</h2>
+      <p class="sm"><%= link_to o.display_name, opportunity_path(o, **@proto.url) %> · <%= p.parts.join(", ") %></p>
+    </section>
+  </div>
+</div>
+<%= render "prototype/contact_profiles/switcher" %>

@@ -1,0 +1,41 @@
+<%# PROTOTYPE, throwaway: confirming a match, before there is a Contact profile. %>
+<% p = person %>
+<div class="pc-match">
+  <% case p.state %>
+  <% when "searching" %>
+    <p class="sm mute">Looking for <%= p.name %> on LinkedIn among people at Spotify…</p>
+  <% when "looking_up" %>
+    <p class="sm mute">Looking up <%= p.first_name %>'s LinkedIn profile. This takes about a minute.</p>
+  <% when "failed_reach" %>
+    <p class="sm">Couldn't reach LinkedIn after a few tries.</p>
+    <div class="row"><button class="sm">Look up again</button></div>
+  <% when "find" %>
+    <p class="sm mute">Spotify's Company profile has no LinkedIn page, so the tracker didn't look for <%= p.first_name %> on its own.</p>
+    <div class="row"><button class="sm">Find on LinkedIn</button><%= render "prototype/contact_profiles/paste", person: p %></div>
+  <% when "email_only" %>
+    <p class="sm mute">The tracker only knows this Contact's email address. Give them a name to look for them, or paste their profile.</p>
+    <%= render "prototype/contact_profiles/paste", person: p, open: true %>
+  <% when "not_found" %>
+    <p class="sm mute">You said none of the Possible matches is <%= p.first_name %>.</p>
+    <div class="row"><button class="sm">Search again</button><%= render "prototype/contact_profiles/paste", person: p %></div>
+  <% when "matches", "name_only" %>
+    <p class="sm"><b>Is one of these <%= p.name %>?</b></p>
+    <% if p.state == "name_only" %>
+      <p class="sm pc-warn">No company filter, so these may be strangers. Check the job and the link.</p>
+    <% end %>
+    <ul class="plain pc-cands">
+      <% p.matches.each do |m| %>
+        <li>
+          <span class="pc-av" style="width:28px;height:28px;font-size:11px" aria-hidden="true"><%= m[:name].split.map { _1[0] }.join.first(2) %></span>
+          <div class="grow">
+            <div><b><%= m[:name] %></b> <span class="sm mute">· <%= m[:location] %></span></div>
+            <div class="sm"><%= m[:headline] %></div>
+            <a class="sm mute" href="https://www.linkedin.com/in/<%= m[:slug] %>" target="_blank" rel="noopener noreferrer">linkedin.com/in/<%= m[:slug] %> ↗</a>
+          </div>
+          <button class="sm">This is them</button>
+        </li>
+      <% end %>
+    </ul>
+    <div class="row"><button class="sm">None of these</button><%= render "prototype/contact_profiles/paste", person: p %></div>
+  <% end %>
+</div>

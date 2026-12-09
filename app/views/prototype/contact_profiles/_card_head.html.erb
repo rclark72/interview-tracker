@@ -1,0 +1,5 @@
+<%# PROTOTYPE, throwaway: the Interview's own lines, as on today's card. %>
+<div class="sm mute"><%= "Round #{rounds.index(interview) + 1} · " unless interview.cancelled? %><%= interview.status.humanize %></div>
+<b><%= interview.kind.humanize %></b>
+<% if interview.starts_at %><div class="sm"><%= interview.starts_at.in_time_zone.strftime("%a %-d %b, %-I:%M %p") %></div><% end %>
+<% if interview.notes.present? %><div class="sm"><%= interview.notes %></div><% end %>

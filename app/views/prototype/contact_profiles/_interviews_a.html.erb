@@ -1,0 +1,42 @@
+<%# PROTOTYPE, throwaway. Variant A, On the Interview: each Interview is a wide row, and each person on it
+    carries their brief and Contact profile right there. The next Interview opens its briefs. %>
+<% interviews = @opportunity.interviews_in_order; rounds = interviews.reject(&:cancelled?) %>
+<% next_one = interviews.find { _1.status.in?(%w[scheduled proposed]) } %>
+<div class="pa-rows">
+  <% interviews.each do |interview| %>
+    <div class="rc <%= interview.status %> pa-row">
+      <div class="pa-head"><%= render "prototype/contact_profiles/card_head", interview:, rounds: %></div>
+      <div class="pa-people">
+        <% @proto.people_on(interview).each do |p| %>
+          <div class="pa-person">
+            <% if p.hidden? %>
+              <div class="sm"><%= p.name %></div>
+            <% else %>
+              <div class="row nowrap">
+                <%= render "prototype/contact_profiles/avatar", person: p %>
+                <div class="grow">
+                  <div><b><%= p.name %></b> <span class="sm mute">· <%= p.parts.join(", ") %></span></div>
+                  <div class="sm <%= "mute" unless p.ready? %>"><%= p.status_line %></div>
+                </div>
+              </div>
+              <% if p.matching? || %w[looking_up failed_reach].include?(p.state) %>
+                <%= render "prototype/contact_profiles/matching", person: p %>
+              <% else %>
+                <details class="pa-fold" <%= "open" if interview == next_one %>>
+                  <summary>Brief for this <%= interview.kind.humanize.downcase %></summary>
+                  <%= render "prototype/contact_profiles/brief", person: p %>
+                </details>
+                <% if p.profile %>
+                  <details class="pa-fold">
+                    <summary>LinkedIn profile</summary>
+                    <%= render "prototype/contact_profiles/profile", person: p %>
+                  </details>
+                <% end %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

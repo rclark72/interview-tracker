@@ -1,0 +1,14 @@
+<%# PROTOTYPE, throwaway: the floating bar. Not part of the design being judged. %>
+<div class="proto-bar" data-controller="prototype-switcher"
+     data-prototype-switcher-variants-value="<%= Prototype::ContactProfiles::VARIANTS.keys.to_json %>"
+     data-prototype-switcher-current-value="<%= @proto.variant %>">
+  <button type="button" data-action="prototype-switcher#prev" aria-label="Previous variant">←</button>
+  <b><%= @proto.variant %> (<%= Prototype::ContactProfiles::VARIANTS[@proto.variant] %>)</b>
+  <button type="button" data-action="prototype-switcher#next" aria-label="Next variant">→</button>
+  <select data-action="prototype-switcher#scenario" aria-label="Kofi's state">
+    <% Prototype::ContactProfiles::STATES.each do |key, label| %>
+      <option value="<%= url_for(@proto.url(state: key).merge(contact: params[:contact], prep: params[:prep])) %>" <%= "selected" if key == @proto.state %>>Kofi: <%= label %></option>
+    <% end %>
+  </select>
+  <span class="proto-state">state=<%= @proto.state %><%= " contact=#{params[:contact]}" if params[:contact] %><%= " prep=#{params[:prep]}" if params[:prep] %></span>
+</div>
