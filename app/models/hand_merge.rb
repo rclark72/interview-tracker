@@ -55,7 +55,8 @@ class HandMerge
     ),
     Contact => Kind.new(
       fields: %w[name employer],
-      unique_by: { participants: %i[opportunity_id part], interview_contacts: %i[interview_id] },
+      unique_by: { participants: %i[opportunity_id part], interview_contacts: %i[interview_id],
+                   rejected_linkedin_urls: %i[linkedin_url] },
       moved_separately: [], leaves_pointer: false,
       keeps: "every email address, Participant and Interview"
     )

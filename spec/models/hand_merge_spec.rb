@@ -238,6 +238,17 @@ RSpec.describe HandMerge do
       expect(Contact.exists?(other.id)).to be(false)
     end
 
+    it "keeps the LinkedIn URLs either was said not to be, each once" do
+      kept.rejected_linkedin_urls.create!(linkedin_url: "https://www.linkedin.com/in/fixture-1")
+      other.rejected_linkedin_urls.create!(linkedin_url: "https://www.linkedin.com/in/fixture-1")
+      other.rejected_linkedin_urls.create!(linkedin_url: "https://www.linkedin.com/in/fixture-2")
+
+      described_class.new(kept, other).merge!
+
+      expect(kept.reload.rejected_linkedin_urls.pluck(:linkedin_url))
+        .to contain_exactly("https://www.linkedin.com/in/fixture-1", "https://www.linkedin.com/in/fixture-2")
+    end
+
     it "lists only the fields that differ, with both values" do
       differences = described_class.new(kept, other).differences
 

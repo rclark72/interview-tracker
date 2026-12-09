@@ -8,6 +8,9 @@ class Contact < ApplicationRecord
   has_many :opportunities, -> { distinct }, through: :participants
   has_many :interview_contacts, dependent: :destroy
   has_many :interviews, through: :interview_contacts
+  # Their confirmed Contact profile, and the LinkedIn URLs the owner said are not them.
+  has_one :profile, class_name: "ContactProfile", dependent: :destroy
+  has_many :rejected_linkedin_urls, dependent: :destroy
 
   validates :employer_type, inclusion: { in: %w[Company Agency] }, allow_nil: true
   validate :known_by_name_or_address
@@ -24,6 +27,8 @@ class Contact < ApplicationRecord
   def add_address(address)
     addresses.build(address: address)
   end
+
+  def profile! = profile || raise(ActiveRecord::RecordNotFound, "#{display_name} has no Contact profile")
 
   def display_name
     name.presence || addresses.first&.address
