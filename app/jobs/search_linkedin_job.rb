@@ -4,7 +4,8 @@
 # Apify key is to blame (a wrong key or no credit), the call has marked the key failing and the
 # search waits for the key, with no retry; while the key is already failing, it waits with no call
 # at all. Nothing is searched in the Demo (ADR 0003), nor once the Apify key is removed: the search
-# is left where it was, and runs once a new key passes its test (ApifyKeyCatchUpJob). A search
+# is left where it was, and runs once a new key passes its test (ApifyKeyCatchUpJob). A Contact who
+# has become an Agency recruiter since is never searched for (LinkedinLookup.run). A search
 # dropped while it ran, by a name or Company change, finishes quietly; the Apify run is deleted all
 # the same.
 class SearchLinkedinJob < ApplicationJob
@@ -21,8 +22,6 @@ class SearchLinkedinJob < ApplicationJob
   end
 
   def perform(search)
-    return unless Demo.allows?(:look_up_on_linkedin)
-
-    ApifyKey.new.use(:look_up, hold_back: search.method(:held_back!)) { PossibleMatchSearch.call(search) }
+    LinkedinLookup.run(search) { PossibleMatchSearch.call(search) }
   end
 end

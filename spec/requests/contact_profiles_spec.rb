@@ -147,6 +147,16 @@ RSpec.describe "Contact profiles", type: :request do
       expect(LookUpContactProfileJob).not_to have_been_enqueued
     end
 
+    it "isn't looked up again once they work for an Agency, whose recruiters are never looked up" do
+      contact.update!(employer: Agency.create!(name: "Hays"))
+
+      patch contact_profile_path(contact), headers: from_page
+
+      expect(response).to have_http_status(:not_found)
+      expect(profile.reload.status).to eq("found")
+      expect(LookUpContactProfileJob).not_to have_been_enqueued
+    end
+
     it "has no photo to serve once there is none" do
       profile.update!(photo: nil, photo_content_type: nil)
 
@@ -312,6 +322,13 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
     expect(shown.at_css("details.lp summary").text).to eq("LinkedIn profile")
     expect(shown.css("details.lp form button").map(&:text)).to eq([ "Not them" ])
     expect(shown.css(".lp-state, .lp-paste, .pm, .lp-key-failing")).to be_empty
+  end
+
+  it "keeps showing the profile of someone who moved to an Agency, with Not them but no Look up again" do
+    found_profile
+    contact.update!(employer: Agency.create!(name: "Hays"))
+
+    expect(person.css("details.lp form button").map(&:text)).to eq([ "Not them" ])
   end
 
   it "says the Apify key is failing at the top of the profile fold, linking to it" do

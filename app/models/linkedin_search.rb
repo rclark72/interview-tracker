@@ -4,7 +4,8 @@
 # as the company filter, or none for a name-only search, whose results may be strangers. The search
 # runs on its own only at the moments section 4 lists (start_if_due); otherwise the owner asks with
 # Find on LinkedIn or Search again (start!), with the company filter whenever there is one. A name
-# or Company change drops it with the Possible matches (reset!).
+# or Company change drops it with the Possible matches (reset!). Whether it may go to Apify is
+# LinkedinLookup's to say.
 class LinkedinSearch < ApplicationRecord
   # searching: the search runs, or waits to. found: it ran; the Possible matches are whatever it
   # found, maybe none. none_of_these: the owner said none of them is the Contact. failed: see
@@ -23,19 +24,19 @@ class LinkedinSearch < ApplicationRecord
   validates :failure_reason, inclusion: { in: FAILURE_REASONS, allow_nil: true }
 
   # Searches for contact's Possible matches, on the owner's word (Find on LinkedIn, Search again):
-  # anyone ContactProfile.eligible? with a name. Each search starts over: what it finds replaces
+  # anyone LinkedinLookup.eligible? with a name. Each search starts over: what it finds replaces
   # the Possible matches. While the Apify key is failing the search waits for it, with no call,
   # and runs once a test of the key passes (section 9); with no key saved nothing queues until a
-  # new key passes one. Returns the search, or nil when there is no name to search for.
+  # new key passes one (LinkedinLookup.queue). Returns the search, or nil when there is no name to
+  # search for, in the Demo, or for an Agency recruiter.
   def self.start!(contact)
     first_name, last_name = contact.name_parts
-    return unless first_name && Demo.allows?(:look_up_on_linkedin)
+    return unless first_name && %i[demo never].exclude?(LinkedinLookup.refusal(contact))
 
-    key = ApifyKey.new
     search = contact.linkedin_search || contact.build_linkedin_search
-    search.update!(status: key.failing? ? :failed : :searching, failure_reason: key.failure, first_name:, last_name:,
+    search.update!(status: :searching, failure_reason: nil, first_name:, last_name:,
                    company_linkedin_url: contact.company_linkedin_page)
-    search.tap { SearchLinkedinJob.perform_later(_1) if _1.searching? && key.saved? }
+    search.tap { LinkedinLookup.queue(_1, SearchLinkedinJob) }
   end
 
   # Searches on its own when contact has just become due a search (section 4): eligible, with no
@@ -48,8 +49,8 @@ class LinkedinSearch < ApplicationRecord
   end
 
   def self.due?(contact)
-    ApifyKey.saved? && contact.profile.nil? && contact.full_name? && contact.company_linkedin_page.present? &&
-      (contact.linkedin_search.nil? || contact.linkedin_search.name_only?) && ContactProfile.eligible?(contact)
+    contact.profile.nil? && contact.full_name? && contact.company_linkedin_page.present? &&
+      (contact.linkedin_search.nil? || contact.linkedin_search.name_only?) && LinkedinLookup.eligible?(contact)
   end
 
   # A name or Company change (section 4): the Possible matches are dropped with the search, the
@@ -109,6 +110,15 @@ class LinkedinSearch < ApplicationRecord
 
   def failed!(reason)
     update!(status: :failed, failure_reason: reason.to_s)
+  end
+
+  # A search stopped before its call, as its person became an Agency recruiter (LinkedinLookup.run):
+  # an Agency recruiter has no search and no Possible matches (section 4).
+  def stopped!
+    transaction do
+      contact.possible_matches.delete_all
+      destroy!
+    end
   end
 
   # None of these: every Possible match shown is remembered as not them, so it is never offered

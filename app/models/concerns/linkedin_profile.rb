@@ -79,15 +79,19 @@ module LinkedinProfile
   # Nothing by default; a Contact profile looks up its web findings next (section 6).
   def arrived; end
 
-  # Queues its lookup, on the job the including class names in its private lookup_job. While the
-  # Apify key is failing it waits for the key instead, with no call (section 9): a confirm, a paste
-  # or Look up again still counts, and is looked up once a test of the key passes. With no key
-  # saved nothing queues; it stays looking up until a new key passes a test (ApifyKeyCatchUpJob).
+  # Queues its lookup, on the job the including class names in its private lookup_job, as
+  # LinkedinLookup.queue allows. While the Apify key is failing it waits for the key instead, with
+  # no call (section 9): a confirm, a paste or Look up again still counts, and is looked up once a
+  # test of the key passes. With no key saved nothing queues; it stays looking up until a new key
+  # passes a test (ApifyKeyCatchUpJob).
   def look_up_later
-    key = ApifyKey.new
-    if key.failing? then failed!(key.failure)
-    elsif key.saved? then lookup_job.perform_later(self)
-    end
+    LinkedinLookup.queue(self, lookup_job)
+  end
+
+  # A lookup stopped before its call, as its person became an Agency recruiter (LinkedinLookup.run):
+  # back to the facts it showed, if any; with none it is left as it was.
+  def stopped!
+    update!(status: :found, failure_reason: nil) if shows_facts?
   end
 
   # Whether a lookup has filled it, so its facts show whatever the latest lookup did.
