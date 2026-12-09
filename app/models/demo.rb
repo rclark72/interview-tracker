@@ -14,12 +14,14 @@
 module Demo
   # What never runs while the Demo runs: what would reach the owner's real mail, reading mail
   # (Sync), extracting Emails, Send on, an Inbox's Test connection, adding an Inbox and Look up
-  # again; and looking anyone up on LinkedIn, which would spend the owner's real Apify key over the
-  # network (ADR 0003). Pages show "Not available in demo" in place of each button
+  # again; looking anyone up on LinkedIn, which would spend the owner's real Apify key over the
+  # network (ADR 0003); and looking a Contact up on the web, whose demo profiles are invented
+  # (contact profiles spec, section 11). Pages show "Not available in demo" in place of each button
   # (ApplicationHelper#outside_demo), controllers refuse them
   # (ApplicationController.not_available_in_demo), and the jobs check allows?. Everything else runs: Company profile lookups and the LLM, Brandfetch and Apify key tests do
   # once their key is saved, as Settings stays open in the Demo.
-  NOT_AVAILABLE = %i[sync extraction send_on test_connection add_inbox look_up_again look_up_on_linkedin].freeze
+  NOT_AVAILABLE = %i[sync extraction send_on test_connection add_inbox look_up_again look_up_on_linkedin
+                     look_up_on_the_web].freeze
 
   # Kept by wiping: Settings, which is reset column by column (KEPT_SETTINGS), and Inboxes, of
   # which only the demo's own goes.

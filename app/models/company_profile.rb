@@ -75,9 +75,10 @@ class CompanyProfile < ApplicationRecord
   # Holds a lookup back, with no LLM call, while the LLM key in use can't make it (LlmKey#refusal,
   # onboarding spec section 7): failed while no key is saved, for the owner to look it up again
   # once one is; failed because of the key while it is failing, to be tried again once it passes;
-  # skipped while it is known not to search. Returns the profile when held back, else nil.
-  def self.held_back!(company, key = LlmKey.in_use)
-    case key.refusal(:lookup)
+  # skipped while it is known not to search. refusal is the key's (LlmKey#refusal), or that of a
+  # call it refused (LlmClient::Failed#refusal). Returns the profile when held back, else nil.
+  def self.held_back!(company, key = LlmKey.in_use, refusal = key.refusal(:lookup))
+    case refusal
     when :not_saved then failed!(company, format(NOT_SAVED_REASON, provider: key.name))
     when :failing then key_failed!(company, key)
     when :cant_search then skipped!(company, key.provider)

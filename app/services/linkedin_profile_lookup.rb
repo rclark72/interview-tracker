@@ -1,8 +1,10 @@
 # Looks up one Contact profile or the Owner profile (LinkedinProfile) with Apify's full-profile
 # actor (docs/contact-profiles-spec.md sections 3 and 5) and replaces everything it held: the
 # columns, the raw record and the photo. An empty dataset means LinkedIn has no profile at that
-# address, and what the profile showed stays, its looked-up time too. Raises ApifyClient::Failed, or
-# Gone when the profile was deleted while the actor ran (Not them, or the owner clearing their URL).
+# address, and what the profile showed stays, its looked-up time too. A profile found is then told
+# it arrived (LinkedinProfile#arrived: a Contact profile looks up its web findings, section 6).
+# Raises ApifyClient::Failed, or Gone when the profile was deleted while the actor ran (Not them, or
+# the owner clearing their URL).
 class LinkedinProfileLookup
   MODE = "Profile details no email ($4 per 1k)".freeze
 
@@ -28,6 +30,7 @@ class LinkedinProfileLookup
 
       profile.replace_with!(record, photo:, looked_up_at: @clock.call)
     end
+    profile.arrived if profile.found?
     profile
   end
 

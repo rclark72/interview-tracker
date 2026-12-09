@@ -65,7 +65,7 @@ connection succeeds.
 
 Each Company gets a Company profile looked up from the web when it is first seen: what it does,
 size, funding, links and its homepage's brand colour, from the LLM in use with web search (at most
-5 searches a lookup on Anthropic). Companies that existed before are looked up once when Sidekiq
+5 searches a lookup on Anthropic and OpenAI). Companies that existed before are looked up once when Sidekiq
 starts with the sync schedule on. Logos need a free Brandfetch client ID, saved in Settings; without
 one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profiles-from-the-web.md).
 
@@ -81,8 +81,13 @@ then be strangers; someone known only by email address gets only the paste box. 
 row shows the Possible matches with This is them and None of these, which marks them not found with
 Search again; a rejected URL is never offered for that person again. This is them, or "Paste their
 LinkedIn URL", looks up their profile in the background, deletes the Apify run once copied, and
-shows it folded under them as "LinkedIn profile", with Look up again and Not them. Next to the key,
-"Your LinkedIn URL" looks up the Owner profile the same way; Settings shows its photo, name,
+shows it folded under them as "LinkedIn profile", with Look up again and Not them. Once a Contact
+profile arrives, the stronger model of the LLM provider in use (Claude Sonnet 5.5, GPT-6.2 Sol or
+Gemini 3.6 Flash, on the same key) searches the web for their professional work, at most 3
+searches, and keeps each finding whose source names both them and their Company, for the
+Interviewer briefs. Look up again replaces the findings; a key that can't search finds nothing,
+and while the LLM key is failing the findings wait for it. Next to the key, "Your LinkedIn URL"
+looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
 headline and when it was looked up, with Look up again, and saving the field blank deletes it.
 While the key is failing, only the Apify calls wait: a confirm, a paste, Find on LinkedIn and Look
 up again still count and say "Waiting for your Apify key", and the profile fold says "Apify key
