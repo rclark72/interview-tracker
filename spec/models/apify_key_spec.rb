@@ -32,7 +32,7 @@ RSpec.describe ApifyKey do
       stub_apify_key_test(limit: 5, spent: 5)
       key(setting).test!
 
-      expect(key(setting.reload).failure).to eq(:no_credit)
+      expect(key(setting.reload).failure).to eq(:no_credits)
     end
 
     it "works again once a test passes, and catches up each time one does" do
@@ -58,11 +58,11 @@ RSpec.describe ApifyKey do
 
     it "leaves the key as it was when Apify can't be reached" do
       setting = apify_setting
-      setting.update!(apify_key_failure: "no_credit")
+      setting.update!(apify_key_failure: "no_credits")
       stub_request(:get, "#{ApifySpecHelpers::API}/users/me").to_timeout
 
       expect(key(setting).test!).to have_attributes(outcome: :no_network)
-      expect(key(setting.reload).failure).to eq(:no_credit)
+      expect(key(setting.reload).failure).to eq(:no_credits)
     end
   end
 

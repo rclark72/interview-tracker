@@ -24,7 +24,7 @@ RSpec.describe ApifyKeyTest do
 
     result = described_class.call(ApifySpecHelpers::KEY)
 
-    expect(result).to have_attributes(ok?: false, outcome: :no_credit)
+    expect(result).to have_attributes(ok?: false, outcome: :no_credits)
     expect(result.credit).to have_attributes(left: 0, limit: 5.0)
   end
 

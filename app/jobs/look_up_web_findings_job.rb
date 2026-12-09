@@ -1,9 +1,9 @@
 # Looks up one Contact profile's web findings (WebFindingsLookup; docs/contact-profiles-spec.md
-# section 6), like LookUpCompanyProfileJob for Company profiles. The LLM key in use is checked again
-# first: with no key saved, or while it is failing, the findings wait with no call, and catch up
+# section 6), like LookUpCompanyProfileJob for Company profiles, through the LLM key in use
+# (KeyStatus#use), checked again first: with no key saved, or while it is failing, the findings wait with no call, and catch up
 # once the key passes a test (LlmKeyCatchUpJob); while it is known not to search they are skipped,
-# with no warning anywhere but Settings. A call refused because of the key has marked it failing
-# (LlmKey.refused!), and the findings wait too; a search refused for want of billing has marked it
+# with no warning anywhere but Settings. A call refused because of the key has marked it failing,
+# and the findings wait too; a search refused for want of billing has marked it
 # unable to search, and they are skipped (ContactProfile#web_findings_held_back! either way).
 # Anything else is tried a few more times, then the findings failed. The lookup started by clearing
 # what was found before (ContactProfile#look_up_web_findings_later), so none of these leaves old
@@ -39,13 +39,8 @@ class LookUpWebFindingsJob < ApplicationJob
   private
 
   def look_up(profile)
-    return if profile.web_findings_held_back!(LlmKey.in_use.refusal(:lookup))
-
-    WebFindingsLookup.call(profile)
-  rescue LlmClient::Failed => failure
-    # Any other failure, or a refusal of a key replaced since, is tried again.
-    raise unless failure.blamed?
-
-    profile.web_findings_held_back!(failure.refusal)
+    LlmKey.in_use.use(:lookup, hold_back: ->(refusal, _key) { profile.web_findings_held_back!(refusal) }) do
+      WebFindingsLookup.call(profile)
+    end
   end
 end

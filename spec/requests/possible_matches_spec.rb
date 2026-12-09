@@ -42,7 +42,7 @@ RSpec.describe "Possible matches", type: :request do
     end
 
     it "waits for the Apify key while it is failing, with no call, rather than being refused" do
-      Setting.current.update!(apify_key_failure: "no_credit")
+      Setting.current.update!(apify_key_failure: "no_credits")
 
       post contact_linkedin_search_path(contact), headers: from_page
 
@@ -341,7 +341,7 @@ RSpec.describe "Possible matches in the People list", type: :request do
   it "keeps showing a profile already in once the Apify key is removed, with no Look up again, and says when it is failing" do
     contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found)
       .replace_with!(apify_record("a-full-profile"), photo: nil, looked_up_at: 1.day.ago)
-    Setting.current.update!(apify_key_failure: "no_credit")
+    Setting.current.update!(apify_key_failure: "no_credits")
     expect(people.at_css("details.lp > summary + .lp-key-failing").text.squish).to eq("Apify key failing")
 
     Setting.current.update!(apify_api_key: nil, apify_key_failure: nil)

@@ -10,5 +10,12 @@ module ApifyCallFailure
   end
 
   def waiting_for_key? = failed? && ApifyClient::Failed::KEY_FAILURES.include?(failure_reason&.to_sym)
+
+  # Holds it back for the Apify key, with no call (KeyStatus#use): while the key is failing it waits
+  # for the key, failed with the key's failure; with no key saved it is left where it was, and runs
+  # once a new key passes its test (ApifyKeyCatchUpJob).
+  def held_back!(refusal, key)
+    failed!(key.failure) if refusal == :failing
+  end
   def couldnt_reach_linkedin? = failed? && failure_reason == ApifyClient::Failed::COULDNT_REACH_LINKEDIN.to_s
 end

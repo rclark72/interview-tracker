@@ -93,7 +93,7 @@ RSpec.describe Demo do
       it "#{action} keeps the LLM keys, the Brandfetch client ID, the Apify key and an Inbox with no mail read" do
         Setting.create!(llm_model: "gpt-6-luna", openai_api_key: "sk-openai-real", anthropic_api_key: "sk-ant-real",
                         brandfetch_client_id: "bf-real", apify_api_key: "apify_api_real", applied_quiet_days: 45)
-          .update!(apify_key_failure: "no_credit")
+          .update!(apify_key_failure: "no_credits")
         unread = Inbox.create!(provider: :gmail, address: "jordan.lee@gmail.com", app_password: "abcd efgh ijkl mnop")
         Demo.start!(time_zone: "America/Los_Angeles")
 
@@ -102,7 +102,7 @@ RSpec.describe Demo do
         setting = Setting.current
         expect(setting).to have_attributes(llm_model: "gpt-6-luna", openai_api_key: "sk-openai-real",
                                            anthropic_api_key: "sk-ant-real", brandfetch_client_id: "bf-real",
-                                           apify_api_key: "apify_api_real", apify_key_failure: "no_credit",
+                                           apify_api_key: "apify_api_real", apify_key_failure: "no_credits",
                                            applied_quiet_days: 30)
         expect(Inbox.find(unread.id)).to have_attributes(address: "jordan.lee@gmail.com", password_saved?: true)
       end

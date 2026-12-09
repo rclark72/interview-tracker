@@ -57,7 +57,7 @@ RSpec.describe "The Demo's network use" do
   it "makes no request to Apify from its searches, lookups and catch-up, even with an Apify key saved" do
     Setting.current.update!(apify_api_key: "apify_api_spec", apify_search_everyone_due: true)
     contact = Contact.joins(:interviews).merge(Interview.open_status).first
-    waiting = { status: :failed, failure_reason: "no_credit" }
+    waiting = { status: :failed, failure_reason: "no_credits" }
     profile = contact.profile.tap { _1.update!(**waiting) }
     owner = OwnerProfile.current.tap { _1.update!(**waiting) }
     search = contact.create_linkedin_search!(first_name: "Avery", last_name: "Blake", **waiting)
@@ -76,7 +76,7 @@ RSpec.describe "The Demo's network use" do
   it "runs only the free test of an Apify key saved in the Demo, and catches nothing up" do
     stub_apify_key_test
     Setting.current.update!(apify_api_key: "apify_api_spec")
-    ContactProfile.first.update!(status: :failed, failure_reason: "no_credit")
+    ContactProfile.first.update!(status: :failed, failure_reason: "no_credits")
 
     expect {
       perform_enqueued_jobs { ApifyKey.new.test! }

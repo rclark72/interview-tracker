@@ -159,7 +159,7 @@ RSpec.describe "Demo mode", type: :request do
 
     it "saves an Apify key and runs only its free test, catching nothing up" do
       stub_apify_key_test
-      ContactProfile.first.update!(status: :failed, failure_reason: "no_credit")
+      ContactProfile.first.update!(status: :failed, failure_reason: "no_credits")
 
       expect {
         perform_enqueued_jobs { patch settings_apify_key_path, params: { setting: { apify_api_key: "apify_api_spec" } } }

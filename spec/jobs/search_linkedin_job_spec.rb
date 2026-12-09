@@ -85,11 +85,11 @@ RSpec.describe SearchLinkedinJob do
   end
 
   it "waits for the Apify key when the key is to blame, with no retry" do
-    stub_apify_failure(:no_credit, actor: ApifyClient::SEARCH_ACTOR)
+    stub_apify_failure(:no_credits, actor: ApifyClient::SEARCH_ACTOR)
 
     described_class.perform_now(search)
 
-    expect(contact.linkedin_search.reload).to have_attributes(status: "failed", failure_reason: "no_credit")
+    expect(contact.linkedin_search.reload).to have_attributes(status: "failed", failure_reason: "no_credits")
     expect(described_class).not_to have_been_enqueued
   end
 

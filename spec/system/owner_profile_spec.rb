@@ -37,7 +37,7 @@ RSpec.describe "The Owner profile in Settings", type: :system do
     end
 
     WebMock.reset!
-    stub_apify_failure(:no_credit)
+    stub_apify_failure(:no_credits)
     within("#owner-profile") { click_button "Look up again" }
     within("#owner-profile") { expect(page).to have_css(".op-state") }
     perform_enqueued_jobs

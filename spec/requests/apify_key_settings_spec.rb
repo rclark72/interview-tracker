@@ -58,7 +58,7 @@ RSpec.describe "Apify key in Settings", type: :request do
 
     save_key
 
-    expect(ApifyKey.new(Setting.current).failure).to eq(:no_credit)
+    expect(ApifyKey.new(Setting.current).failure).to eq(:no_credits)
     expect_outcome("No credit left this month: $5.00 of $5.00 spent.",
                    link: [ "Open Billing", "https://console.apify.com/billing" ])
   end
@@ -71,7 +71,7 @@ RSpec.describe "Apify key in Settings", type: :request do
     expect(Setting.current.apify_api_key).to eq(ApifySpecHelpers::KEY)
     expect_outcome("Couldn't reach Apify. Check this computer is online, then Test again.")
 
-    Setting.current.update!(apify_key_failure: "no_credit")
+    Setting.current.update!(apify_key_failure: "no_credits")
     stub_apify_key_test(limit: 5, spent: 0)
     post test_settings_apify_key_path
     follow_redirect!

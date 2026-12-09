@@ -51,7 +51,7 @@ RSpec.describe "Owner profile in Settings", type: :request do
 
     it "says Apify key failing while it waits on the key" do
       OwnerProfile.create!(linkedin_url: "https://www.linkedin.com/in/fixture-2", slug: "fixture-2", status: :failed,
-                           failure_reason: "no_credit")
+                           failure_reason: "no_credits")
 
       get settings_path
 

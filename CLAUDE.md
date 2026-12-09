@@ -88,6 +88,9 @@ and "waiting" status key cached answers on model + prompt version.
   from `Setting` at call time (`Setting::LLM_MODELS` holds models and prices). Failures are
   classified (`LlmClient::Failed::KINDS`); key failures mark the key failing via `LlmKey`, and
   Emails wait (not counted against `MAX_FAILURES`) until it works again (`LlmKeyCatchUpJob`).
+- `KeyStatus` is the one module for "may this key be used, and what waits when it can't", with
+  two adapters: `LlmKey` and `ApifyKey`. Callers ask by purpose (`refusal`, `allows?`) and make
+  key-using calls through `use(purpose, hold_back:)`, never by reading the status columns.
 - `Setting.current` is the single settings row (encrypted keys, model, Quiet periods, time zone,
   setup progress in `Setting::SetupProgress`). Nothing reads mail until setup finishes
   (`Setting#reads_mail?`, `Inbox.to_poll`).

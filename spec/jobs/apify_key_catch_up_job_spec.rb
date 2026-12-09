@@ -22,12 +22,12 @@ RSpec.describe ApifyKeyCatchUpJob do
   end
 
   def profile(contact, slug, **)
-    contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/#{slug}", slug:, status: :failed, failure_reason: "no_credit", **)
+    contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/#{slug}", slug:, status: :failed, failure_reason: "no_credits", **)
   end
 
   def searched(contact, **)
     contact.create_linkedin_search!(first_name: contact.name.split.first, last_name: contact.name.split.last,
-                                    company_linkedin_url: company.linkedin_page, status: :failed, failure_reason: "no_credit", **)
+                                    company_linkedin_url: company.linkedin_page, status: :failed, failure_reason: "no_credits", **)
   end
 
   def queued = enqueued_jobs.map { [ _1["job_class"], _1["arguments"].first["_aj_globalid"] ] }
@@ -37,11 +37,11 @@ RSpec.describe ApifyKeyCatchUpJob do
     contact = person("Avery Blake")
     clear_enqueued_jobs
     pasted = ContactProfile.paste!(contact, "linkedin.com/in/fixture-1")
-    stub_apify_failure(:no_credit)
+    stub_apify_failure(:no_credits)
     perform_enqueued_jobs
 
     expect(pasted.reload.display_state).to eq(:waiting_for_key)
-    expect(ApifyKey.new.failure).to eq(:no_credit)
+    expect(ApifyKey.new.failure).to eq(:no_credits)
 
     WebMock.reset!
     stub_apify_key_test
@@ -85,7 +85,7 @@ RSpec.describe ApifyKeyCatchUpJob do
 
   it "catches up on nothing while the key is failing again" do
     waiting = profile(person("Avery Blake"), "fixture-1")
-    apify_setting.update!(apify_key_failure: "no_credit")
+    apify_setting.update!(apify_key_failure: "no_credits")
     clear_enqueued_jobs
 
     described_class.perform_now

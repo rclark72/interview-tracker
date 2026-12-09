@@ -21,7 +21,7 @@ module Settings
     end
 
     def destroy
-      Setting.current.update!(apify_api_key: nil, apify_key_failure: nil)
+      Setting.current.update!(apify_api_key: nil)
       redirect_to settings_path(anchor: "apify"), status: :see_other, notice: "Apify key removed."
     end
   end
