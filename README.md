@@ -71,8 +71,11 @@ one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profile
 
 Contact profiles come from LinkedIn through Apify, on the owner's own Apify key saved in Settings.
 Saving it tests it for free (the account and this month's credit left), and Settings shows it
-working or failing beside the field; Test again retries it. Without a key, Contact profiles stay
-hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
+working or failing beside the field; Test again retries it. With a key, each person at a Company on
+a proposed or scheduled Interview gets "Paste their LinkedIn URL" on the Interview row; a paste
+looks up their profile in the background, deletes the Apify run once copied, and shows it folded
+under them as "LinkedIn profile", with Look up again and Not them. Without a key, Contact profiles
+stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
 [the spec](docs/contact-profiles-spec.md).
 
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the
