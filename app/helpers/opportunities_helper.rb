@@ -27,9 +27,10 @@ module OpportunitiesHelper
   end
 
   # Up to two letters standing in for a Contact's photo: from their name, or their address without one.
-  def contact_initials(contact)
-    contact.display_name.to_s.split(/[\s.@_-]+/).compact_blank.map { _1[0] }.join.first(2).upcase
-  end
+  def contact_initials(contact) = initials_of(contact.display_name)
+
+  # Up to two initials of a name, for a person with no photo.
+  def initials_of(name) = name.to_s.split(/[\s.@_-]+/).compact_blank.map { _1[0] }.join.first(2).upcase
 
   # Other Opportunities at the same Company, or via the same Agency.
   def related_opportunities(opportunity)

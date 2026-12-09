@@ -1,0 +1,49 @@
+<%# Your LinkedIn URL and the Owner profile it brings (contact profiles spec, section 3), next to the
+    Apify key and only while one is saved. Saving the field blank deletes the Owner profile. %>
+<% refused = flash[:owner_profile_refused] if flash[:owner_profile_refused].is_a?(Hash) %>
+<div id="owner-profile" class="settings-card panel">
+  <%= outside_demo(:look_up_on_linkedin) do %>
+    <%= form_with url: settings_owner_profile_path, method: :patch do %>
+      <div class="field">
+        <%= label_tag :linkedin_url, "Your LinkedIn URL" %>
+        <%= text_field_tag :linkedin_url, refused ? refused["typed"] : profile&.linkedin_url, placeholder: "linkedin.com/in/…",
+                           autocomplete: "off" %>
+        <% if refused %><span class="sm op-refused"><%= refused["message"] %></span><% end %>
+        <span class="sm mute">Interviewer briefs compare it with the people you interview with, for common ground.
+          Save it blank to remove your LinkedIn profile.</span>
+      </div>
+      <div class="row"><%= submit_tag "Save" %></div>
+    <% end %>
+  <% end %>
+  <% if (state = profile&.display_state) %>
+    <p class="sm op-state">
+      <% if state == :looking_up %>Looking up <%= profile.slug %> on LinkedIn. Reload in a minute or so.
+      <% elsif state == :looking_up_again %>Looking it up again on LinkedIn…
+      <% elsif state == :not_found %>LinkedIn has no profile at this address
+      <% elsif state == :couldnt_reach_linkedin %>Couldn't reach LinkedIn
+      <% else %>Apify key failing
+      <% end %>
+    </p>
+  <% end %>
+  <% if profile&.shows_facts? %>
+    <div class="op-profile">
+      <% if profile.photo.present? %>
+        <%= image_tag settings_owner_profile_photo_path(v: profile.looked_up_at.to_i), class: "ir-av", alt: "" %>
+      <% else %>
+        <span class="ir-av" aria-hidden="true"><%= initials_of(profile.name) %></span>
+      <% end %>
+      <div>
+        <div class="op-name"><b><%= profile.name %></b></div>
+        <% if profile.headline %><div class="sm op-headline"><%= profile.headline %></div><% end %>
+        <% if profile.looked_up_at %>
+          <div class="sm mute op-when">Looked up on LinkedIn <%= profile.looked_up_at.in_time_zone.strftime("%-d %b %Y") %>.</div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  <% if profile && !profile.looking_up? %>
+    <%= outside_demo(:look_up_on_linkedin) do %>
+      <%= button_to "Look up again", look_up_again_settings_owner_profile_path, class: "sm" %>
+    <% end %>
+  <% end %>
+</div>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_035443) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_042821) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -332,6 +332,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_035443) do
     t.datetime "updated_at", null: false
     t.index ["domain"], name: "index_organization_domains_on_domain", unique: true
     t.index ["organization_type", "organization_id"], name: "index_organization_domains_on_organization"
+  end
+
+  create_table "owner_profiles", force: :cascade do |t|
+    t.string "linkedin_url", null: false
+    t.string "slug", null: false
+    t.string "name"
+    t.string "headline"
+    t.string "location"
+    t.string "current_title"
+    t.string "current_company_name"
+    t.string "current_company_linkedin_url"
+    t.string "status", default: "looking_up", null: false
+    t.string "failure_reason"
+    t.datetime "looked_up_at"
+    t.json "raw"
+    t.binary "photo"
+    t.string "photo_content_type"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "participants", force: :cascade do |t|

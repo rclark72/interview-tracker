@@ -74,8 +74,10 @@ Saving it tests it for free (the account and this month's credit left), and Sett
 working or failing beside the field; Test again retries it. With a key, each person at a Company on
 a proposed or scheduled Interview gets "Paste their LinkedIn URL" on the Interview row; a paste
 looks up their profile in the background, deletes the Apify run once copied, and shows it folded
-under them as "LinkedIn profile", with Look up again and Not them. Without a key, Contact profiles
-stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
+under them as "LinkedIn profile", with Look up again and Not them. Next to the key, "Your LinkedIn
+URL" looks up the Owner profile the same way; Settings shows its photo, name, headline and when it
+was looked up, with Look up again, and saving the field blank deletes it. Without a key, Contact
+profiles and the Owner profile stay hidden. See [ADR 0003](docs/adr/0003-contact-profiles-from-linkedin-through-apify.md) and
 [the spec](docs/contact-profiles-spec.md).
 
 After every poll, an Opportunity whose Quiet period has run out moves to Ghosted with a Flag on the
