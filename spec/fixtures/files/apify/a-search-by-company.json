@@ -1,0 +1,13 @@
+[
+  {
+    "id": "Invented id 1",
+    "name": "Avery Blake",
+    "position": "Invented position 1",
+    "photo": "https://example.com/fixture-1",
+    "location": {
+      "linkedinText": "Invented linkedinText 1"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-1",
+    "publicIdentifier": "fixture-1"
+  }
+]
