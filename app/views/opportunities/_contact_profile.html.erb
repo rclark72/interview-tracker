@@ -1,17 +1,21 @@
 <%# A person's Contact profile on an Interview row (contact profiles spec, sections 4, 5 and 10):
     the lookup's state; finding them on LinkedIn and the paste box (_possible_matches) until a
     profile is in or while LinkedIn has none at its address; and once it is in, the folded
-    "LinkedIn profile". Rendered only once an Apify key is
-    saved. eligible: whether they can be looked up (ContactProfile.eligible?). %>
+    "LinkedIn profile". eligible: whether they can be looked up (ContactProfile.eligible?).
+    key_saved: whether an Apify key is saved; once it is removed only a profile already in shows,
+    with no Look up again and no lookup state (section 9). key_failing: whether the Apify key is
+    failing, said at the top of the profile fold. %>
 <% paste_refusal = flash[:linkedin_paste] if flash[:linkedin_paste].is_a?(Hash) && flash[:linkedin_paste]["contact_id"] == contact.id %>
 <% look_up_again = capture do %>
-  <%= outside_demo(:look_up_on_linkedin) do %><%= button_to "Look up again", contact_profile_path(contact), method: :patch, class: "sm" %><% end %>
+  <% if key_saved %>
+    <%= outside_demo(:look_up_on_linkedin) do %><%= button_to "Look up again", contact_profile_path(contact), method: :patch, class: "sm" %><% end %>
+  <% end %>
 <% end %>
 <% not_them = capture do %>
   <%= button_to "Not them", contact_profile_path(contact), method: :delete, class: "sm",
         form: { data: { turbo_confirm: "Remove this LinkedIn profile from #{contact.display_name}?" } } %>
 <% end %>
-<% if (state = profile&.display_state) %>
+<% if key_saved && (state = profile&.display_state) %>
   <div class="sm lp-state">
     <% if state == :looking_up %>Looking up <%= profile.slug %> on LinkedIn. Reload in a minute or so.
     <% elsif state == :looking_up_again %>Looking it up again on LinkedIn…
@@ -31,6 +35,9 @@
   <% end %>
   <details class="sm lp">
     <summary>LinkedIn profile</summary>
+    <% if key_saved && key_failing %>
+      <p class="lp-key-failing"><%= link_to "Apify key", settings_path(anchor: "apify") %> failing</p>
+    <% end %>
     <div class="lp-head">
       <b><%= profile.name %></b>
       <% if profile.headline %><div><%= profile.headline %></div><% end %>

@@ -153,6 +153,16 @@ RSpec.describe "Owner profile in Settings", type: :request do
       expect(LookUpOwnerProfileJob).to have_been_enqueued.with(profile)
     end
 
+    it "waits for the Apify key when looked up again while it is failing, keeping what it shows" do
+      Setting.current.update!(apify_key_failure: "wrong_key")
+
+      post look_up_again_settings_owner_profile_path
+
+      expect(response).to redirect_to(settings_path(anchor: "owner-profile"))
+      expect(profile.reload).to have_attributes(status: "failed", failure_reason: "wrong_key", headline: "Invented headline 2")
+      expect(LookUpOwnerProfileJob).not_to have_been_enqueued
+    end
+
     it "is deleted, photo and raw record included, when the URL is cleared" do
       save_url ""
 

@@ -5,8 +5,9 @@
 # profile says so. When the Apify key is to blame (a wrong key or no credit), the call has marked
 # the key failing and the profile waits for the key, with no retry; while the key is already
 # failing, it waits with no call at all. Either way what the profile showed stays. Nothing is looked
-# up in the Demo (ADR 0003). When the profile was deleted or given another URL while it ran, it
-# finishes quietly; the Apify run is deleted all the same.
+# up in the Demo (ADR 0003), nor once the Apify key is removed: the lookup is left where it was, and
+# runs once a new key passes its test (ApifyKeyCatchUpJob). When the profile was deleted or given
+# another URL while it ran, it finishes quietly; the Apify run is deleted all the same.
 class LookUpLinkedinProfileJob < ApplicationJob
   ATTEMPTS = 3
 
@@ -24,6 +25,7 @@ class LookUpLinkedinProfileJob < ApplicationJob
     return unless Demo.allows?(:look_up_on_linkedin)
 
     key = ApifyKey.new
+    return unless key.saved?
     return profile.failed!(key.failure) if key.failing?
 
     LinkedinProfileLookup.call(profile)

@@ -62,8 +62,10 @@
         <% interviews = o.interviews_in_order %>
         <% rounds = interviews.reject(&:cancelled?) %>
         <% parts = o.participants.in_part_order.group_by(&:contact_id) %>
-        <%# Contact profiles show only once an Apify key is saved (contact profiles spec, section 10). %>
-        <% linkedin = { key_saved: ApifyKey.saved? } %>
+        <%# Finding people on LinkedIn shows only once an Apify key is saved (contact profiles spec,
+            section 10); Contact profiles already in stay once it is removed (section 9). %>
+        <% apify_key = ApifyKey.new %>
+        <% linkedin = { key_saved: apify_key.saved?, key_failing: apify_key.failing? } %>
         <% linkedin[:eligible_ids] = linkedin[:key_saved] ? ContactProfile.eligible_ids(interviews.flat_map(&:contacts)) : Set.new %>
         <div class="irows">
           <%= render partial: "interview", collection: interviews, locals: { interviews:, rounds:, parts:, linkedin: } %>

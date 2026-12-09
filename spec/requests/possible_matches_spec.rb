@@ -41,6 +41,16 @@ RSpec.describe "Possible matches", type: :request do
       expect(SearchLinkedinJob).to have_been_enqueued
     end
 
+    it "waits for the Apify key while it is failing, with no call, rather than being refused" do
+      Setting.current.update!(apify_key_failure: "no_credit")
+
+      post contact_linkedin_search_path(contact), headers: from_page
+
+      expect(response).to redirect_to(opportunity_path(opportunity))
+      expect(contact.reload.linkedin_search).to be_waiting_for_key
+      expect(SearchLinkedinJob).not_to have_been_enqueued
+    end
+
     it "is refused for an email-only Contact, someone at an Agency, or without an Apify key" do
       email_only = Contact.new(employer: company).tap { _1.add_address("avery@northwind.example") }.tap(&:save!)
       Interview.create!(opportunity:, kind: :technical, status: :proposed, contacts: [ email_only ])

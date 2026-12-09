@@ -21,17 +21,23 @@ class LinkedinSearch < ApplicationRecord
   validates :contact_id, uniqueness: true
   validates :failure_reason, inclusion: { in: FAILURE_REASONS, allow_nil: true }
 
+  # Searches refused because of the Apify key, which run again once it works (section 9).
+  scope :waiting_for_key, -> { failed.where(failure_reason: ApifyClient::Failed::KEY_FAILURES.map(&:to_s)) }
+
   # Searches for contact's Possible matches, on the owner's word (Find on LinkedIn, Search again):
   # anyone ContactProfile.eligible? with a name. Each search starts over: what it finds replaces
-  # the Possible matches. Returns the search, or nil when there is no name to search for.
+  # the Possible matches. While the Apify key is failing the search waits for it, with no call,
+  # and runs once a test of the key passes (section 9). Returns the search, or nil when there is
+  # no name to search for.
   def self.start!(contact)
     first_name, last_name = contact.name_parts
     return unless first_name && Demo.allows?(:look_up_on_linkedin)
 
+    key = ApifyKey.new
     search = contact.linkedin_search || contact.build_linkedin_search
-    search.update!(status: :searching, failure_reason: nil, first_name:, last_name:,
+    search.update!(status: key.failing? ? :failed : :searching, failure_reason: key.failure, first_name:, last_name:,
                    company_linkedin_url: contact.company_linkedin_page)
-    search.tap { SearchLinkedinJob.perform_later(_1) }
+    search.tap { SearchLinkedinJob.perform_later(_1) if _1.searching? }
   end
 
   # Searches on its own when contact has just become due a search (section 4): eligible, with no

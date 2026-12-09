@@ -28,6 +28,9 @@ module LinkedinProfile
     validates :linkedin_url, presence: true
     validates :failure_reason, inclusion: { in: FAILURE_REASONS, allow_nil: true }
 
+    # Lookups refused because of the Apify key, which look up again once it works (section 9).
+    scope :waiting_for_key, -> { failed.where(failure_reason: ApifyClient::Failed::KEY_FAILURES.map(&:to_s)) }
+
     # The lookup failed for reason, one of FAILURE_REASONS. What the profile showed stays. Defined
     # on the class itself so it takes the place of the enum's failed!.
     def failed!(reason)
@@ -74,8 +77,13 @@ module LinkedinProfile
     look_up_later
   end
 
-  # Queues its lookup, on the job the including class names in its private lookup_job.
-  def look_up_later = lookup_job.perform_later(self)
+  # Queues its lookup, on the job the including class names in its private lookup_job. While the
+  # Apify key is failing it waits for the key instead, with no call (section 9): a confirm, a paste
+  # or Look up again still counts, and is looked up once a test of the key passes.
+  def look_up_later
+    key = ApifyKey.new
+    key.failing? ? failed!(key.failure) : lookup_job.perform_later(self)
+  end
 
   # Whether a lookup has filled it, so its facts show whatever the latest lookup did.
   def shows_facts? = raw.present?
