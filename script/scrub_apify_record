@@ -1,0 +1,168 @@
+#!/usr/bin/env ruby
+# Replaces the people in a real Apify record with invented ones, so the record can be committed as
+# a fixture. See "Specs" in docs/contact-profiles-spec.md.
+#
+#   script/scrub_apify_record <record.json> > spec/fixtures/files/apify/<name>.json
+#
+# The input is one record or an array of them, as Apify's dataset returned it. The output is the
+# same every run. Read it before committing it.
+require "json"
+
+USAGE = "usage: script/scrub_apify_record <record.json> > spec/fixtures/files/apify/<name>.json".freeze
+
+# Keeps every key, boolean, null, array length and date, and turns every other string into invented
+# text. Ids are scrubbed too: string ids become invented text, and numeric ids (companyId,
+# entityId, id, ...) become invented numbers with as many digits. Keys that hold data (urns, URLs,
+# digit strings) are scrubbed like values. The same text under the same kind of key always gets the
+# same invented text, and query/originalQuery reuse the text invented for the rest of the record.
+class Scrubber
+  # Values that say what kind of position it was, not whose position it was.
+  KEPT_KEYS = %w[employmentType workplaceType].freeze
+  MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)".freeze
+  # "Mar", "Mar 2023", "2019 - Present", "3 yrs 9 mos", "less than a year", "2024-05-01T10:00:00Z".
+  # Only years count as bare numbers, so ids like "7654321" are still scrubbed.
+  DATE = /\A(?:less\sthan\sa\syear|#{MONTH}|\d{4}-\d\d-\d\d(?:T[\d:.]+Z?)?|
+    (?:(?:#{MONTH}\s)?(?:19|20)\d\d|\d+\syrs?|\d+\smos?|Present|[-–\s])+)\z/x
+  # "People also viewed" lists 20 strangers. Two show the shape.
+  MORE_PROFILES_KEPT = 2
+  # What the actor was asked for. Scrubbed last, so it can reuse the invented slug and names.
+  QUERY_KEYS = %w[query originalQuery].freeze
+
+  # id, urn, companyId, entityId, objectUrn, ...
+  ID_KEY = /\A(?:id|urn|\w*(?:Id|ID|Urn))\z/
+
+  NAME_KEYS = %w[firstName lastName name].freeze
+  NAMES = %w[Avery Blake Casey Devon Emery Finley Harper Jordan Kendall Logan Morgan Parker Quinn
+    Riley Rowan Sawyer Skyler Tatum].freeze
+  # A last name the person hid down to an initial.
+  INITIAL = /\A\p{Lu}\.?\z/
+
+  PROFILE_URL = %r{\A(?:https?://)?(?:[\w-]+\.)?linkedin\.com/in/([^/?#]+)(/?)}i
+  PAGE_URL = %r{\A(?:https?://)?(?:[\w-]+\.)?linkedin\.com/(company|school)/([^/?#]+)(/?)}i
+  URL = %r{\A(?:https?://|(?:[\w-]+\.)?linkedin\.com/)}i
+  URN = /\Aurn:/i
+  DIGITS = /\A\d+\z/
+  # LinkedIn's own id for a member, as in "ACoAABcdEf…".
+  MEMBER_ID = /\AACo[A-Za-z0-9_-]{4,}\z/
+  IMAGE = /\.(?:jpe?g|png|gif|webp)\z/i
+
+  def initialize
+    # Record keys are strings; the scrubber's own kinds are symbols (:slug, :url, ...), so a record
+    # key named "slug" or "url" never shares invented text with them.
+    @texts = Hash.new { |texts, kind| texts[kind] = {} }
+    @in_query = false
+  end
+
+  def call(value, key = nil)
+    case value
+    when Hash then scrub_hash(value)
+    when Array then value.map { |v| call(v, key) }
+    when String then scrub(value, key)
+    when Integer then id_key?(key) ? number(value) : value
+    else value
+    end
+  end
+
+  private
+
+  # Query keys go last so they can reuse what the rest of the record was given, then the keys are
+  # put back in their order.
+  def scrub_hash(hash)
+    scrubbed = hash.keys.partition { |k| !QUERY_KEYS.include?(k) }.flatten.to_h do |k|
+      data = data_key?(k)
+      value = k == "moreProfiles" ? kept_more_profiles(hash[k]) : hash[k]
+      [ k, [ data ? scrub_key(k) : k, scrub_value(k, value, data ? nil : k) ] ]
+    end
+    hash.keys.to_h { |k| scrubbed[k] }
+  end
+
+  def scrub_value(raw_key, value, key)
+    return call(value, key) if @in_query || !QUERY_KEYS.include?(raw_key)
+
+    begin
+      @in_query = true
+      call(value, key)
+    ensure
+      @in_query = false
+    end
+  end
+
+  def kept_more_profiles(value)
+    value.is_a?(Array) ? value.first(MORE_PROFILES_KEPT) : value
+  end
+
+  # Names and ids are checked before dates, so a firstName "Jan" or a schoolId "1990" is scrubbed.
+  def scrub(text, key)
+    if text.empty? || KEPT_KEYS.include?(key) then text
+    elsif @in_query && (known = known_text(text)) then known
+    elsif key == "publicIdentifier" then slug(text)
+    elsif text.match?(URL) then url(text)
+    elsif NAME_KEYS.include?(key) then text.split.map { |word| name(word) }.join(" ")
+    elsif !id_key?(key) && text.match?(DATE) then text
+    else invented(key, text) { |n| "Invented #{key || "text"} #{n}" }
+    end
+  end
+
+  # The invented slug, company or other text already given to this text, if any.
+  def known_text(text)
+    @texts[:slug][text] || @texts.each_value.lazy.filter_map { |texts| texts[text] }.first
+  end
+
+  def id_key?(key)
+    key.is_a?(String) && key.match?(ID_KEY)
+  end
+
+  # An invented number with as many digits as the real one, so the record keeps its shape.
+  def number(value)
+    digits = value.abs.to_s.size
+    low = digits == 1 ? 0 : 10**(digits - 1)
+    invented([ :number, digits ], value) do |n|
+      candidate = low + n % (10**digits - low)
+      candidate == value ? low + (n + 1) % (10**digits - low) : candidate
+    end
+  end
+
+  # Keys like "urn:li:fsd_profile:ACoAA…", a URL or "7654321" are data, not field names.
+  def data_key?(key)
+    key.match?(URN) || key.match?(URL) || key.match?(DIGITS) || key.match?(MEMBER_ID)
+  end
+
+  def scrub_key(key)
+    if key.match?(URL) then url(key)
+    elsif key.match?(DIGITS) then number(key.to_i).to_s.rjust(key.size, "0")
+    else invented(:key, key) { |n| key.match?(URN) ? "urn:li:fixture:#{n}" : "fixture-key-#{n}" }
+    end
+  end
+
+  # A profile URL shares its slug with publicIdentifier, so a record still points at itself.
+  def url(text)
+    if (match = text.match(PROFILE_URL))
+      "https://www.linkedin.com/in/#{slug(match[1])}#{match[2]}"
+    elsif (match = text.match(PAGE_URL))
+      _, kind, page, slash = *match
+      "https://www.linkedin.com/#{kind}/#{invented(:"#{kind}_page", page) { |n| "fixture-#{kind}-#{n}" }}#{slash}"
+    else
+      invented(:url, text) { |n| "https://example.com/fixture-#{n}#{text[/\A[^?#]*/][IMAGE]}" }
+    end
+  end
+
+  def slug(text)
+    invented(:slug, text) { |n| "fixture-#{n}" }
+  end
+
+  def name(word)
+    # A hidden last name stays one letter, so the record still shows a hidden name, but the letter
+    # changes so the real initial doesn't leak: X, or Q when the real one was X.
+    return word.sub(/\p{Lu}/, word.start_with?("X") ? "Q" : "X") if word.match?(INITIAL)
+
+    invented(:name, word) { |n| NAMES[(n - 1) % NAMES.size] + (n > NAMES.size ? n.to_s : "") }
+  end
+
+  def invented(kind, text)
+    @texts[kind][text] ||= yield(@texts[kind].size + 1)
+  end
+end
+
+abort USAGE unless ARGV.size == 1 && File.file?(ARGV.first)
+
+puts JSON.pretty_generate(Scrubber.new.call(JSON.parse(File.read(ARGV.first, encoding: "UTF-8"))))

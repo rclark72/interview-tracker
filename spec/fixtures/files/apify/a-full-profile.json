@@ -1,0 +1,1550 @@
+[
+  {
+    "id": "Invented id 1",
+    "publicIdentifier": "fixture-1",
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-1",
+    "firstName": "Avery",
+    "lastName": "Blake",
+    "pronoun": null,
+    "emails": [],
+    "headline": "Invented headline 1",
+    "openToWork": false,
+    "hiring": true,
+    "premium": true,
+    "influencer": false,
+    "memorialized": false,
+    "creator": false,
+    "location": {
+      "linkedinText": "Invented linkedinText 1",
+      "countryCode": "Invented countryCode 1",
+      "parsed": {
+        "text": "Invented text 1",
+        "countryCode": "Invented countryCode 1",
+        "regionCode": null,
+        "country": "Invented country 1",
+        "countryFull": "Invented countryFull 1",
+        "state": "Invented state 1",
+        "city": "Invented city 1"
+      }
+    },
+    "objectUrn": "Invented objectUrn 1",
+    "registeredAt": "2015-04-12T18:42:54.273Z",
+    "topSkills": [
+      "Invented topSkills 1",
+      "Invented topSkills 2",
+      "Invented topSkills 3",
+      "Invented topSkills 4",
+      "Invented topSkills 5"
+    ],
+    "connectionsCount": 2553,
+    "followerCount": 2728,
+    "verified": true,
+    "about": "Invented about 1",
+    "industry": {
+      "id": 101,
+      "name": "Casey Devon Emery"
+    },
+    "currentPosition": [
+      {
+        "position": "Invented position 1",
+        "location": null,
+        "employmentType": "Contract",
+        "workplaceType": "Remote",
+        "companyName": "Invented companyName 1",
+        "companyUniversalName": "Invented companyUniversalName 1",
+        "companyLinkedinUrl": "https://www.linkedin.com/company/fixture-company-1/",
+        "companyId": "Invented companyId 1",
+        "duration": "7 mos",
+        "description": "Invented description 1",
+        "skills": null,
+        "startDate": {
+          "month": "Jun",
+          "year": 2026,
+          "text": "Jun 2026"
+        },
+        "endDate": {
+          "text": "Present"
+        },
+        "companyLogo": {
+          "url": "https://example.com/fixture-1",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-1",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-2",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-3",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "geoId": null
+      }
+    ],
+    "profileTopEducation": [
+      {
+        "schoolName": "Invented schoolName 1",
+        "description": null,
+        "insights": null,
+        "grade": null,
+        "skills": null,
+        "schoolLinkedinUrl": "https://www.linkedin.com/company/fixture-company-2/",
+        "schoolId": "Invented schoolId 1",
+        "degree": "Invented degree 1",
+        "fieldOfStudy": "Invented fieldOfStudy 1",
+        "period": "2004 - 2023",
+        "startDate": {
+          "year": 2004,
+          "text": "2004"
+        },
+        "endDate": {
+          "year": 2023,
+          "text": "2023"
+        },
+        "schoolLogo": {
+          "url": "https://example.com/fixture-4",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-4",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-5",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-6",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      }
+    ],
+    "profileActions": [],
+    "profilePicture": {
+      "url": "https://example.com/fixture-7",
+      "sizes": [
+        {
+          "url": "https://example.com/fixture-7",
+          "width": 800,
+          "height": 800
+        },
+        {
+          "url": "https://example.com/fixture-8",
+          "width": 400,
+          "height": 400
+        },
+        {
+          "url": "https://example.com/fixture-9",
+          "width": 200,
+          "height": 200
+        },
+        {
+          "url": "https://example.com/fixture-10",
+          "width": 100,
+          "height": 100
+        }
+      ]
+    },
+    "coverPicture": {
+      "url": "https://example.com/fixture-11",
+      "sizes": [
+        {
+          "url": "https://example.com/fixture-11",
+          "width": 1400,
+          "height": 350
+        },
+        {
+          "url": "https://example.com/fixture-12",
+          "width": 800,
+          "height": 200
+        }
+      ]
+    },
+    "photo": "https://example.com/fixture-7",
+    "profileLocales": [
+      {
+        "country": "Invented country 2",
+        "language": "Invented language 1"
+      }
+    ],
+    "primaryLocale": {
+      "country": "Invented country 2",
+      "language": "Invented language 1"
+    },
+    "multiLocaleHeadline": [
+      {
+        "headline": "Invented headline 1",
+        "locale": "Invented locale 1"
+      }
+    ],
+    "services": null,
+    "experience": [
+      {
+        "position": "Invented position 1",
+        "location": null,
+        "employmentType": "Contract",
+        "workplaceType": "Remote",
+        "companyName": "Invented companyName 1",
+        "companyUniversalName": "Invented companyUniversalName 1",
+        "companyLinkedinUrl": "https://www.linkedin.com/company/fixture-company-1/",
+        "companyId": "Invented companyId 1",
+        "duration": "7 mos",
+        "description": "Invented description 1",
+        "skills": null,
+        "startDate": {
+          "month": "Jun",
+          "year": 2026,
+          "text": "Jun 2026"
+        },
+        "endDate": {
+          "text": "Present"
+        },
+        "companyLogo": {
+          "url": "https://example.com/fixture-1",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-1",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-2",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-3",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "geoId": null
+      },
+      {
+        "position": "Invented position 2",
+        "location": null,
+        "employmentType": "Full-time",
+        "workplaceType": "Remote",
+        "companyName": "Invented companyName 2",
+        "companyUniversalName": "Invented companyUniversalName 2",
+        "companyLinkedinUrl": "https://www.linkedin.com/company/fixture-company-3/",
+        "companyId": "Invented companyId 2",
+        "duration": "2 yrs 9 mos",
+        "description": "Invented description 2",
+        "skills": null,
+        "startDate": {
+          "month": "Jun",
+          "year": 2023,
+          "text": "Jun 2023"
+        },
+        "endDate": {
+          "month": "Feb",
+          "year": 2026,
+          "text": "Feb 2026"
+        },
+        "companyLogo": {
+          "url": "https://example.com/fixture-13",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-13",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-14",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-15",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "geoId": null
+      },
+      {
+        "position": "Invented position 3",
+        "location": null,
+        "employmentType": "Full-time",
+        "workplaceType": "Remote",
+        "companyName": "Invented companyName 3",
+        "companyUniversalName": "Invented companyUniversalName 3",
+        "companyLinkedinUrl": "https://www.linkedin.com/company/fixture-company-4/",
+        "companyId": "Invented companyId 3",
+        "duration": "10 mos",
+        "description": "Invented description 3",
+        "skills": null,
+        "startDate": {
+          "month": "Apr",
+          "year": 2022,
+          "text": "Apr 2022"
+        },
+        "endDate": {
+          "month": "Jan",
+          "year": 2023,
+          "text": "Jan 2023"
+        },
+        "companyLogo": {
+          "url": "https://example.com/fixture-16",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-16",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-17",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-18",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "geoId": null
+      },
+      {
+        "position": "Invented position 4",
+        "location": "Invented location 1",
+        "employmentType": null,
+        "workplaceType": "On-site",
+        "companyName": "Invented companyName 4",
+        "companyUniversalName": "Invented companyUniversalName 4",
+        "companyLinkedinUrl": "https://www.linkedin.com/company/fixture-company-5/",
+        "companyId": "Invented companyId 4",
+        "duration": "5 yrs 9 mos",
+        "description": "Invented description 4",
+        "skills": null,
+        "startDate": {
+          "month": "Aug",
+          "year": 2016,
+          "text": "Aug 2016"
+        },
+        "endDate": {
+          "month": "Apr",
+          "year": 2022,
+          "text": "Apr 2022"
+        },
+        "companyLogo": {
+          "url": "https://example.com/fixture-19",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-19",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-20",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-21",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "geoId": null
+      },
+      {
+        "position": "Invented position 5",
+        "location": "Invented location 2",
+        "employmentType": null,
+        "workplaceType": "On-site",
+        "companyName": "Invented companyName 5",
+        "companyUniversalName": null,
+        "companyLinkedinUrl": "https://example.com/fixture-22",
+        "companyId": null,
+        "duration": "12 yrs 1 mo",
+        "description": "Invented description 5",
+        "skills": null,
+        "startDate": {
+          "month": "May",
+          "year": 2004,
+          "text": "May 2004"
+        },
+        "endDate": {
+          "month": "May",
+          "year": 2016,
+          "text": "May 2016"
+        },
+        "companyLogo": null,
+        "geoId": "Invented geoId 1"
+      }
+    ],
+    "education": [
+      {
+        "schoolName": "Invented schoolName 1",
+        "description": null,
+        "insights": null,
+        "grade": null,
+        "skills": null,
+        "schoolLinkedinUrl": "https://www.linkedin.com/company/fixture-company-2/",
+        "schoolId": "Invented schoolId 1",
+        "degree": "Invented degree 1",
+        "fieldOfStudy": "Invented fieldOfStudy 1",
+        "period": "2004 - 2023",
+        "startDate": {
+          "year": 2004,
+          "text": "2004"
+        },
+        "endDate": {
+          "year": 2023,
+          "text": "2023"
+        },
+        "schoolLogo": {
+          "url": "https://example.com/fixture-4",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-4",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-5",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-6",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      }
+    ],
+    "certifications": [
+      {
+        "title": "Invented title 1",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2025",
+        "link": "https://example.com/fixture-23",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 2",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2025",
+        "link": "https://example.com/fixture-27",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 3",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-28",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 4",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-29",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 5",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-30",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 6",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-31",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 7",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-32",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 8",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-33",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 9",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-34",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 10",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-35",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 11",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-36",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 12",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-37",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 13",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-38",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 14",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-39",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 15",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-40",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 16",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-41",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 17",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-42",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      },
+      {
+        "title": "Invented title 18",
+        "issuedBy": "Invented issuedBy 1",
+        "issuedAt": "May 2024",
+        "link": "https://example.com/fixture-43",
+        "credentialId": null,
+        "issuedByLink": "https://www.linkedin.com/company/fixture-company-6/",
+        "issuedByLogo": {
+          "url": "https://example.com/fixture-24",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-24",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-25",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-26",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      }
+    ],
+    "projects": [],
+    "volunteering": [],
+    "receivedRecommendations": [
+      {
+        "givenBy": "Invented givenBy 1",
+        "givenAt": "Invented givenAt 1",
+        "givenByLink": "https://www.linkedin.com/in/fixture-2",
+        "givenByHeadline": "Invented givenByHeadline 1",
+        "givenByPicture": {
+          "url": "https://example.com/fixture-44",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-44",
+              "width": 800,
+              "height": 800
+            },
+            {
+              "url": "https://example.com/fixture-45",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-46",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-47",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "description": "Invented description 6"
+      },
+      {
+        "givenBy": "Invented givenBy 2",
+        "givenAt": "Invented givenAt 2",
+        "givenByLink": "https://www.linkedin.com/in/fixture-3",
+        "givenByHeadline": "Invented givenByHeadline 2",
+        "givenByPicture": null,
+        "description": "Invented description 7"
+      }
+    ],
+    "skills": [
+      {
+        "name": "Finley",
+        "positions": [
+          "Invented positions 1"
+        ],
+        "endorsements": "Invented endorsements 1"
+      },
+      {
+        "name": "Harper",
+        "positions": [
+          "Invented positions 2"
+        ],
+        "endorsements": "Invented endorsements 2"
+      },
+      {
+        "name": "Jordan Kendall",
+        "positions": [
+          "Invented positions 1",
+          "Invented positions 3"
+        ],
+        "endorsements": "Invented endorsements 3"
+      },
+      {
+        "name": "Logan Morgan Parker",
+        "positions": [
+          "Invented positions 4"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Quinn",
+        "positions": [
+          "Invented positions 1"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Riley Rowan Sawyer",
+        "positions": [
+          "Invented positions 5"
+        ],
+        "endorsements": "Invented endorsements 3"
+      },
+      {
+        "name": "Skyler Tatum Avery19 Blake20 Casey21",
+        "positions": [
+          "Invented positions 6"
+        ],
+        "endorsements": "Invented endorsements 3"
+      },
+      {
+        "name": "Devon22 Emery23 Tatum Finley24 Harper25",
+        "positions": [
+          "Invented positions 6"
+        ],
+        "endorsements": "Invented endorsements 3"
+      },
+      {
+        "name": "Jordan26 Kendall27 Logan28 Morgan29 Parker30 Quinn31 Riley32",
+        "positions": [
+          "Invented positions 7"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Kendall Rowan33",
+        "positions": [
+          "Invented positions 7"
+        ]
+      },
+      {
+        "name": "Sawyer34 Skyler35",
+        "positions": [
+          "Invented positions 1"
+        ]
+      },
+      {
+        "name": "Tatum36 Avery37",
+        "positions": [
+          "Invented positions 8"
+        ]
+      },
+      {
+        "name": "Riley Blake38 Emery23",
+        "positions": [
+          "Invented positions 5"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Casey39 Devon40",
+        "positions": [
+          "Invented positions 7"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Devon22 Emery41",
+        "positions": [
+          "Invented positions 7"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Finley42 Blake38",
+        "positions": [
+          "Invented positions 5"
+        ],
+        "endorsements": "Invented endorsements 5"
+      },
+      {
+        "name": "Finley24 Harper25",
+        "positions": [
+          "Invented positions 7"
+        ],
+        "endorsements": "Invented endorsements 5"
+      },
+      {
+        "name": "Harper43 Morgan Jordan44",
+        "positions": [
+          "Invented positions 5"
+        ]
+      },
+      {
+        "name": "Kendall45 Logan46",
+        "positions": [
+          "Invented positions 7"
+        ]
+      },
+      {
+        "name": "Morgan47 Emery23",
+        "positions": [
+          "Invented positions 6"
+        ],
+        "endorsements": "Invented endorsements 3"
+      },
+      {
+        "name": "Rowan Sawyer",
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Riley Morgan",
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Skyler Parker48"
+      },
+      {
+        "name": "Quinn49 Riley50 Rowan51",
+        "positions": [
+          "Invented positions 6"
+        ],
+        "endorsements": "Invented endorsements 1"
+      },
+      {
+        "name": "Avery19 Sawyer52",
+        "positions": [
+          "Invented positions 7"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Skyler53 Devon40",
+        "positions": [
+          "Invented positions 5"
+        ]
+      },
+      {
+        "name": "Tatum54 Avery55",
+        "positions": [
+          "Invented positions 5"
+        ]
+      },
+      {
+        "name": "Blake56 Casey57",
+        "positions": [
+          "Invented positions 5"
+        ]
+      },
+      {
+        "name": "Devon58 Emery59 Finley60",
+        "positions": [
+          "Invented positions 7"
+        ]
+      },
+      {
+        "name": "Harper61 Jordan62",
+        "positions": [
+          "Invented positions 9"
+        ],
+        "endorsements": "Invented endorsements 5"
+      },
+      {
+        "name": "Kendall63 Logan64",
+        "positions": [
+          "Invented positions 9"
+        ],
+        "endorsements": "Invented endorsements 6"
+      },
+      {
+        "name": "Morgan65 Logan28 Parker66 Quinn67",
+        "positions": [
+          "Invented positions 6"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Riley68 Kendall",
+        "positions": [
+          "Invented positions 5"
+        ]
+      },
+      {
+        "name": "Rowan69 Morgan",
+        "positions": [
+          "Invented positions 10"
+        ]
+      },
+      {
+        "name": "Kendall Emery23",
+        "positions": [
+          "Invented positions 10"
+        ]
+      },
+      {
+        "name": "Sawyer70 Skyler71",
+        "positions": [
+          "Invented positions 5"
+        ]
+      },
+      {
+        "name": "Tatum72 Avery73",
+        "positions": [
+          "Invented positions 10"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Kendall Blake74",
+        "positions": [
+          "Invented positions 1"
+        ]
+      },
+      {
+        "name": "Casey75 Morgan",
+        "positions": [
+          "Invented positions 11"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Devon76 Morgan",
+        "positions": [
+          "Invented positions 5"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Emery77 Finley78 Tatum Parker66",
+        "positions": [
+          "Invented positions 7"
+        ]
+      },
+      {
+        "name": "Morgan65",
+        "positions": [
+          "Invented positions 8"
+        ]
+      },
+      {
+        "name": "Harper79 Morgan",
+        "positions": [
+          "Invented positions 9"
+        ]
+      },
+      {
+        "name": "Jordan80 Kendall81 Morgan65",
+        "positions": [
+          "Invented positions 1"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Kendall Logan82",
+        "positions": [
+          "Invented positions 10"
+        ]
+      },
+      {
+        "name": "Morgan83 Jordan62",
+        "positions": [
+          "Invented positions 9"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Parker84 Quinn85",
+        "positions": [
+          "Invented positions 9"
+        ]
+      },
+      {
+        "name": "Casey39",
+        "positions": [
+          "Invented positions 9"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Avery19",
+        "positions": [
+          "Invented positions 9"
+        ],
+        "endorsements": "Invented endorsements 4"
+      },
+      {
+        "name": "Riley86",
+        "positions": [
+          "Invented positions 10"
+        ]
+      }
+    ],
+    "publications": [],
+    "courses": [],
+    "patents": [],
+    "honorsAndAwards": [],
+    "languages": [],
+    "organizations": [],
+    "causes": [],
+    "featured": null,
+    "composeOptionType": "Invented composeOptionType 1",
+    "moreProfiles": [
+      {
+        "id": "Invented id 2",
+        "firstName": "Rowan87",
+        "lastName": "Sawyer88",
+        "position": "Invented position 6",
+        "publicIdentifier": "fixture-2",
+        "linkedinUrl": "https://www.linkedin.com/in/fixture-2"
+      },
+      {
+        "id": "Invented id 3",
+        "firstName": "Skyler89",
+        "lastName": "Tatum90",
+        "position": "Invented position 1",
+        "publicIdentifier": "fixture-4",
+        "linkedinUrl": "https://www.linkedin.com/in/fixture-4"
+      }
+    ],
+    "sectionTotals": {
+      "experience": 5,
+      "education": 1,
+      "certifications": 18,
+      "receivedRecommendations": 2,
+      "givenRecommendations": 7,
+      "skills": 99,
+      "courses": 0,
+      "languages": 0,
+      "projects": 0,
+      "volunteering": 0,
+      "publications": 0,
+      "patents": 0,
+      "organizations": 0,
+      "honorsAndAwards": 0,
+      "causes": 0
+    },
+    "hiringCard": {
+      "jobTitle": "Invented jobTitle 1",
+      "companyName": "Invented companyName 1",
+      "location": "Invented location 2",
+      "workplaceType": "On-site",
+      "postedAgo": "Invented postedAgo 1",
+      "jobUrl": "https://www.linkedin.com/in/fixture-1/",
+      "jobId": null,
+      "description": "Invented description 8"
+    },
+    "connectedApps": [],
+    "givenRecommendations": [
+      {
+        "givenTo": "Invented givenTo 1",
+        "givenAt": "Invented givenAt 3",
+        "givenToLink": "https://www.linkedin.com/in/fixture-5",
+        "givenToHeadline": "Invented givenToHeadline 1",
+        "givenToPicture": {
+          "url": "https://example.com/fixture-48",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-48",
+              "width": 800,
+              "height": 800
+            },
+            {
+              "url": "https://example.com/fixture-49",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-50",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-51",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "description": "Invented description 9"
+      },
+      {
+        "givenTo": "Invented givenTo 2",
+        "givenAt": "Invented givenAt 3",
+        "givenToLink": "https://www.linkedin.com/in/fixture-6",
+        "givenToHeadline": "Invented givenToHeadline 2",
+        "givenToPicture": {
+          "url": "https://example.com/fixture-52",
+          "sizes": [
+            {
+              "url": "https://example.com/fixture-52",
+              "width": 800,
+              "height": 800
+            },
+            {
+              "url": "https://example.com/fixture-53",
+              "width": 400,
+              "height": 400
+            },
+            {
+              "url": "https://example.com/fixture-54",
+              "width": 200,
+              "height": 200
+            },
+            {
+              "url": "https://example.com/fixture-55",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        },
+        "description": "Invented description 10"
+      }
+    ],
+    "interests": [
+      {
+        "interestName": "Invented interestName 1",
+        "elements": [
+          {
+            "title": "Invented title 19",
+            "subtitle": "Invented subtitle 1",
+            "link": "https://www.linkedin.com/in/fixture-7",
+            "caption": "Invented caption 1",
+            "image": {
+              "url": "https://example.com/fixture-56"
+            }
+          },
+          {
+            "title": "Invented title 20",
+            "subtitle": "Invented subtitle 2",
+            "link": "https://www.linkedin.com/in/fixture-8",
+            "caption": "Invented caption 2",
+            "image": {
+              "url": "https://example.com/fixture-57"
+            }
+          }
+        ]
+      },
+      {
+        "interestName": "Invented interestName 2",
+        "elements": [
+          {
+            "title": "Invented title 21",
+            "subtitle": null,
+            "link": "https://www.linkedin.com/company/fixture-company-7/",
+            "caption": "Invented caption 3",
+            "image": {
+              "url": "https://example.com/fixture-58"
+            }
+          },
+          {
+            "title": "Invented title 22",
+            "subtitle": null,
+            "link": "https://www.linkedin.com/company/fixture-company-8/",
+            "caption": "Invented caption 4",
+            "image": {
+              "url": "https://example.com/fixture-59"
+            }
+          }
+        ]
+      },
+      {
+        "interestName": "Invented interestName 3",
+        "elements": [
+          {
+            "title": "Invented title 23",
+            "subtitle": null,
+            "link": "https://example.com/fixture-60",
+            "caption": "Invented caption 5",
+            "image": {
+              "url": "https://example.com/fixture-61"
+            }
+          },
+          {
+            "title": "Invented title 24",
+            "subtitle": null,
+            "link": "https://example.com/fixture-62",
+            "caption": "Invented caption 6",
+            "image": {
+              "url": "https://example.com/fixture-63"
+            }
+          }
+        ]
+      },
+      {
+        "interestName": "Invented interestName 4",
+        "elements": [
+          {
+            "title": "Invented title 25",
+            "subtitle": "Invented subtitle 3",
+            "link": "https://example.com/fixture-64",
+            "caption": "Invented caption 7",
+            "image": {
+              "url": "https://example.com/fixture-65"
+            }
+          },
+          {
+            "title": "Invented title 26",
+            "subtitle": "Invented subtitle 4",
+            "link": "https://example.com/fixture-66",
+            "caption": "Invented caption 8",
+            "image": {
+              "url": "https://example.com/fixture-67"
+            }
+          }
+        ]
+      },
+      {
+        "interestName": "Invented interestName 5",
+        "elements": [
+          {
+            "title": "Invented title 27",
+            "subtitle": null,
+            "link": "https://www.linkedin.com/school/fixture-school-1/",
+            "caption": "Invented caption 9",
+            "image": {
+              "url": "https://example.com/fixture-68"
+            }
+          },
+          {
+            "title": "Invented title 28",
+            "subtitle": null,
+            "link": "https://www.linkedin.com/school/fixture-school-2/",
+            "caption": "Invented caption 10",
+            "image": {
+              "url": "https://example.com/fixture-69"
+            }
+          }
+        ]
+      }
+    ],
+    "originalQuery": {
+      "query": "https://www.linkedin.com/in/fixture-1"
+    }
+  }
+]

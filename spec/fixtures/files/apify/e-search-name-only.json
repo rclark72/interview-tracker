@@ -1,0 +1,110 @@
+[
+  {
+    "id": "Invented id 1",
+    "name": "Avery Blake",
+    "position": "Invented position 1",
+    "photo": "https://example.com/fixture-1",
+    "location": {
+      "linkedinText": "Invented linkedinText 1"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-1",
+    "publicIdentifier": "fixture-1"
+  },
+  {
+    "id": "Invented id 2",
+    "name": "Casey Blake",
+    "position": "Invented position 2",
+    "photo": "https://example.com/fixture-2",
+    "location": {
+      "linkedinText": "Invented linkedinText 2"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-2",
+    "publicIdentifier": "fixture-2"
+  },
+  {
+    "id": "Invented id 3",
+    "name": "Casey Blake",
+    "position": "Invented position 3",
+    "location": {
+      "linkedinText": "Invented linkedinText 3"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-3",
+    "publicIdentifier": "fixture-3"
+  },
+  {
+    "id": "Invented id 4",
+    "name": "Casey Blake",
+    "position": "Invented position 4",
+    "photo": "https://example.com/fixture-3",
+    "location": {
+      "linkedinText": "Invented linkedinText 4"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-4",
+    "publicIdentifier": "fixture-4"
+  },
+  {
+    "id": "Invented id 5",
+    "name": "Casey Blake",
+    "position": "Invented position 5",
+    "photo": "https://example.com/fixture-4",
+    "location": {
+      "linkedinText": "Invented linkedinText 5"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-5",
+    "publicIdentifier": "fixture-5"
+  },
+  {
+    "id": "Invented id 6",
+    "name": "Casey Blake",
+    "position": "Invented position 6",
+    "photo": "https://example.com/fixture-5",
+    "location": {
+      "linkedinText": "Invented linkedinText 1"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-6",
+    "publicIdentifier": "fixture-6"
+  },
+  {
+    "id": "Invented id 7",
+    "name": "Casey Blake",
+    "position": "Invented position 7",
+    "photo": "https://example.com/fixture-6",
+    "location": {
+      "linkedinText": "Invented linkedinText 6"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-7",
+    "publicIdentifier": "fixture-7"
+  },
+  {
+    "id": "Invented id 8",
+    "name": "Casey Blake",
+    "position": "Invented position 8",
+    "photo": "https://example.com/fixture-7",
+    "location": {
+      "linkedinText": "Invented linkedinText 7"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-8",
+    "publicIdentifier": "fixture-8"
+  },
+  {
+    "id": "Invented id 9",
+    "name": "Casey Blake",
+    "position": "Invented position 9",
+    "photo": "https://example.com/fixture-8",
+    "location": {
+      "linkedinText": "Invented linkedinText 8"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-9",
+    "publicIdentifier": "fixture-9"
+  },
+  {
+    "id": "Invented id 10",
+    "name": "Casey Blake",
+    "position": "Invented position 10",
+    "location": {
+      "linkedinText": "Invented linkedinText 1"
+    },
+    "linkedinUrl": "https://www.linkedin.com/in/fixture-10",
+    "publicIdentifier": "fixture-10"
+  }
+]
