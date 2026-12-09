@@ -1,0 +1,19 @@
+<%# Paste their LinkedIn URL (contact profiles spec, section 4): open, or folded beside None of
+    these under the Possible matches as in the prototype, opening when a paste was refused.
+    pasted: what a refused paste said, shown again. %>
+<%= outside_demo(:look_up_on_linkedin) do %>
+  <% form = capture do %>
+    <%= form_with url: contact_profile_path(contact), method: :post, class: "sm lp-paste" do %>
+      <%= label_tag "linkedin_url_#{contact.id}", "Paste their LinkedIn URL", class: folded ? "visually-hidden" : "mute" %>
+      <%= text_field_tag :linkedin_url, pasted, id: "linkedin_url_#{contact.id}", placeholder: "linkedin.com/in/…" %>
+      <button>Look up</button>
+    <% end %>
+  <% end %>
+  <% if folded %>
+    <%= tag.details class: "lp-paste-fold", open: pasted.present? do %>
+      <summary>Paste their LinkedIn URL</summary><%= form %>
+    <% end %>
+  <% else %>
+    <%= form %>
+  <% end %>
+<% end %>

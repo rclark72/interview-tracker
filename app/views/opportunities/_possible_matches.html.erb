@@ -1,0 +1,10 @@
+<%# Finding a person on LinkedIn, under them on an Interview row until their Contact profile is in
+    (contact profiles spec, sections 4 and 10): what Contact#linkedin_matching_state says, each
+    state in its own partial under linkedin_matching/, then Paste their LinkedIn URL, which the
+    Possible matches fold beside None of these. Rendered for someone ContactProfile.eligible? with
+    no profile, or one LinkedIn has none at. pasted: what a refused paste said, shown again. %>
+<% state = contact.linkedin_matching_state %>
+<div class="sm pm">
+  <%= render "opportunities/linkedin_matching/#{state}", contact:, search: contact.linkedin_search, pasted: %>
+</div>
+<%= render "opportunities/linkedin_paste", contact:, pasted:, folded: false unless state == :matches %>

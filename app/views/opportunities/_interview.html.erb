@@ -1,6 +1,7 @@
 <%# One Interview as a wide row: its own lines on the left, every Contact on it on the right
     (below, on a phone). Under each person, their Contact profile, whose headline is their status
-    line; their Interviewer brief joins it later. linkedin: { key_saved:, eligible_ids: }, worked out
+    line, or until it is in, where finding them on LinkedIn stands; their Interviewer brief joins
+    it later. linkedin: { key_saved:, eligible_ids: }, worked out
     once for the page, as without an Apify key none of the Contact profile shows. %>
 <div class="rc ir <%= interview.status %>">
   <div class="ir-lines">
@@ -43,7 +44,7 @@
           <% end %>
           <div class="ir-who">
             <div><b><%= contact.display_name %></b><% if their_parts.any? %> <span class="sm mute ir-parts">· <%= their_parts.join(", ") %></span><% end %></div>
-            <div class="sm mute ir-slot"><%= profile.headline if profile&.shows_facts? %></div>
+            <div class="sm mute ir-slot"><%= linkedin_status_line(contact, profile, matching: (profile.nil? || profile.not_found?) && linkedin[:eligible_ids].include?(contact.id)) if linkedin[:key_saved] %></div>
             <% if linkedin[:key_saved] %>
               <%= render "opportunities/contact_profile", contact:, profile:, eligible: linkedin[:eligible_ids].include?(contact.id) %>
             <% end %>
