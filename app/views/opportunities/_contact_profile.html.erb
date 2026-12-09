@@ -3,7 +3,9 @@
     LinkedIn and the paste box (_possible_matches) until a profile is in or while LinkedIn has none
     at its address; and once it is in, the folded "LinkedIn profile", with their Interviewer brief
     for interview above it (open when open_brief). The People list passes no interview, so no brief
-    (section 7). eligible: whether they can be looked up (ContactProfile.eligible?). key_saved:
+    (section 7). eligible: whether they can be searched for (LinkedinLookup.eligible?).
+    can_look_up_again: whether their profile can be looked up again, never an Agency recruiter's
+    (LinkedinLookup.look_up_again?). key_saved:
     whether an Apify key is saved; once it is removed only a profile already in shows, with its
     briefs but no Look up again and no lookup state (section 9). key_failing: whether the Apify key
     is failing, said at the top of the profile fold. A paste of another Contact's Contact profile
@@ -11,7 +13,7 @@
 <% interview = local_assigns[:interview] %>
 <% paste_refusal = flash[:linkedin_paste] if flash[:linkedin_paste].is_a?(Hash) && flash[:linkedin_paste]["contact_id"] == contact.id %>
 <% look_up_again = capture do %>
-  <% if key_saved %>
+  <% if local_assigns[:can_look_up_again] %>
     <%= outside_demo(:look_up_on_linkedin) do %><%= button_to "Look up again", contact_profile_path(contact), method: :patch, class: "sm" %><% end %>
   <% end %>
 <% end %>

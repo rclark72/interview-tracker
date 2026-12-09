@@ -91,6 +91,9 @@ and "waiting" status key cached answers on model + prompt version.
 - `KeyStatus` is the one module for "may this key be used, and what waits when it can't", with
   two adapters: `LlmKey` and `ApifyKey`. Callers ask by purpose (`refusal`, `allows?`) and make
   key-using calls through `use(purpose, hold_back:)`, never by reading the status columns.
+- `LinkedinLookup` is the one place that says whether someone may go to Apify now: it puts
+  together the Apify key, the Demo, who is eligible (section 4) and the rule that Agency
+  recruiters are never looked up. Profiles and searches queue (`queue`) and run (`run`) through it.
 - `Setting.current` is the single settings row (encrypted keys, model, Quiet periods, time zone,
   setup progress in `Setting::SetupProgress`). Nothing reads mail until setup finishes
   (`Setting#reads_mail?`, `Inbox.to_poll`).

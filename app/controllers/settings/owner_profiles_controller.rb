@@ -7,7 +7,7 @@ module Settings
   class OwnerProfilesController < SettingsController
     not_available_in_demo :look_up_on_linkedin
 
-    before_action { head :not_found unless ApifyKey.saved? }
+    before_action { head :not_found unless LinkedinLookup.look_up_again? }
 
     def update
       typed = params[:linkedin_url].to_s

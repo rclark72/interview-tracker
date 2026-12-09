@@ -10,6 +10,7 @@
 <% if line.present? || local_assigns[:blank_slot] %><div class="sm mute <%= slot %>"><%= line %></div><% end %>
 <% if shows %>
   <%= render "opportunities/contact_profile", contact:, profile:, eligible:,
+        can_look_up_again: linkedin[:look_up_again_ids].include?(contact.id),
         key_saved: linkedin[:key_saved], key_failing: linkedin[:key_failing],
         interview: local_assigns[:interview], open_brief: local_assigns[:open_brief] %>
 <% end %>
