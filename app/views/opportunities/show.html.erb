@@ -61,7 +61,7 @@
       <% if o.interviews.any? %>
         <% interviews = o.interviews_in_order %>
         <% rounds = interviews.reject(&:cancelled?) %>
-        <% parts = o.participants.sort_by { Participant.parts.keys.index(_1.part) }.group_by(&:contact_id) %>
+        <% parts = o.participants.in_part_order.group_by(&:contact_id) %>
         <div class="irows">
           <%= render partial: "interview", collection: interviews, locals: { interviews:, rounds:, parts: } %>
         </div>

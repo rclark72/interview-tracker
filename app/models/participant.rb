@@ -8,4 +8,7 @@ class Participant < ApplicationRecord
   enum :part, PARTS, validate: true
 
   validates :contact_id, uniqueness: { scope: [ :opportunity_id, :part ] }
+
+  # Recruiter, then Hiring manager, then Interviewer, as the parts are listed in PARTS.
+  scope :in_part_order, -> { in_order_of(:part, PARTS.keys) }
 end
