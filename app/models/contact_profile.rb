@@ -3,9 +3,23 @@
 # and looked up as the Owner profile is (LinkedinProfile). The owner can't edit it, only look it up
 # again or say "Not them".
 class ContactProfile < ApplicationRecord
+  # Web findings (section 6), looked up after the profile arrives (WebFindingsLookup):
+  # looking_up, found, skipped while the LLM key in use can't search (no warning), waiting_for_key
+  # while no LLM key is saved or it is failing (LlmKeyCatchUpJob), or failed; nil when never looked
+  # up, as in the Demo (section 11). Each lookup starts by clearing what an earlier one kept, so
+  # they are replaced on Look up again even when the new one ends with none.
+  WEB_FINDINGS_STATUSES = { looking_up: "looking_up", found: "found", skipped: "skipped",
+                            waiting_for_key: "waiting_for_key", failed: "failed" }.freeze
+  # What a refusal of the LLM key in use (LlmKey#refusal, LlmClient::Failed#refusal) does to them.
+  WEB_FINDINGS_HELD_BACK = { not_saved: :waiting_for_key, failing: :waiting_for_key, cant_search: :skipped }.freeze
+  # Cleared with the LinkedIn facts when a new URL is pasted (assign_url).
+  WEB_FINDINGS = %w[web_findings web_findings_status].freeze
+
   include LinkedinProfile
 
   belongs_to :contact
+
+  enum :web_findings_status, WEB_FINDINGS_STATUSES, prefix: :web_findings, validate: { allow_nil: true }
 
   validates :linkedin_url, uniqueness: true
   validates :contact_id, uniqueness: true
@@ -41,6 +55,12 @@ class ContactProfile < ApplicationRecord
     profile.tap(&:look_up_later)
   end
 
+  # A new URL clears the web findings the old one brought too (LinkedinProfile#assign_url).
+  def assign_url(url)
+    assign_attributes(WEB_FINDINGS.index_with(nil)) unless linkedin_url == url
+    super
+  end
+
   # A lookup's answer (LinkedinProfile#replace_with!). LinkedIn's name fills the Contact's name
   # only when it is blank (section 5).
   def replace_with!(...)
@@ -48,15 +68,42 @@ class ContactProfile < ApplicationRecord
     contact.update!(name:) if contact.name.blank? && name.present?
   end
 
-  # Not them: deleted for good, photo and raw record included, and its URL remembered so it is
-  # never offered for this Contact again (ADR 0003): dropped from the Possible matches, which show
-  # again.
+  # LinkedinProfile's hook, once a lookup has found the profile: its web findings are looked up
+  # next (section 6).
+  def arrived = look_up_web_findings_later
+
+  # Looks up its web findings in the background (section 6), once the profile has arrived. What an
+  # earlier lookup kept goes now, not when the new one lands.
+  def look_up_web_findings_later
+    update!(web_findings: nil, web_findings_status: :looking_up)
+    LookUpWebFindingsJob.perform_later(self)
+  end
+
+  # Holds its web findings back, with no call, for refusal (WEB_FINDINGS_HELD_BACK): they wait
+  # for the key, or are skipped while it can't search. Returns nil when there is no refusal.
+  def web_findings_held_back!(refusal)
+    update!(web_findings_status: WEB_FINDINGS_HELD_BACK.fetch(refusal)) if refusal
+  end
+
+  # Not them: deleted for good, photo, raw record and web findings included, and its URL remembered
+  # so it is never offered for this Contact again (ADR 0003): dropped from the Possible matches,
+  # which show again.
   def not_them!
     transaction do
       contact.rejected_linkedin_urls.find_or_create_by!(linkedin_url:)
       contact.possible_matches.where(linkedin_url:).delete_all
       destroy!
     end
+  end
+
+  # What its web findings are looked up by (section 6, WebFindingsLookup): the name and current
+  # Company, with the past Companies a source may name instead.
+  def web_search_anchor
+    lines = [ "Name: #{name}" ]
+    lines << "Current job: #{[ current_title, current_company_name ].compact.join(' at ')}" if current_company_name
+    past = past_experience.filter_map { _1[:company] }.uniq - [ current_company_name ]
+    lines << "Past companies: #{past.join(', ')}" if past.any?
+    lines.join("\n")
   end
 
   # Whether LinkedIn's current company is neither the Contact's Company's name nor its Company

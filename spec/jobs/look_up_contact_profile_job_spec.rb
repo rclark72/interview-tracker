@@ -37,6 +37,14 @@ RSpec.describe LookUpContactProfileJob do
     expect_apify_run_deleted
   end
 
+  it "looks up the web findings once the profile has arrived (section 6)" do
+    stub_apify_profile(record)
+    stub_profile_photo(photo_url)
+
+    expect { described_class.perform_now(profile) }.to have_enqueued_job(LookUpWebFindingsJob).with(profile)
+    expect(profile.reload).to be_web_findings_looking_up
+  end
+
   it "keeps no photo when the record has none, so initials show" do
     stub_apify_profile(record.merge("profilePicture" => nil, "photo" => nil))
 
@@ -113,6 +121,8 @@ RSpec.describe LookUpContactProfileJob do
       stub_apify_profile(nil)
 
       expect { described_class.perform_now(profile) }.not_to(change { profile.reload.looked_up_at })
+
+      expect(LookUpWebFindingsJob).to have_been_enqueued.once # by the lookup before, not this one
 
       expect(profile.reload).to have_attributes(status: "not_found", headline: "Invented headline 1", photo: ApifySpecHelpers::PHOTO)
       expect_apify_run_deleted

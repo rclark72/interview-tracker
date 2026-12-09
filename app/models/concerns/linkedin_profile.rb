@@ -74,6 +74,10 @@ module LinkedinProfile
     look_up_later
   end
 
+  # Called by LinkedinProfileLookup once a lookup has found the profile, after its transaction.
+  # Nothing by default; a Contact profile looks up its web findings next (section 6).
+  def arrived; end
+
   # Queues its lookup, on the job the including class names in its private lookup_job.
   def look_up_later = lookup_job.perform_later(self)
 

@@ -24,8 +24,7 @@ class LookUpCompanyProfileJob < ApplicationJob
   rescue LlmClient::Failed => failure
     # Any other failure, or a refusal of a key replaced since, is tried again.
     raise unless failure.blamed?
-    return CompanyProfile.skipped!(company, failure.provider) if failure.kind == :cant_search
 
-    CompanyProfile.key_failed!(company, LlmKey.new(Setting.current, failure.provider))
+    CompanyProfile.held_back!(company, LlmKey.new(Setting.current, failure.provider), failure.refusal)
   end
 end

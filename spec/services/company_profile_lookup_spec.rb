@@ -33,6 +33,18 @@ RSpec.describe CompanyProfileLookup do
     expect(body.to_json).to include("Northwind Freight", "Its people email from: northwind.com")
   end
 
+  # ADR 0001: at most 5 searches a lookup. OpenAI takes the cap on the response, not the tool.
+  it "caps an OpenAI lookup at 5 tool calls" do
+    key_test_setting("openai")
+    stub_request(:post, LlmSpecHelpers::OPENAI_URL).to_return(llm_answer("openai", found))
+
+    look_up(company_with_domain("northwind.com"))
+
+    expect(WebMock).to have_requested(:post, LlmSpecHelpers::OPENAI_URL).with { |request|
+      JSON.parse(request.body)["max_tool_calls"] == 5 && web_search_request?("openai", request)
+    }
+  end
+
   it "fills the Company profile from the answer, with the homepage's colour" do
     stub_anthropic(anthropic_body(found))
 

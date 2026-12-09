@@ -69,6 +69,8 @@ class LlmKey
 
   # Whether it can search the web, so look up Company profiles: :yes, :no or :unknown.
   def can_search = setting[column(:can_search)]&.to_sym || :unknown
+  # Known to search: what was skipped because it couldn't catches up (LlmKeyCatchUpJob).
+  def searches? = can_search == :yes
 
   # Why the key can't be used for purpose (PURPOSES): :not_saved, :failing or :cant_search. nil
   # when it can.

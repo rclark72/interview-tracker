@@ -44,6 +44,33 @@ RSpec.describe LlmKeyCatchUpJob do
     expect(missing.reload.profile).to be_looking_up
   end
 
+  describe "web findings about Contacts (contact profiles spec, section 6)" do
+    def found_profile(slug, web_findings_status)
+      contact = Contact.create!(name: slug, employer: Company.create!(name: "#{slug} Inc").tap { _1.create_profile!(status: :found) })
+      contact.create_profile!(linkedin_url: "https://www.linkedin.com/in/#{slug}", slug:, status: :found, web_findings_status:)
+    end
+
+    def findings_looked_up = queued(LookUpWebFindingsJob).map { GlobalID::Locator.locate(_1["arguments"].first["_aj_globalid"]) }
+
+    it "looks up the findings that waited for the key, and once it can search the skipped ones too" do
+      waiting = found_profile("fixture-1", :waiting_for_key)
+      skipped = found_profile("fixture-2", :skipped)
+      found_profile("fixture-3", :found)
+      found_profile("fixture-4", :failed)
+      llm_setting
+
+      described_class.perform_now
+      expect(findings_looked_up).to contain_exactly(waiting)
+      expect(waiting.reload).to be_web_findings_looking_up
+
+      clear_enqueued_jobs
+      LlmKey.in_use.tested!(test_result(:works))
+      clear_enqueued_jobs
+      described_class.perform_now
+      expect(findings_looked_up).to contain_exactly(skipped)
+    end
+  end
+
   it "does nothing when the key in use is failing again by the time it runs, as when a new key's test finds no credits" do
     company_with_profile("Refused", :failed, key_failure: "no_credits")
     Company.create!(name: "No profile")
