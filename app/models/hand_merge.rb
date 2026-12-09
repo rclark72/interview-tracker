@@ -127,7 +127,8 @@ class HandMerge
     end
     # The merged Contact's proposed and scheduled Interviews get fresh briefs from the Contact
     # profile kept (contact profiles spec, section 8).
-    ContactProfile.find_by(contact_id: kept.id)&.write_briefs_later if kept.is_a?(Contact)
+    profile = ContactProfile.find_by(contact_id: kept.id) if kept.is_a?(Contact)
+    InterviewerBriefs.write_later(profile) if profile
     # The merged Company may now have other domains, so its Company profile is looked up again.
     kept.look_up_profile_later if kept.is_a?(Company)
     # A Company merge isn't a Company change: no Contact is searched again, but one the kept

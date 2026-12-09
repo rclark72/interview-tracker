@@ -32,17 +32,13 @@ class OwnerProfile < ApplicationRecord
     return false unless (profile = current)
 
     profile.destroy!
-    rewrite_briefs
+    InterviewerBriefs.rewrite_all_later
     true
   end
 
-  # The briefs on proposed and scheduled Interviews, written again in the background. Done and
-  # cancelled ones keep theirs as they were (section 7).
-  def self.rewrite_briefs = InterviewerBrief.on_open_interviews.find_each(&:write_later)
-
   # LinkedinProfile's hook, once a lookup has found it: the briefs are written again to find the
   # common ground (section 7).
-  def arrived = self.class.rewrite_briefs
+  def arrived = InterviewerBriefs.rewrite_all_later
 
   private
 

@@ -167,7 +167,7 @@ RSpec.describe InterviewerBrief do
     profile.update!(status: :found, raw: apify_record("a-full-profile"), web_findings_status: :found, web_findings: [])
     Setting.current.update!(demo_loaded: true)
 
-    perform_enqueued_jobs { profile.write_briefs_later }
+    perform_enqueued_jobs { InterviewerBriefs.write_later(profile) }
 
     expect(described_class.count).to eq(0)
     expect(WebMock).not_to have_requested(:any, //)

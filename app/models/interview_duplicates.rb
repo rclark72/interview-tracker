@@ -40,7 +40,11 @@ class InterviewDuplicates
     folded
   end
 
-  # Folds other into keeper and returns what it takes to split them apart again.
+  # Folds other into keeper and returns what it takes to split them apart again. It must run
+  # inside a transaction: the briefs move before the Contacts do, and the InterviewContact callback
+  # that writes a brief for a Contact put on keeper runs at commit, when it finds the brief already
+  # there (InterviewerBriefs.put_on). Outside one, each Contact's callback would run before the
+  # rest of the fold.
   def fold!(other, into:)
     keeper = into
     journal = {
@@ -87,9 +91,9 @@ class InterviewDuplicates
       InterviewerBrief.where(id: back).update_all(interview_id: other.id)
       keeper.update!(journal["keeper"])
       # A brief that came back is written afresh here; each Contact with none there gets theirs from
-      # being put on it (ContactProfile#put_on, which leaves one being written alone), so each brief
-      # is queued once.
-      InterviewerBrief.where(id: back).includes(:contact_profile).each { _1.contact_profile.write_brief_later(other) }
+      # being put on it (InterviewerBriefs.put_on, which leaves one being written alone), so each
+      # brief is queued once.
+      InterviewerBrief.where(id: back).includes(:contact_profile).each { InterviewerBriefs.write_later(_1.contact_profile, on: other) }
       other
     end
   end

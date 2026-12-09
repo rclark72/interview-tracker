@@ -8,5 +8,6 @@ class InterviewContact < ApplicationRecord
   validates :contact_id, uniqueness: { scope: :interview_id }
 
   after_create_commit -> { LinkedinSearch.start_if_due(contact) }
-  after_create_commit -> { ContactProfile.find_by(contact_id:)&.put_on(interview) }
+  # At commit, so that an Interview fold has moved the briefs first (InterviewDuplicates#fold!).
+  after_create_commit -> { InterviewerBriefs.put_on(interview, contact) }
 end
