@@ -52,6 +52,8 @@ Rails.application.routes.draw do
       resource :stage, only: :update
       resources :fields, only: :update, param: :name
       resources :locks, only: :destroy, param: :name
+      # A Contact's parts in the People list: set by hand, which locks them (update), or unlocked.
+      resources :parts, only: %i[update destroy], param: :contact_id
       resource :notes, only: :update
       # Names the Company while it is still unknown.
       resource :company, only: :update

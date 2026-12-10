@@ -143,6 +143,27 @@ class Opportunity < ApplicationRecord
            .where.not(id: InterviewContact.where(interview: interviews).select(:contact_id))
   end
 
+  # The owner sets contact's parts here by hand, when email gave them a wrong one: they take
+  # exactly parts (at least one), locked so that email adds no other until the owner unlocks them.
+  # A new hiring manager part can make them due a search, as one from email does.
+  def set_parts_by_hand!(contact, parts)
+    parts = Participant::PARTS.values & Array(parts).map(&:to_s)
+    raise ArgumentError, "a Contact taking part keeps at least one part" if parts.empty?
+
+    transaction do
+      participants.where(contact:).where.not(part: parts).destroy_all
+      parts.each { participants.find_or_create_by!(contact:, part: _1) }
+      participants.where(contact:).update_all(by_hand: true)
+    end
+    participants.reset
+  end
+
+  # Email can give contact other parts here again.
+  def unlock_parts!(contact)
+    participants.where(contact:).update_all(by_hand: false)
+    participants.reset
+  end
+
   # Interviews with a time first, in time order, then proposed ones in the order they came.
   def interviews_in_order
     interviews.sort_by { [ _1.starts_at ? 0 : 1, _1.starts_at || _1.created_at, _1.id ] }

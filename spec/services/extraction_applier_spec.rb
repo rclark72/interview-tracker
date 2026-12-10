@@ -387,6 +387,16 @@ RSpec.describe ExtractionApplier do
       expect(opportunity.participants.map(&:part)).to contain_exactly("interviewer", "hiring_manager")
     end
 
+    it "gives no other part to a Contact whose parts the owner set by hand there" do
+      jo = Contact.new(name: "Jo Recruiter", employer: acme).tap { _1.add_address("jo@acme.example") }.tap(&:save!)
+      opportunity.participants.create!(contact: jo, part: :interviewer)
+      opportunity.set_parts_by_hand!(jo, [ "recruiter" ])
+
+      apply(entry(match: opportunity.id, participants: [ person("Jo Recruiter", "jo@acme.example", part: "hiring_manager") ]))
+
+      expect(opportunity.participants.reload.map(&:part)).to eq([ "recruiter" ])
+    end
+
     it "reuses a Contact known only by name who works at that Company" do
       sam = Contact.create!(name: "Sam Engineer", employer: acme)
 

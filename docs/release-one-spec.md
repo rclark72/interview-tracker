@@ -240,6 +240,9 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
   the Agency's hint goes in the Role's other details.
 - A Contact known only by name is reused only if already on that Opportunity or working at that
   Company; otherwise a new Contact is made. A later address is added to that Contact.
+- A Contact's parts on an Opportunity only grow from email. The owner can set them by hand when
+  email got one wrong; that locks them, and email adds no other part for that Contact there until
+  the owner unlocks them.
 - With no invite, an Interview with no firm time is proposed. Reschedules move the same Interview.
 - A screen is Screening. An invite from a recruiter that names no one from the hiring team is a
   phone screen, whatever form it takes (call, video, recorded or AI-platform interview), and an
@@ -322,7 +325,8 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   Notes (free text: prep, and anything about the Company); the timeline of Emails, Stage changes,
   Interviews and closed Follow-ups; then its Conversations (below). The timeline keeps one line per related Email, leaves out the
   owner's sent replies, and each Email line jumps to that message among the Conversations.
-- Side column: Company panel (domains, People with their part, other Opportunities at the same
+- Side column: Company panel (domains, People with their parts, one line per person with "Parts…"
+  to correct them and "Merge…", other Opportunities at the same
   Company or Agency, the Company profile), then the Role
   fields and the offer note.
 
