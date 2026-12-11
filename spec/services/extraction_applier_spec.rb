@@ -254,8 +254,8 @@ RSpec.describe ExtractionApplier do
     end
 
     it "flags a low-confidence Stage change but not an ordinary one" do
-      sure = Opportunity.start!(stage: :applied, company: acme)
-      unsure = Opportunity.start!(stage: :applied, company: acme)
+      sure = Opportunity.start!(stage: :applied, company: acme, role_title: "Data Engineer")
+      unsure = Opportunity.start!(stage: :applied, company: acme, role_title: "Product Designer")
 
       apply(entry(match: sure.id, stage_change: stage_change("screening")))
       apply(entry(match: unsure.id, stage_change: stage_change("screening", confidence: "low")), to: email)
@@ -664,6 +664,24 @@ RSpec.describe ExtractionApplier do
       apply(entry(role: { "title" => "Engineering Manager" }))
 
       expect(MergeSuggestion.count).to eq(0)
+    end
+
+    it "merges automatically an Opportunity with no Role title into the only other live one at its Company" do
+      kept = apply(entry).sole
+
+      expect(kept).to eq(existing)
+      expect(Opportunity.where.not(id: existing.id).sole.merged_into).to eq(existing)
+      expect(existing.reload.role_title).to eq("Senior Software Engineer")
+      expect(Flag.find_by(reason: "automatic_merge")).to have_attributes(email: source, opportunity: existing)
+    end
+
+    it "doesn't merge an Opportunity with no Role title when its Company has several other live ones" do
+      Opportunity.start!(stage: :applied, company: acme, role_title: "Data Engineer")
+
+      apply(entry)
+
+      expect(Opportunity.unmerged.count).to eq(3)
+      expect(AutomaticMerge.count).to eq(0)
     end
 
     it "suggests nothing between openings one Email names apart" do
