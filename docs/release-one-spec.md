@@ -188,8 +188,9 @@ wins over the LLM's for time, attendees, reschedule and cancellation.
    to Opportunities, those are the candidates.
 2. Otherwise build a shortlist of open Opportunities whose Company domain, Agency domain or
    Contact address matches the sender or recipients, or whose Company's name the subject or text
-   names as a whole word (mail from a job board, an applicant tracking system or an Agency never
-   comes from the Company's domain), plus the Agency's open Opportunities with a blank Company.
+   names as whole words, with case, punctuation and legal suffixes aside (mail from a job board,
+   an applicant tracking system or an Agency never comes from the Company's domain), plus the
+   Agency's open Opportunities with a blank Company.
 3. The LLM picks a candidate or `new`. With an empty shortlist it can only propose `new`. It never
    searches the whole database.
 
@@ -385,8 +386,8 @@ Source: [Replay and evaluation tool](https://github.com/rclark72/interview-track
   `--model` overrides the model for one run.
 - Classification: `relevant` against `label`; missed interview Emails and passed Lookalikes are
   counted separately and listed, missed interview mail first.
-- Extraction: after each Email, the matched Opportunity is checked against `company` (case and
-  "Inc"/"Ltd" ignored), `role` (close title match) and `stage` (exact). Every message of a
+- Extraction: after each Email, the matched Opportunity is checked against `company` (case,
+  punctuation and legal suffixes such as "Inc"/"Ltd" ignored, as the tracker matches names), `role` (close title match) and `stage` (exact). Every message of a
   labelled thread must land on the same Opportunity. Stage changes, Participants, Interviews and
   Follow-ups are shown, not scored. Stage is read straight after the Email is applied, so a later
   move to Ghosted doesn't change its score.

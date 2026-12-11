@@ -36,4 +36,34 @@ RSpec.describe Company do
 
     expect(agency).not_to be_valid
   end
+
+  describe ".named" do
+    it "finds a Company by name with case, punctuation and trailing legal suffixes aside (ADR 0004)" do
+      acme = Company.create!(name: "Acme")
+      bosch = Company.create!(name: "Robert Bosch GmbH")
+      hp = Company.create!(name: "Hewlett-Packard Co., Ltd.")
+
+      expect([ "Acme, Inc.", "ACME Inc", " acme. ", "Acme LLC" ].map { Company.named(_1) }).to all(eq(acme))
+      expect(Company.named("robert bosch")).to eq(bosch)
+      expect(Company.named("Hewlett Packard")).to eq(hp)
+    end
+
+    it "keeps words that are only legal suffixes when nothing else is left, and those inside a name" do
+      inc = Company.create!(name: "Inc.")
+      limited = Company.create!(name: "Limited Brands")
+
+      expect(Company.named("INC")).to eq(inc)
+      expect(Company.named("Brands")).to be_nil
+      expect(Company.named("limited brands ltd")).to eq(limited)
+      expect(Company.named("Acme Labs")).to be_nil
+      expect(Company.named(" ")).to be_nil
+    end
+
+    it "matches an Agency by the same rule, apart from Companies" do
+      hunters = Agency.create!(name: "Hunters Recruitment Ltd")
+
+      expect(Agency.named("hunters recruitment")).to eq(hunters)
+      expect(Company.named("hunters recruitment")).to be_nil
+    end
+  end
 end

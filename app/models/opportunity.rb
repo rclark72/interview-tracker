@@ -107,7 +107,8 @@ class Opportunity < ApplicationRecord
   def company_summary = company&.profile&.summary.presence
 
   # The owner names the Company of an Opportunity whose Company is still unknown: an existing
-  # Company with that name (case aside) is used, otherwise a new one is made.
+  # Company with that name (case, punctuation and legal suffix aside: OrganizationName) is used,
+  # otherwise a new one is made.
   def name_company_by_hand!(name)
     name = name.to_s.squish
     raise ArgumentError, "Give the Company a name." if name.empty?

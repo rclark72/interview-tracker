@@ -65,7 +65,7 @@ RSpec.describe CompanyProfile do
   end
 
   it "looks up every Company without one, once" do
-    Company.insert_all!([ { name: "Old One", created_at: Time.current, updated_at: Time.current } ])
+    Company.insert_all!([ { name: "Old One", name_key: "old one", created_at: Time.current, updated_at: Time.current } ])
     Company.create!(name: "New One")
     clear_enqueued_jobs
 

@@ -1,18 +1,17 @@
 module Replay
   # Scores what extraction made against the owner's labels (spec section 13). After each incoming
   # interview Email, the Opportunity it landed on is checked against the labelled company (case,
-  # punctuation and "Inc"/"Ltd" ignored), Role (a close title match, as RoleTitle judges for Merge
-  # suggestions) and Stage (exact). An Email that landed on nothing is wrong on every labelled field.
+  # punctuation and legal suffixes ignored, by the tracker's own name rule in OrganizationName),
+  # Role (a close title match, as RoleTitle judges for Merge suggestions) and Stage (exact). An
+  # Email that landed on nothing is wrong on every labelled field.
   #
   # Every message of a labelled thread that the LLM classified must land on the same Opportunity.
   # The owner's own messages get no extraction call and the Prefilter's stops get none either, so
   # they are left out; so are threads with no interview Email, which have no Opportunity to land on.
   module Scoring
-    COMPANY_SUFFIXES = %w[inc ltd].freeze
-
     # Whether a labelled field matches what extraction made, by field.
     SAME = {
-      "company" => ->(expected, got) { Scoring.company_words(expected) == Scoring.company_words(got) },
+      "company" => ->(expected, got) { OrganizationName.key(expected) == OrganizationName.key(got) },
       "role" => ->(expected, got) { RoleTitle.similar?(expected, got) },
       "stage" => ->(expected, got) { expected == got }
     }.freeze
@@ -54,10 +53,6 @@ module Replay
     # An Email can land on several Opportunities; the one the labels describe is scored.
     def pick(landed, company)
       landed.find { company && SAME["company"].call(company, _1.company) } || landed.first
-    end
-
-    def company_words(name)
-      name.to_s.downcase.scan(/[[:alnum:]&]+/) - COMPANY_SUFFIXES
     end
   end
 end
