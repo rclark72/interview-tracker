@@ -5,8 +5,8 @@
 # The lookup is anchored on the website the owner gave, else the Company's email domains, else its
 # name alone, because names collide. A lookup by name, or one whose website matches none of the
 # Company's email domains, is Flagged for the owner. The website never becomes an email domain.
-# A found profile that isn't Flagged may show the Company is the same as another, and the two
-# merge (AutomaticCompanyMerge). See docs/adr/0001-company-profiles-from-the-web.md.
+# Once the lookup is saved, either Company profile may show the Company is the same as another,
+# and the two merge (AutomaticCompanyMerge). See docs/adr/0001-company-profiles-from-the-web.md.
 class CompanyProfileLookup
   WEB_SEARCHES = 5
 
@@ -76,14 +76,14 @@ class CompanyProfileLookup
       company.flags.where(change_kind: :profile, state: :open).destroy_all
       if answer["found"]
         fill(profile, answer, looked_up_by: anchor.fetch(:by))
-        flag(company, profile, anchor)
-        AutomaticCompanyMerge.merge_if_sure!(company)
+        profile.flag_if_doubtful!
       else
         profile.assign_attributes(CompanyProfile::FACTS.index_with { nil }.merge("sources" => []))
         profile.update!(status: :not_found, looked_up_by: anchor.fetch(:by), looked_up_at: @clock.call,
                         failure_reason: "Nothing reliable was found about #{company.name}.")
       end
     end
+    AutomaticCompanyMerge.merge_if_sure!(company)
     profile
   end
 
@@ -122,19 +122,6 @@ class CompanyProfileLookup
       status: :found, looked_up_by:, looked_up_at: @clock.call, failure_reason: nil
     )
     profile.save!
-  end
-
-  # A lookup by name may have found a namesake; a website on none of the Company's email domains
-  # may belong to another company. The website the owner gave is never flagged.
-  def flag(company, profile, anchor)
-    reason =
-      case anchor.fetch(:by)
-      when :name then :profile_by_name
-      when :domain then :profile_website_mismatch unless CompanyProfile.website_on?(profile.website, company.domain_names)
-      end
-    return unless reason
-
-    company.flags.create!(change_kind: :profile, reason:, after_value: profile.website || company.name)
   end
 
   def url(value)

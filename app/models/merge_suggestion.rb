@@ -12,7 +12,7 @@ class MergeSuggestion < ApplicationRecord
     similar_role: "Same Company, similar Role titles",
     revealed_company: "This Email revealed the Company, which already has an open Opportunity",
     merged_by_hand: "You merged them, then undid the merge",
-    same_profile: "Their Company profiles give the same website or LinkedIn page, or one's website is the other's email domain",
+    company_profile_match: "A Company profile shows they are the same: the same website or LinkedIn page, or one's website on the other's email domains",
     close_names: "Close names: every word of one is in the other",
     same_first_name: "Same first name, and one is known by first name only",
     different_profiles: "Same name, but each has a different confirmed Contact profile"

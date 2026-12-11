@@ -55,12 +55,10 @@ class Flag < ApplicationRecord
   end
 
   # Confirming a Company profile says it is the right company, so it may now show the Company is
-  # the same as another (AutomaticCompanyMerge).
+  # the same as another (AutomaticCompanyMerge), once the confirm is saved.
   def confirm!
-    transaction do
-      update!(state: :confirmed)
-      AutomaticCompanyMerge.merge_if_sure!(record) if profile?
-    end
+    update!(state: :confirmed)
+    AutomaticCompanyMerge.merge_if_sure!(record) if profile?
   end
 
   # Reverses the change. Every move back is a hand Stage change, which is also how a move to

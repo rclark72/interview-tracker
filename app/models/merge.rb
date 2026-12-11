@@ -4,8 +4,9 @@
 # AutomaticMerge also leaves a Flag. Undoing it, from its Flag or from the history on the page of
 # the record that carried on, splits the two apart again: the merged-away record gets back what it
 # had, anything that arrived since stays on the kept one, and the pair is marked not the same, so
-# it is never merged automatically again. Either Undo answers both, and removes the Suggested
-# changes the Merge made; where the owner used one, the value it replaced comes back.
+# it is never merged automatically again (but not the Opportunity merges a Company merge caused,
+# undone along with it). Either Undo answers both, and removes the Suggested changes the Merge
+# made; where the owner used one, the value it replaced comes back.
 #
 # Hand merges made before every Merge was recorded have none, so they stay permanent.
 class Merge < ApplicationRecord
@@ -14,7 +15,8 @@ class Merge < ApplicationRecord
   belongs_to :kept, polymorphic: true
   belongs_to :other, polymorphic: true
   belongs_to :email, optional: true
-  # An Opportunity merge that a Company merge caused (AutomaticCompanyMerge), and those it caused.
+  # The Company merge that caused this Opportunity merge (AutomaticCompanyMerge); and, on a Company
+  # merge, the Opportunity merges it caused.
   belongs_to :caused_by, class_name: "Merge", optional: true
   has_many :caused, class_name: "Merge", foreign_key: :caused_by_id, inverse_of: :caused_by, dependent: :nullify
   has_many :flags, as: :record, dependent: :destroy
@@ -65,33 +67,36 @@ class Merge < ApplicationRecord
     end
   end
 
-  # Splits the two apart again, and answers its open Flag. Refused once the kept record has
-  # itself been merged away. The Opportunity merges a Company merge caused are undone first, latest
-  # first; they were made only because the Companies were one, so the Opportunities are not marked
-  # not the same (not_same: false).
-  def undo!(not_same: true)
+  # Splits the two apart again, answers its open Flag, and marks the pair not the same. Refused
+  # once the kept record has itself been merged away. The Opportunity merges a Company merge caused
+  # are split first, latest first, but not marked not the same: they were made only because the
+  # Companies were one, and the owner judged only the Companies. One that can't be split, because
+  # its kept Opportunity has been merged away since, stays, with its Flag.
+  def undo!
     raise Flag::CannotUndo, "it was already undone" if undone?
     if kept.merged_into_id
       raise Flag::CannotUndo, "#{kept.display_name} has been merged into another #{kept.model_name.human.titleize} since"
     end
 
     transaction do
-      caused.merged.order(id: :desc).each { _1.undo!(not_same: false) }
-      undo_self!(not_same:)
+      caused.merged.order(id: :desc).select(&:undoable?).each { _1.split! }
+      split!.mark_not_same!
     end
   end
 
-  private
+  def undoable? = merged? && !kept.merged_into_id
 
-  def undo_self!(not_same:)
+  protected
+
+  # Returns the Journal, split.
+  def split!
     moved = Journal.of(reload)
-    transaction do
-      moved.split!(not_same:)
-      suggested_changes.each(&:take_back!)
-      suggested_changes.destroy_all
-      update!(state: :undone)
-      flags.open.update_all(state: "undone", updated_at: Time.current)
-    end
+    moved.split!
+    suggested_changes.each(&:take_back!)
+    suggested_changes.destroy_all
+    update!(state: :undone)
+    flags.open.update_all(state: "undone", updated_at: Time.current)
     moved.queue_after_undo
+    moved
   end
 end

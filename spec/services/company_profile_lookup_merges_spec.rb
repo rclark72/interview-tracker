@@ -60,6 +60,57 @@ RSpec.describe CompanyProfileLookup, "merging Companies whose profiles match" do
     expect(northwind.reload.domain_names).to eq([ "northwind.com" ])
   end
 
+  it "merges a Company whose email domain is the website on another Company's profile, though its own profile isn't found" do
+    northwind = company_with_profile("Northwind", website: "https://northwind.com")
+    freight = Company.new(name: "Northwind Freight").tap { _1.add_domain("northwind.com") }.tap(&:save!)
+    stub_anthropic(anthropic_body({ "found" => false }))
+
+    look_up(freight)
+
+    expect(Merge.sole).to have_attributes(kept: northwind, other: freight, automatic: true)
+  end
+
+  it "merges every Company its profile shows is the same one into the oldest" do
+    northwind = company_with_profile("Northwind", website: "https://northwind.com")
+    logistics = company_with_profile("Northwind Logistics", linkedin_url: "https://www.linkedin.com/company/northwind")
+    freight = company_with_given_website("Northwind Freight", "northwind.com")
+
+    look_up(freight)
+
+    expect(Merge.order(:id).map { [ _1.kept, _1.other ] }).to eq([ [ northwind, freight ], [ northwind, logistics ] ])
+    expect([ freight, logistics ].map { _1.reload.merged_into }).to eq([ northwind, northwind ])
+  end
+
+  it "merges on a LinkedIn page however its address is written" do
+    northwind = company_with_profile("Northwind Logistics", website: "https://northwind.io",
+                                                            linkedin_url: "https://uk.linkedin.com/company/northwind/about/?trk=x")
+    freight = company_with_given_website("Northwind Freight", "northwind.com")
+
+    look_up(freight)
+
+    expect(Merge.sole).to have_attributes(kept: northwind, other: freight)
+  end
+
+  it "doesn't take a website on a subdomain of another Company's email domain as that Company's" do
+    Company.new(name: "Google").tap { _1.add_domain("google.com") }.tap(&:save!)
+    stub_anthropic(anthropic_body(answer.merge("website" => "https://area120.google.com", "linkedin_url" => nil)))
+    area120 = company_with_given_website("Area 120", "area120.google.com")
+
+    look_up(area120)
+
+    expect(Merge.count).to eq(0)
+  end
+
+  it "doesn't take a Company emailing from a subdomain of another Company's website as that Company" do
+    company_with_profile("Google", website: "https://google.com")
+    area120 = Company.new(name: "Area 120").tap { _1.add_domain("area120.google.com") }.tap(&:save!)
+    stub_anthropic(anthropic_body({ "found" => false }))
+
+    look_up(area120)
+
+    expect(Merge.count).to eq(0)
+  end
+
   it "leaves Companies whose profiles give another website and LinkedIn page apart" do
     company_with_profile("Northwind Labs", website: "https://northwind.dev", linkedin_url: "https://www.linkedin.com/company/northwind-labs")
     freight = company_with_given_website("Northwind Freight", "northwind.com")
@@ -82,6 +133,20 @@ RSpec.describe CompanyProfileLookup, "merging Companies whose profiles match" do
     flag.confirm!
 
     expect(Merge.sole).to have_attributes(kept: northwind, other: by_name, automatic: true)
+  end
+
+  it "keeps the profile it filled, and the owner's confirm, when the Merge can't be made" do
+    company_with_profile("Northwind", website: "https://northwind.com")
+    by_name = Company.create!(name: "Northwind Freight")
+    allow(HandMerge).to receive(:between).and_raise(HandMerge::NotMergeable, "already merged")
+
+    look_up(by_name)
+    flag = Flag.open.sole
+    flag.confirm!
+
+    expect(by_name.profile.reload).to have_attributes(status: "found", website: "https://www.northwind.com")
+    expect(flag.reload).to be_confirmed
+    expect(Merge.count).to eq(0)
   end
 
   it "doesn't merge with another Company on its profile while that profile is Flagged as possibly the wrong company" do
@@ -137,6 +202,20 @@ RSpec.describe CompanyProfileLookup, "merging Companies whose profiles match" do
       expect(staff.reload.company).to eq(northwind)
       expect(Merge.not_same?(staff, staff_again)).to be(false)
       expect(Merge.not_same?(northwind, freight)).to be(true)
+    end
+
+    it "still splits the Companies when an Opportunity merge it caused can't be undone, leaving that one and its Flag" do
+      look_up(freight)
+      opportunity_merge = Merge.find_by!(kept_type: "Opportunity")
+      offer = Opportunity.start!(stage: "offer", company: northwind, role_title: "Principal Engineer")
+      HandMerge.between(staff, offer).merge!
+
+      Flag.open.find_by!(record: Merge.find_by!(kept_type: "Company")).undo!
+
+      expect(freight.reload.merged_into).to be_nil
+      expect(manager.reload.company).to eq(freight)
+      expect(opportunity_merge.reload).to be_merged
+      expect(Flag.open.sole.record).to eq(opportunity_merge)
     end
 
     it "keeps the Company merge when only the Opportunity merge it caused is undone" do

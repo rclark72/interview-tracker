@@ -37,12 +37,12 @@ module ReviewHelper
     end
   end
 
-  # An Automatic merge's Flag: of two Opportunities, on the kept one's page; of two Companies, on no
-  # page, so it names both.
+  # An Automatic merge's Flag. One about an Opportunity (Merge#opportunity) shows on that
+  # Opportunity's page, so it names only the other; any other shows on no page, so it names both.
   def merged_flag_change(merge)
-    return "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity" if merge.other.is_a?(Opportunity)
+    kind = merge.kept.model_name.human.titleize
+    return "Merged with #{merge_label(merge.other)}, which was the same #{kind}" if merge.opportunity
 
-    kind = merge.other.model_name.human.titleize
     "#{merge_label(merge.other)} merged into #{merge_label(merge.kept)}, which was the same #{kind}"
   end
 
