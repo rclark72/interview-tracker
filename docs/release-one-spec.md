@@ -187,8 +187,9 @@ wins over the LLM's for time, attendees, reschedule and cancellation.
 1. If the Email's thread (Message-ID, References, In-Reply-To, or Gmail thread id) already links
    to Opportunities, those are the candidates.
 2. Otherwise build a shortlist of open Opportunities whose Company domain, Agency domain or
-   Contact address matches the sender or recipients, plus the Agency's open Opportunities with a
-   blank Company.
+   Contact address matches the sender or recipients, or whose Company's name the subject or text
+   names as a whole word (mail from a job board, an applicant tracking system or an Agency never
+   comes from the Company's domain), plus the Agency's open Opportunities with a blank Company.
 3. The LLM picks a candidate or `new`. With an empty shortlist it can only propose `new`. It never
    searches the whole database.
 
