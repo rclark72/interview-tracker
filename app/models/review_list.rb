@@ -8,7 +8,7 @@ class ReviewList
   end
 
   def suggested_changes
-    @suggested_changes ||= SuggestedChange.open.includes(:record, :email).order(:id).to_a
+    @suggested_changes ||= SuggestedChange.open.includes(:record, :email, :merge).order(:id).to_a
   end
 
   def merge_suggestions
