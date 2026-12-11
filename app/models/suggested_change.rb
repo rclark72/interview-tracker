@@ -2,7 +2,7 @@
 # an Email, or from a Merge where both sides held a different value: the value the one that carried
 # on did not keep (docs/adr/0004-every-merge-automatic-and-undoable.md). Shown under its field and
 # on the Review list, with where it came from. The owner uses it or keeps their own. Undoing the
-# Merge it came from removes it.
+# Merge it came from removes it, and puts back the value it replaced if the owner used it.
 #
 # A field may be a record the owner picks, such as an Opportunity's Company: its value is kept as
 # that record's GlobalID.
@@ -24,18 +24,22 @@ class SuggestedChange < ApplicationRecord
   # value as proposed_value keeps it: a record by its GlobalID, anything else as text.
   def self.stored(value) = value.is_a?(ActiveRecord::Base) ? value.to_global_id.to_s : value.to_s
 
+  # Where it came from: its Email or its Merge.
+  def source = merge || email
+
+  # The Opportunity it changes, if it is on one rather than on a Company or a Contact.
+  def opportunity = (record if record.is_a?(Opportunity))
+
   # The value proposed, a record for a field that points at one.
-  def proposed
-    return proposed_value unless record_field?
+  def proposed = read(proposed_value)
 
-    GlobalID::Locator.locate(proposed_value)
-  end
-
-  # Puts the proposed value in the field. A locked field stays locked: the owner chose this value.
+  # Puts the proposed value in the field, keeping the value it replaces. A locked field stays
+  # locked: the owner chose this value.
   def use!
     transaction do
+      replaced = record.public_send(field_name)
       record.update!(field_name => proposed)
-      update!(state: :used)
+      update!(state: :used, replaced_value: SuggestedChange.stored(replaced))
     end
   end
 
@@ -43,7 +47,20 @@ class SuggestedChange < ApplicationRecord
     update!(state: :kept)
   end
 
+  # Once its Merge is undone: puts back the value a use replaced, unless the field has changed since.
+  def take_back!
+    return unless used? && SuggestedChange.stored(record.public_send(field_name)) == proposed_value
+
+    record.update!(field_name => read(replaced_value).presence)
+  end
+
   private
+
+  def read(value)
+    return value unless record_field?
+
+    value.present? ? GlobalID::Locator.locate(value) : nil
+  end
 
   def record_field? = record.class.reflect_on_association(field_name)&.belongs_to?
 

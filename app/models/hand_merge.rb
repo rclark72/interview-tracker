@@ -17,29 +17,28 @@
 class HandMerge
   class NotMergeable < StandardError; end
 
-  # A field whose values differ, and how the Merge settles it. taken: the side whose value the one
-  # that carries on ends up with, "kept" or "other". locked: whether that value is the owner's,
-  # from a Locked field.
-  Difference = Data.define(:field, :kept_value, :other_value, :taken, :locked) do
-    def initialize(field:, kept_value:, other_value:, taken:, locked: false)
+  # A field whose values differ, and how the Merge settles it. takes_other: whether the one that
+  # carries on ends up with the other's value rather than its own. locked: whether that value is
+  # the owner's, from a Locked field.
+  Difference = Data.define(:field, :kept_value, :other_value, :takes_other, :locked) do
+    def initialize(field:, kept_value:, other_value:, takes_other:, locked: false)
       super
     end
 
-    def value = taken == "kept" ? kept_value : other_value
+    def value = takes_other ? other_value : kept_value
 
     # The value of the side not taken.
-    def left = taken == "kept" ? other_value : kept_value
+    def left = takes_other ? kept_value : other_value
 
-    # Whether the value not taken becomes a Suggested change: one is there, and the field is not
-    # the Stage, which is always the furthest along.
-    def suggested? = field != "stage" && left.present?
+    # Whether the value not taken becomes a Suggested change: there is one.
+    def suggested? = left.present?
 
     # Whether the one that carries on takes the other's value into an empty field.
-    def filled? = taken == "other" && kept_value.blank?
+    def filled? = takes_other && kept_value.blank?
   end
 
-  # fields: what a Merge settles, in the order the confirm screen shows them; association names
-  # stand for the record they point at.
+  # fields: what a Merge settles, besides an Opportunity's Stage (stage_difference), in the order
+  # the confirm screen shows them; association names stand for the record they point at.
   # unique_by: rows that already exist on the kept side under these columns are the same row,
   # so the other side's copy is dropped rather than moved.
   # moved_separately: associations moved by their own step below, not with the rest. The Merges a
@@ -49,7 +48,7 @@ class HandMerge
 
   KINDS = {
     Opportunity => Kind.new(
-      fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "notes" ],
+      fields: [ "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "notes" ],
       unique_by: { participants: %i[contact_id part], opportunity_emails: %i[email_id] },
       moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other],
       keeps: "every Email, Interview, Participant, Stage change and Follow-up"
@@ -105,20 +104,30 @@ class HandMerge
     raise NotMergeable, "already merged" if kept.merged_into_id || other.merged_into_id
   end
 
-  # The fields whose values differ, each with both values and the side the Merge takes.
+  # The fields whose values differ, each with both values and the side the Merge takes. The Stage
+  # is apart (stage_difference).
   def differences
     @differences ||= kind.fields.filter_map do |field|
       kept_value = kept.public_send(field)
       other_value = other.public_send(field)
       next if kept_value.presence == other_value.presence
-      next Difference.new(field:, kept_value:, other_value:, taken: furthest_stage) if field == "stage"
 
       Difference.new(field:, kept_value:, other_value:, **settle(field, kept_value))
     end
   end
 
+  # Two Opportunities' different Stages: the Merge takes the one furthest along, the kept side's on
+  # a tie, and never makes a Suggested change of the other. Nil when the Stages are the same, or
+  # for Companies and Contacts.
+  def stage_difference
+    return unless kept.is_a?(Opportunity) && kept.stage != other.stage
+
+    @stage_difference ||= Difference.new(field: "stage", kept_value: kept.stage, other_value: other.stage,
+                                         takes_other: self.class.progress(other) > self.class.progress(kept))
+  end
+
   # What the one that carries on takes from the other, into fields of its own that are empty.
-  def filled = differences.select { _1.field != "stage" && _1.filled? }
+  def filled = differences.select(&:filled?)
 
   # The conflicts, each of which becomes a Suggested change on the one that carries on.
   def suggestions = differences.select(&:suggested?)
@@ -158,6 +167,9 @@ class HandMerge
   # one, and two Interviews of one Opportunity that are the same conversation become one. Each
   # conflict becomes a Suggested change from the Merge, so undoing it removes them.
   def perform(origin)
+    # Settled before anything moves: the Stage furthest along reads each side's own Stage changes.
+    differences
+    stage_difference
     merge = kept.transaction do
       journal = Merge::Journal.before(self, reason: origin.reason)
       move_associations
@@ -167,12 +179,8 @@ class HandMerge
       MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
       take_values
       finish_other
-      Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h).tap do |merge|
-        suggestions.each do |difference|
-          merge.suggested_changes.create!(record: kept, field_name: difference.field,
-                                          proposed_value: SuggestedChange.stored(difference.left))
-        end
-      end
+      Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h)
+           .tap { _1.suggest!(suggestions) }
     end
     Merge::Journal.of(merge).queue_after_merge
     kept.reload
@@ -184,10 +192,10 @@ class HandMerge
   def settle(field, kept_value)
     kept_locked = locked?(kept, field)
     other_locked = locked?(other, field)
-    return { taken: "kept", locked: true } if kept_locked
-    return { taken: "other", locked: true } if other_locked
+    return { takes_other: false, locked: true } if kept_locked
+    return { takes_other: true, locked: true } if other_locked
 
-    { taken: kept_value.blank? ? "other" : "kept" }
+    { takes_other: kept_value.blank? }
   end
 
   def locked?(record, field) = record.respond_to?(:locked_field?) && record.locked_field?(field)
@@ -217,7 +225,7 @@ class HandMerge
   # No lock is lost: the kept side keeps its own locks and takes each of the other side's, except
   # on a field whose values differ and where the kept side's value stays.
   def move_locks
-    kept_over_other = differences.select { _1.taken == "kept" }.map(&:field)
+    kept_over_other = differences.reject(&:takes_other).map(&:field)
     (other.locked_field_names - kept.locked_field_names - kept_over_other).each do |field|
       kept.locked_fields.create!(field_name: field)
     end
@@ -225,22 +233,11 @@ class HandMerge
     kept.locked_fields.reset
   end
 
-  # The side whose Stage is furthest along; the kept side on a tie.
-  def furthest_stage
-    self.class.progress(other) > self.class.progress(kept) ? "other" : "kept"
-  end
-
-  # Kind fields are attributes, the Stage aside, which moves as a Stage change.
+  # Kind fields are attributes; the Stage moves as a Stage change.
   def take_values
-    from_other = differences.select { _1.taken == "other" }
-    from_other.each do |difference|
-      next if difference.field == "stage"
-
-      kept.public_send("#{difference.field}=", difference.other_value)
-    end
+    differences.select(&:takes_other).each { kept.public_send("#{_1.field}=", _1.other_value) }
     kept.save!
-    stage = from_other.find { _1.field == "stage" }
-    StageChanges.by_hand!(kept, stage.other_value) if stage
+    StageChanges.by_hand!(kept, stage_difference.other_value) if stage_difference&.takes_other
   end
 
   def finish_other

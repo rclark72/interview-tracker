@@ -6,13 +6,12 @@ class SuggestedChangesController < ApplicationController
   def update
     change = SuggestedChange.open.find(params[:id])
     label = helpers.field_label(change.field_name)
-    source = change.merge ? "the Merge" : "the Email"
     notice =
       case params.require(:decision)
-      when "use" then change.use! && "#{label} updated from #{source}."
+      when "use" then change.use! && "#{label} updated from the #{change.source.model_name.human}."
       when "keep" then change.keep! && "#{label} kept as it was."
       else return head(:unprocessable_entity)
       end
-    back_after_review((change.record if change.record.is_a?(Opportunity)), notice:)
+    back_after_review(change.opportunity, notice:)
   end
 end

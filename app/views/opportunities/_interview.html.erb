@@ -44,6 +44,7 @@
           <% end %>
           <div class="ir-who">
             <div><b><%= contact.display_name %></b><% if their_parts.any? %> <span class="sm mute ir-parts">· <%= their_parts.join(", ") %></span><% end %></div>
+            <%= render "suggested_changes/under_field", record: contact, field: "name" %>
             <%= render "opportunities/person_linkedin", contact:, profile:, linkedin:, slot: "ir-slot", blank_slot: true,
                   interview:, open_brief: interview == interviews.find(&:open?) %>
           </div>

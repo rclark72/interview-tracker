@@ -7,7 +7,6 @@ module LockableFields
 
   included do
     has_many :locked_fields, as: :record, dependent: :destroy
-    has_many :suggested_changes, as: :record, dependent: :destroy
   end
 
   def locked_field?(field)
@@ -16,11 +15,6 @@ module LockableFields
 
   def locked_field_names
     locked_fields.map(&:field_name)
-  end
-
-  # The open Suggested change for a field, newest first when Emails disagree more than once.
-  def open_suggested_change_for(field)
-    suggested_changes.select { _1.open? && _1.field_name == field.to_s }.max_by(&:id)
   end
 
   # Saves the owner's value and locks the field.

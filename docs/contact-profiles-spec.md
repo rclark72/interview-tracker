@@ -308,7 +308,7 @@ Source: [Contact profiles when a Contact changes Company or is merged](https://g
 - **Rejections** from both sides are combined. With a confirmed profile, Possible matches are
   dropped; without one, both sides' matches are combined, minus the rejected. When the merged
   Contact's name or Company changes, taken from the other where the kept side had none or from a
-  Suggested change the merge left, the search runs again.
+  Suggested change the Merge left, the search runs again.
 - **Briefs**: those built from the profile not picked are deleted everywhere, done and cancelled
   Interviews included. Each proposed or scheduled Interview of the merged Contact gets a fresh brief
   from the kept profile. Where both were on one Interview, only the kept profile's brief stays.

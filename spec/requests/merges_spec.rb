@@ -82,6 +82,58 @@ RSpec.describe "Hand merges", type: :request do
     end
   end
 
+  describe "Suggested changes a Merge leaves, under their field" do
+    let(:opportunity) { Opportunity.start!(stage: "applied", company: quarry, role_title: "Platform Lead") }
+
+    def under(selector) = Nokogiri::HTML(response.body).css("#{selector} .sug").map { _1.text.squish }
+
+    it "shows a Company's name from the Merge under the Company name" do
+      freight = Company.create!(name: "Quarry Labs GmbH")
+      HandMerge.new(quarry, freight).merge!
+
+      get opportunity_path(opportunity)
+
+      expect(under("#company-name"))
+        .to eq([ "The Merge brought Quarry Labs GmbH (merged with Quarry Labs GmbH) use it · keep mine" ])
+    end
+
+    it "shows an Opportunity's other Company from the Merge under the Company name" do
+      other = Opportunity.start!(stage: "applied", company: Company.create!(name: "Northwind"), role_title: "Platform Lead")
+      HandMerge.new(opportunity, other).merge!
+
+      get opportunity_path(opportunity)
+
+      expect(under("#company-name"))
+        .to eq([ "The Merge brought Northwind (merged with Northwind · Platform Lead) use it · keep mine" ])
+    end
+
+    it "shows a Contact's name from the Merge under their name in People" do
+      jo = Contact.create!(name: "Jo Park")
+      joanna = Contact.create!(name: "Joanna Park")
+      opportunity.participants.create!(contact: jo, part: :recruiter)
+      HandMerge.new(jo, joanna).merge!
+
+      get opportunity_path(opportunity)
+
+      expect(under(".pl-person"))
+        .to eq([ "The Merge brought Joanna Park (merged with Joanna Park) use it · keep mine" ])
+    end
+
+    it "shows the newest from an Email and the newest from a Merge when both are open on one field" do
+      email = Email.create!(email_attributes(subject: "Your interview"))
+      opportunity.suggested_changes.create!(field_name: "role_title", proposed_value: "Platform Manager", email:)
+      opportunity.suggested_changes.create!(field_name: "role_title", proposed_value: "Platform Director", email:)
+      HandMerge.new(opportunity, Opportunity.start!(stage: "applied", company: quarry, role_title: "Lead, Platform")).merge!
+
+      get opportunity_path(opportunity)
+
+      expect(under("#field-role_title")).to eq([
+        "Email says Platform Director (Your interview) use it · keep mine",
+        "The Merge brought Lead, Platform (merged with Quarry Labs · Lead, Platform) use it · keep mine"
+      ])
+    end
+  end
+
   it "merges when nothing differs, so no field is picked" do
     kept = Opportunity.start!(stage: "applied", company: quarry)
     other = Opportunity.start!(stage: "applied", company: quarry)

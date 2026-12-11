@@ -28,7 +28,7 @@
   <section class="rv-group" aria-labelledby="<%= prefix %>-suggested">
     <h3 id="<%= prefix %>-suggested">Suggested changes <span class="mute"><%= items.suggested_changes.size %></span></h3>
     <% items.suggested_changes.each do |change| %>
-      <% opportunity = change.record if change.record.is_a?(Opportunity) %>
+      <% opportunity = change.opportunity %>
       <div class="ri" id="<%= prefix %>-<%= dom_id(change) %>">
         <div class="sm mute">
           <%= opportunity ? link_to(opportunity_label(opportunity), opportunity) : merge_label(change.record) %> ·

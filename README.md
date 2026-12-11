@@ -108,7 +108,7 @@ different confirmed Contact profile, the confirm screen asks which is theirs (th
 default); otherwise the confirmed one is kept, or the kept side's. The one not kept is deleted,
 with its briefs, and remembered as not them. Rejected URLs are combined, Possible matches are
 dropped once a confirmed profile is kept (combined otherwise), a name or Company that changes
-(filled in from the other, or a Suggested change from the merge that is used) searches again, and the kept profile writes fresh briefs for proposed and scheduled Interviews. An
+(filled in from the other, or a Suggested change from the Merge that is used) searches again, and the kept profile writes fresh briefs for proposed and scheduled Interviews. An
 Interview fold keeps the kept Interview's brief per person and takes the other's where it has
 none; undoing a fold or a merge of Opportunities writes fresh briefs for the Interview that splits off
 while it is proposed or scheduled. Undoing a Contact merge gives the other Contact back the Contact

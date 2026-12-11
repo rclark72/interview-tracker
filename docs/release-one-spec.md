@@ -367,8 +367,11 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 - Click a value to edit it. Editing locks it, shown with a padlock badge; clicking the badge
   unlocks it.
 - A Suggested change shows under its field as "Email says X: use it / keep mine" ("The Merge
-  brought X" for one a merge left), and on the Review list with its source Email or merge.
-  Undoing a merge removes the Suggested changes it left.
+  brought X" for one a Merge left), and on the Review list with its source Email or Merge. A
+  Company's name shows its own under the Company name, and a Contact's name under that person in
+  People and on each Interview. When both an Email and a Merge have one open on a field, the
+  newest of each shows. Undoing a Merge removes the Suggested changes it left, and puts back the
+  value of one the owner used unless the field has changed since.
 - Review list drawer: Flags (Confirm / Undo), Suggested changes (Use it / Keep mine), Merge
   suggestions (Merge… / Not the same), each linking to its Opportunity and source Email.
 - A hand merge opens as a dialog over the page it starts from (the address also works as a page).
@@ -378,7 +381,7 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   from the other, and the conflicts that will become Suggested changes. No details are picked
   ([ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the one that carries on keeps its
   filled values and takes the other's where its own are empty; where both differ, the other's
-  becomes a Suggested change from the merge, and a Locked field keeps the owner's value. The
+  becomes a Suggested change from the Merge, and a Locked field keeps the owner's value. The
   Opportunity furthest along carries on, or the older one on a tie (Rejected and Withdrawn count
   as furthest, Ghosted as just short of the Stage it came from), and its Stage is shown, not
   picked. The only question is which Contact profile is theirs, when two Contacts each have a

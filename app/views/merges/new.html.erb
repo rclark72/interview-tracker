@@ -43,7 +43,7 @@
               <% end %>
             </div>
 
-            <% if (stage = @merge.differences.find { _1.field == "stage" }) %>
+            <% if (stage = @merge.stage_difference) %>
               <div class="mg-stage">
                 <span class="mg-label"><%= field_label("stage") %></span>
                 <span><b><%= value_display("stage", stage.value) %></b> <span class="mute">· the furthest along, always kept</span></span>

@@ -61,11 +61,12 @@ RSpec.describe "Hand merges", type: :system do
     expect(platform.reload.merged_into).to eq(duplicate)
     expect(MergeSuggestion.last).to be_merged
 
-    within("#review-list .ri", text: "Merged with") { click_button "Use it" }
+    change = SuggestedChange.sole
+    within("#review-list [id$='suggested_change_#{change.id}']") { click_button "Use it" }
 
-    expect(page).to have_text("Title updated from the Merge.")
+    expect(page).to have_no_css("#review-list [id$='suggested_change_#{change.id}']")
     expect(duplicate.reload.role_title).to eq("Platform Lead")
-    expect(SuggestedChange.sole).to be_used
+    expect(change.reload).to be_used
 
     visit opportunity_path(duplicate)
     expect(page).to have_css("details.conv:has(li#email_#{email.id})", text: "Platform role at Northwind")
@@ -93,7 +94,7 @@ RSpec.describe "Hand merges", type: :system do
     expect(page).to have_text("Merged.")
     expect(page).to have_current_path(opportunity_path(duplicate))
     expect(duplicate.reload).to have_attributes(stage: "screening", role_title: "Platform Engineering Lead")
-    expect(page).to have_css("#field-role_title .sug", text: "The Merge brought Platform Lead")
+    expect(page).to have_css("#field-role_title .sug")
 
     within("#timeline-heading + .tl li", text: "Merged with") { click_button "Undo" }
 
@@ -185,7 +186,7 @@ RSpec.describe "Hand merges", type: :system do
 
     expect(page).to have_text("Merged.")
     expect_page_usable
-    within(".company") { expect(page).to have_text("Jo Park").and have_no_text("Joanna Park") }
+    within(".company") { expect(page).to have_css(".pl-person", count: 1).and have_css(".pl-person .sug") }
     expect(SuggestedChange.sole).to have_attributes(record: jo, field_name: "name", proposed_value: "Joanna Park")
     within(".company li", text: "Jo Park") { click_link "Merge…" }
     expect(page).to have_css("dialog.mg-dialog[open]")

@@ -71,6 +71,21 @@ RSpec.describe Merge do
       expect(from_email.reload.record).to eq(other)
     end
 
+    it "puts back what the kept one had where the owner used a Suggested change it made" do
+      other.update!(role_title: "Staff Software Engineer", role_location: "Berlin")
+      kept.update!(role_location: "Remote")
+      merge = HandMerge.new(kept, other).merge!
+      merge.suggested_changes.find_by!(field_name: "role_title").use!
+      merge.suggested_changes.find_by!(field_name: "role_location").use!
+      kept.reload.update!(role_location: "Lisbon")
+
+      merge.undo!
+
+      expect(kept.reload).to have_attributes(role_title: "Staff Engineer", role_location: "Lisbon")
+      expect(other.reload).to have_attributes(role_title: "Staff Software Engineer", role_location: "Berlin")
+      expect(SuggestedChange.count).to eq(0)
+    end
+
     it "is refused a second time" do
       HandMerge.new(kept, other).merge!
       Merge.sole.undo!
