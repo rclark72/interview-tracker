@@ -152,7 +152,8 @@ Choices: **This is them**, **None of these**, or **Paste their LinkedIn URL**.
   accepted). Anything else is refused inline. A paste counts as confirmed.
 - **One profile, two Contacts**: confirming or pasting a URL that is already another Contact's
   Contact profile merges the two automatically, or asks "This is already {other Contact}. Merge
-  them?" of two called not the same (section 8). Two Contacts never share one.
+  them?" of two called not the same, or when the Contact it is for has a different confirmed one
+  (section 8). Two Contacts never share one.
 - **Confirming** (This is them, or a paste) creates the Contact profile and starts the lookup at
   once (section 5).
 
@@ -310,14 +311,16 @@ Source: [Contact profiles when a Contact changes Company or is merged](https://g
   pair called not the same (a Merge suggestion answered Not the same, or a Merge of the two
   undone). The Contact known first carries on, and the merge follows every rule below as a hand
   merge does. A merge of two Companies or two Agencies that brings two such Contacts to one
-  employer merges them too; undoing it leaves the Contact merge, which has its own Flag.
+  employer merges them too; undoing it leaves the Contact merge, which has its own Flag. A merge
+  that an Email's extraction brings about records that Email on the Merge and its Flag.
 - **Confirming or pasting another Contact's profile**: This is them or a paste naming a URL that
   is already another Contact's Contact profile merges the two automatically with that profile
-  settled, even over a different confirmed profile of the Contact it was pasted for, which is
-  thrown away as below. Nothing new is looked up. For two called not the same it confirms nothing
-  and asks "This is already {other Contact}. Merge them?": yes opens the merge with the shared
-  profile settled, so the confirm screen asks nothing about it; declining leaves the Possible
-  matches.
+  settled. Nothing new is looked up. It never merges on its own when the Contact it was pasted
+  for has a different confirmed Contact profile, as both then have one and the two differ, nor
+  for two called not the same: then it confirms nothing and nothing is thrown away, and it asks
+  "This is already {other Contact}. Merge them?": yes opens the merge with the
+  shared profile settled, so the confirm screen asks nothing about it; declining leaves the
+  Possible matches. A paste for a Contact merged away since is refused.
 - **Rejections** from both sides are combined. With a confirmed profile, Possible matches are
   dropped; without one, both sides' matches are combined, minus the rejected. When the merged
   Contact's name or Company changes, taken from the other where the kept side had none or from a

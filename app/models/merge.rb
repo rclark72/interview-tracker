@@ -46,13 +46,13 @@ class Merge < ApplicationRecord
       MergeSuggestion.not_same.of_pair(first, second).exists?
   end
 
-  # The Opportunity the Merge is about, for its Flag: the one that carried on, wherever it went
-  # since; for two Contacts, the latest Opportunity not merged away that the one that carried on
-  # takes part in. Merges of Companies and Agencies are about none.
+  # The Opportunity the Merge is about, for its Flag (release one spec, section 12): the one that
+  # carried on, wherever it went since; for two Contacts, the latest Opportunity not merged away
+  # that the one that carried on takes part in. Merges of Companies and Agencies are about none.
   def opportunity
     case kept
     when Opportunity then kept.kept_opportunity
-    when Contact then kept.opportunities.unmerged.order(:id).last
+    when Contact then kept.latest_opportunity
     end
   end
 

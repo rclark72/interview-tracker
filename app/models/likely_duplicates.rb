@@ -43,11 +43,9 @@ module LikelyDuplicates
     return if contact.merged_into_id
 
     contact = AutomaticContactMerge.merge_same_name!(contact)
-    return if contact.merged_into_id || contact.employer_id.nil? || contact.name.blank?
+    return if contact.merged_into_id || contact.name.blank?
 
-    peers = Contact.unmerged.where(employer_type: contact.employer_type, employer_id: contact.employer_id)
-                   .where.not(id: contact.id).where.not(name: [ nil, "" ]).includes(:profile)
-    peers.find_each do |other|
+    Contact.same_employer_as(contact).where.not(name: [ nil, "" ]).includes(:profile).find_each do |other|
       if same_first_name_only?(contact, other)
         MergeSuggestion.suggest!(contact, other, reason: :same_first_name)
       elsif different_profiles?(contact, other)
@@ -75,8 +73,7 @@ module LikelyDuplicates
 
   # The same full name, two words or more, and each has their own confirmed Contact profile.
   def different_profiles?(contact, other)
-    contact.full_name? && contact.name.squish.casecmp?(other.name.squish) &&
-      [ contact, other ].all? { _1.profile&.confirmed? } && contact.profile.linkedin_url != other.profile.linkedin_url
+    contact.same_name?(other) && [ contact, other ].all? { _1.profile&.confirmed? } && contact.profile.linkedin_url != other.profile.linkedin_url
   end
 
   def first_word(contact) = contact.name.squish.split.first.downcase

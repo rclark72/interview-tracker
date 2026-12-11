@@ -387,7 +387,9 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   newest of each shows. Undoing a Merge removes the Suggested changes it left, and puts back the
   value of one the owner used unless the field has changed since.
 - Review list drawer: Flags (Confirm / Undo), Suggested changes (Use it / Keep mine), Merge
-  suggestions (Merge… / Not the same), each linking to its Opportunity and source Email. A Merge
+  suggestions (Merge… / Not the same), each linking to its Opportunity and source Email. The Flag
+  of an Automatic merge of two Contacts links to, and shows on the page of, the latest Opportunity
+  not merged away that the Contact who carried on takes part in; on none, it links nowhere. A Merge
   suggestion of two Companies, Agencies or Contacts names them instead ("Companies: Acme and Acme
   Robotics", "Contacts at Acme: Sarah (sarah@acme.example) and Sarah Chen"), and Merge… opens that
   kind's merge. An Opportunity's page shows, among its review items, the Merge suggestions about

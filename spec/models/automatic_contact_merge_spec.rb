@@ -74,6 +74,29 @@ RSpec.describe AutomaticContactMerge do
       expect(MergeSuggestion.open.sole).to have_attributes(records: [ first, second ], reason: MergeSuggestion::REASONS[:different_profiles])
     end
 
+    it "merges two brought to one Company by a Merge of their Companies, and keeps that merge when the Companies' is undone" do
+      acme_inc = Company.create!(name: "Acme Robotics")
+      jo = Contact.create!(name: "Jo Park", employer: acme)
+      second = Contact.new(name: "Jo Park", employer: acme_inc).tap { _1.add_address("jpark@acme.example") }
+      second.save!
+      expect(Merge.count).to eq(0)
+
+      company_merge = HandMerge.new(acme, acme_inc).merge!
+
+      expect(second.reload.merged_into).to eq(jo)
+      contact_merge = Merge.find_by!(kept: jo)
+      expect(contact_merge).to have_attributes(other: second, automatic: true)
+      expect(merge_flag.record).to eq(contact_merge)
+
+      company_merge.reload.undo!
+
+      expect(acme_inc.reload.merged_into).to be_nil
+      expect(contact_merge.reload).to be_merged
+      expect(second.reload.merged_into).to eq(jo)
+      expect(jo.reload.addresses.map(&:address)).to eq([ "jpark@acme.example" ])
+      expect(merge_flag.reload.state).to eq("open")
+    end
+
     it "never merges a pair again once a Merge of the two was undone" do
       first = Contact.create!(name: "Jo Park", employer: acme)
       second = Contact.create!(name: "Jo Park", employer: acme)
@@ -88,20 +111,33 @@ RSpec.describe AutomaticContactMerge do
   end
 
   describe "the same confirmed Contact profile" do
-    it "merges a Contact with the one whose Contact profile is pasted for them, that profile kept over their own" do
+    it "merges a Contact with the one whose Contact profile is pasted for them, that profile settled" do
       avery = Contact.create!(name: "Avery Xu", employer: acme)
       shared = confirmed_profile(avery, "fixture-1")
       blake = Contact.create!(name: "Avery Blake", employer: Company.create!(name: "Globex"))
-      own = confirmed_profile(blake, "fixture-2")
+      confirmed_profile(blake, "fixture-9", status: :not_found)
 
       pasted = ContactProfile.paste!(blake, "https://uk.linkedin.com/in/fixture-1/")
 
-      expect(pasted).to eq(shared)
-      expect(pasted.pasted_merge).to have_attributes(kept: avery, other: blake, automatic: true)
+      expect(pasted.profile).to eq(shared)
+      expect(pasted.merge).to have_attributes(kept: avery, other: blake, automatic: true)
       expect(blake.reload.merged_into).to eq(avery)
       expect(avery.reload.profile).to eq(shared)
-      expect(ContactProfile.exists?(own.id)).to be(false)
-      expect(merge_flag.record).to eq(pasted.pasted_merge)
+      expect(merge_flag.record).to eq(pasted.merge)
+    end
+
+    it "never merges when the Contact it is pasted for has a different confirmed Contact profile: offers the merge, " \
+       "throwing nothing away" do
+      avery = Contact.create!(name: "Avery Xu", employer: acme)
+      shared = confirmed_profile(avery, "fixture-1")
+      blake = Contact.create!(name: "Avery Blake", employer: acme)
+      own = confirmed_profile(blake, "fixture-2")
+
+      expect { ContactProfile.paste!(blake, shared.linkedin_url) }
+        .to raise_error(ContactProfile::TakenByAnotherContact) { expect(_1.profile).to eq(shared) }
+      expect(Merge.count).to eq(0)
+      expect(blake.reload.profile).to eq(own)
+      expect(avery.reload.profile).to eq(shared)
     end
 
     it "refuses, offering the merge, for two called not the same" do
@@ -112,6 +148,18 @@ RSpec.describe AutomaticContactMerge do
 
       expect { ContactProfile.paste!(blake, shared.linkedin_url) }.to raise_error(ContactProfile::TakenByAnotherContact)
       expect(Merge.count).to eq(0)
+    end
+
+    it "refuses a paste for a Contact merged away since, without offering a merge" do
+      avery = Contact.create!(name: "Avery Xu", employer: acme)
+      shared = confirmed_profile(avery, "fixture-1")
+      blake = Contact.create!(name: "Avery Blake", employer: acme)
+      HandMerge.new(Contact.create!(name: "Blake Avery", employer: acme), blake).merge!
+
+      expect { ContactProfile.paste!(blake.reload, shared.linkedin_url) }.to raise_error(ContactProfile::Refused) { |refusal|
+        expect(refusal).not_to be_a(ContactProfile::TakenByAnotherContact)
+      }
+      expect(Merge.count).to eq(1)
     end
   end
 

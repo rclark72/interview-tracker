@@ -36,7 +36,7 @@ RSpec.describe ApifyKeyCatchUpJob do
     apify_setting
     contact = person("Avery Blake")
     clear_enqueued_jobs
-    pasted = ContactProfile.paste!(contact, "linkedin.com/in/fixture-1")
+    pasted = ContactProfile.paste!(contact, "linkedin.com/in/fixture-1").profile
     stub_apify_failure(:no_credits)
     perform_enqueued_jobs
 

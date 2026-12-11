@@ -1,8 +1,9 @@
 require "rails_helper"
 
 # An Automatic merge of two Contacts (docs/adr/0004-every-merge-automatic-and-undoable.md;
-# contact profiles spec, section 8): its Flag on the Review list and on the page of an
-# Opportunity they take part in. The one request spec that checks its exact text.
+# contact profiles spec, section 8): its Flag on the Review list and on the page of the latest
+# Opportunity they take part in, and what a paste that made one says. The one request spec that
+# checks its exact text.
 RSpec.describe "Automatic merges of Contacts", type: :request do
   let(:acme) { Company.create!(name: "Acme") }
   let(:opportunity) { Opportunity.start!(stage: "screening", company: acme, role_title: "Staff Engineer") }
@@ -36,5 +37,18 @@ RSpec.describe "Automatic merges of Contacts", type: :request do
     expect(second.reload.merged_into).to be_nil
     expect(second.addresses.map(&:address)).to eq([ "jpark@acme.example" ])
     expect(Flag.sole).to be_undone
+  end
+
+  it "says so when a paste of another Contact's Contact profile merged the two" do
+    apify_setting
+    Interview.create!(opportunity:, kind: :technical, status: :proposed, contacts: [ jo ])
+    avery = Contact.create!(name: "Avery Xu", employer: acme)
+    avery.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found)
+
+    post contact_profile_path(jo), params: { linkedin_url: "linkedin.com/in/fixture-1/" },
+                                   headers: { "HTTP_REFERER" => opportunity_path(opportunity) }
+
+    expect(flash[:notice]).to eq("Merged Avery Xu with Jo Park: they have the same LinkedIn profile. " \
+                                 "If they are two people, undo it from the Review list.")
   end
 end

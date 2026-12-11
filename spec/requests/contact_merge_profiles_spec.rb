@@ -1,8 +1,10 @@
 require "rails_helper"
 
 # Contact profiles spec, sections 4 and 8: a paste or This is them naming another Contact's Contact
-# profile merges the two automatically, or asks "This is already {other Contact}. Merge them?" of a
-# pair called not the same; and "LinkedIn profile" in the Contact merge picker. The one request spec that checks this feature's exact text and links.
+# profile merges the two automatically (its text is checked in
+# spec/requests/automatic_contact_merges_spec.rb), or asks "This is already {other Contact}. Merge
+# them?" of a pair called not the same; and "LinkedIn profile" in the Contact merge picker. The one
+# request spec that checks this feature's exact text and links.
 RSpec.describe "Contact merges with Contact profiles", type: :request do
   include ActiveJob::TestHelper
 
@@ -31,12 +33,10 @@ RSpec.describe "Contact merges with Contact profiles", type: :request do
   end
 
   describe "a paste of another Contact's Contact profile" do
-    it "merges the two on their own, with a Flag, and says so" do
+    it "merges the two on their own, with a Flag" do
       post contact_profile_path(contact), params: { linkedin_url: "linkedin.com/in/fixture-1/" }, headers: from_page
 
       expect(response).to redirect_to(opportunity_path(opportunity))
-      expect(flash[:notice]).to eq("Merged Avery Blake with Avery Xu: they have the same LinkedIn profile. " \
-                                   "If they are two people, undo it from the Review list.")
       expect(contact.reload.merged_into).to eq(avery_xu)
       expect(avery_xu.reload.profile).to eq(xu_profile)
       expect(Flag.sole).to have_attributes(record: Merge.sole, change_kind: "merged", reason: "automatic_merge")

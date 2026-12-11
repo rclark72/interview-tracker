@@ -4,8 +4,8 @@
 # paste is only for someone LinkedinLookup.eligible?, and Look up again for anyone but an Agency
 # recruiter while an Apify key is saved (LinkedinLookup.look_up_again?); Not them works on any
 # profile kept. A refused paste is said beside that person's paste box. One that is already
-# another Contact's Contact profile merges the two automatically, or, for two called not the same,
-# asks whether to merge them (section 8).
+# another Contact's Contact profile merges the two automatically, or, for two called not the same
+# or when this one has a different confirmed Contact profile, asks whether to merge them (section 8).
 # While the Apify key is failing a paste and Look up again still count, and wait for the key
 # (section 9).
 class Contacts::ProfilesController < ApplicationController
@@ -16,14 +16,14 @@ class Contacts::ProfilesController < ApplicationController
   def create
     return head :not_found unless LinkedinLookup.eligible?(@contact)
 
-    profile = ContactProfile.paste!(@contact, params[:linkedin_url])
-    return redirect_back_or_to(root_path, notice: merged_notice(profile.pasted_merge)) if profile.pasted_merge
+    pasted = ContactProfile.paste!(@contact, params[:linkedin_url])
+    return redirect_back_or_to(root_path, notice: merged_notice(pasted.merge)) if pasted.merged?
 
-    redirect_back_or_to root_path, notice: linkedin_notice(profile, waiting: "look up #{@contact.display_name}",
+    redirect_back_or_to root_path, notice: linkedin_notice(pasted.profile, waiting: "look up #{@contact.display_name}",
                                                            notice: "Looking up #{@contact.display_name} on LinkedIn. It takes a minute or so.")
   rescue ContactProfile::Refused => refusal
     flash[:linkedin_paste] = { "contact_id" => @contact.id, "message" => refusal.message, "pasted" => params[:linkedin_url].to_s.truncate(200) }
-    # Already the Contact profile of someone called not the same: the merge is offered, with that Contact profile settled (section 8).
+    # Already the Contact profile of someone it can't be merged with on its own: the merge is offered, with that Contact profile settled (section 8).
     flash[:linkedin_paste]["merge"] = refusal.merge_params if refusal.is_a?(ContactProfile::TakenByAnotherContact)
     redirect_back_or_to root_path
   end
@@ -45,9 +45,8 @@ class Contacts::ProfilesController < ApplicationController
 
   private
 
-  # The merged-away Contact gave their addresses to the one that carried on (Merge#other_addresses).
   def merged_notice(merge)
-    "Merged #{merge.other.name.presence || merge.other_addresses.first} with #{merge.kept.display_name}: they have the same LinkedIn profile. " \
+    "Merged #{helpers.merged_with_label(merge)} with #{merge.kept.display_name}: they have the same LinkedIn profile. " \
       "If they are two people, undo it from the Review list."
   end
 end
