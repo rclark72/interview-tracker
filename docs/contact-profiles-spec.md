@@ -151,8 +151,8 @@ Choices: **This is them**, **None of these**, or **Paste their LinkedIn URL**.
   `https://www.linkedin.com/in/<slug>` (no query, no trailing slash, any subdomain such as `uk.`
   accepted). Anything else is refused inline. A paste counts as confirmed.
 - **One profile, two Contacts**: confirming or pasting a URL that is already another Contact's
-  Contact profile asks "This is already {other Contact}. Merge them?" (section 8). Two Contacts
-  never share one.
+  Contact profile merges the two automatically, or asks "This is already {other Contact}. Merge
+  them?" of two called not the same (section 8). Two Contacts never share one.
 - **Confirming** (This is them, or a paste) creates the Contact profile and starts the lookup at
   once (section 5).
 
@@ -302,9 +302,22 @@ Source: [Contact profiles when a Contact changes Company or is merged](https://g
   only pick in any merge ([ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)). With only one
   confirmed, that one is kept; with neither, the kept side's. The profile not kept is deleted and
   its URL remembered as "Not them" for the merged Contact.
-- **"This is already {other Contact}. Merge them?"**: yes opens the merge with the shared profile
-  settled, so the confirm screen asks nothing about it; declining confirms nothing and leaves the
-  Possible matches.
+- **Automatic merges** ([ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): two Contacts
+  merge on their own, with a Flag, when they have the same confirmed Contact profile, or the same
+  full name (two words or more, case and spacing aside) at the same Company or Agency. That covers
+  a Contact known by name only who later turns up with an address, and someone writing from two
+  addresses. Never when both have a confirmed Contact profile and the two differ, and never for a
+  pair called not the same (a Merge suggestion answered Not the same, or a Merge of the two
+  undone). The Contact known first carries on, and the merge follows every rule below as a hand
+  merge does. A merge of two Companies or two Agencies that brings two such Contacts to one
+  employer merges them too; undoing it leaves the Contact merge, which has its own Flag.
+- **Confirming or pasting another Contact's profile**: This is them or a paste naming a URL that
+  is already another Contact's Contact profile merges the two automatically with that profile
+  settled, even over a different confirmed profile of the Contact it was pasted for, which is
+  thrown away as below. Nothing new is looked up. For two called not the same it confirms nothing
+  and asks "This is already {other Contact}. Merge them?": yes opens the merge with the shared
+  profile settled, so the confirm screen asks nothing about it; declining leaves the Possible
+  matches.
 - **Rejections** from both sides are combined. With a confirmed profile, Possible matches are
   dropped; without one, both sides' matches are combined, minus the rejected. When the merged
   Contact's name or Company changes, taken from the other where the kept side had none or from a
@@ -316,14 +329,18 @@ Source: [Contact profiles when a Contact changes Company or is merged](https://g
   Contact and takes the other's only for Contacts it lacked, as Prep does. When a fold or a merge
   of Opportunities is undone, the Interview that splits off gets a fresh brief if it is still
   proposed or scheduled.
-- **Undoing a Contact merge** gives the other Contact back the Contact profile and search the
-  merge gave the kept one, and the kept one stops rejecting a URL only the merge rejected. A
+- **Undoing a Contact merge**, from its Flag or the history, gives the other Contact back their
+  addresses, Participants and places on Interviews, and the Contact profile and search the merge
+  gave the kept one, and the kept one stops rejecting a URL only the merge rejected. A
   profile thrown away in the merge stays gone. Both Contacts' proposed and scheduled Interviews get
   fresh briefs.
 - **Two confirmed profiles that differ**: two Contacts with the same full name at one Company or
   Agency, each with their own confirmed Contact profile, are never merged automatically, as the
   owner has already said they are two people. They get a Merge suggestion instead (ADR 0004), and
   Not the same on it keeps them apart for good.
+- **Briefs, Possible matches and searches** after an Automatic merge follow the same rules as after
+  a hand merge: the kept profile's briefs are written afresh, Possible matches are dropped or
+  combined, and a name or Company the merge changes searches again.
 
 ## 9. When the Apify key fails, and catching up
 

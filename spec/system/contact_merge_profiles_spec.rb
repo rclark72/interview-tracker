@@ -1,12 +1,13 @@
 require "rails_helper"
 
 # Contact profiles spec, section 8: one journey from This is them on a LinkedIn profile that is
-# already another Contact's, through "Merge them?" and the merge picker with that profile settled.
-# The exact text and links are checked in spec/requests/contact_merge_profiles_spec.rb.
+# already another Contact's, which merges the two automatically with that profile settled, to
+# undoing the Merge from its Flag. The exact text is checked in
+# spec/requests/contact_merge_profiles_spec.rb and spec/requests/automatic_contact_merges_spec.rb.
 RSpec.describe "Merging two Contacts who share a LinkedIn profile", type: :system do
   include ActiveJob::TestHelper
 
-  it "says the profile is already the other Contact's, leaves the Possible matches on Not now, then merges with it settled" do
+  it "merges the two on This is them, keeps the shared profile and writes its brief, then splits them on Undo" do
     apify_setting
     llm_setting
     company = Company.create!(name: "Northwind Freight")
@@ -25,29 +26,27 @@ RSpec.describe "Merging two Contacts who share a LinkedIn profile", type: :syste
 
     visit opportunity_path(opportunity)
     within(".ir-person") { click_button "This is them" }
-    within(".ir-person") do
-      expect(page).to have_css(".lp-merge")
-      click_button "Not now"
-    end
-    within(".ir-person") { expect(page).to have_no_css(".lp-merge").and have_css(".pm-list li", count: 1) }
-    expect(avery.reload.profile.slug).to eq("fixture-9")
-    expect(LookUpContactProfileJob).not_to have_been_enqueued
 
-    within(".ir-person") { click_button "This is them" }
-    within(".ir-person .lp-merge") { click_link "Merge them" }
-    within("dialog.mg-dialog[open]") do
-      expect(page).to have_css(".mg-suggested", text: "Avery Xu").and have_no_field("profile_id", type: "radio")
-      expect(page).to have_css(".mg-stage", text: "fixture-1")
-      click_button "Merge"
-    end
-
-    expect(page).to have_no_css("dialog.mg-dialog[open]")
+    expect(page).to have_text("they have the same LinkedIn profile")
     within(".ir-person") { expect(page).to have_css(".ir-slot", text: "Invented headline 1").and have_no_css(".pm-list") }
     expect(xu.reload.merged_into).to eq(avery)
     expect(avery.reload.profile).to eq(xu_profile)
     expect(avery.possible_matches).to be_empty
     expect(avery.rejected_linkedin_urls.pluck(:linkedin_url)).to eq([ "https://www.linkedin.com/in/fixture-9" ])
+    expect(avery.participants.map(&:part)).to eq([ "hiring_manager" ])
     expect(InterviewerBrief.find_by(interview:, contact_profile: xu_profile)).to be_writing
     expect(WriteInterviewerBriefJob).to have_been_enqueued.once
+    expect(LookUpContactProfileJob).not_to have_been_enqueued
+
+    visit root_path(review: "open")
+    within(".ri", text: "who was the same Contact") { click_button "Undo" }
+
+    expect(page).to have_text("Undone.")
+    expect(xu.reload.merged_into).to be_nil
+    expect(xu.profile).to eq(xu_profile)
+    expect(xu.participants.map(&:part)).to eq([ "hiring_manager" ])
+    expect(avery.reload.profile).to be_nil
+    expect(avery.interviews).to eq([ interview ])
+    expect(Flag.sole).to be_undone
   end
 end

@@ -73,7 +73,7 @@ RSpec.describe ApifyKeyCatchUpJob do
   it "never searches for a Contact merged away, whose search stayed with them" do
     kept = person("Blair Chen")
     searched(kept)
-    gone = person("Blair Chen")
+    gone = person("Blair J. Chen")
     gone_search = searched(gone)
     HandMerge.new(kept, gone).merge!
     apify_setting

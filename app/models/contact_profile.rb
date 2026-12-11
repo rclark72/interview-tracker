@@ -37,9 +37,10 @@ class ContactProfile < ApplicationRecord
   validates :linkedin_url, uniqueness: true
   validates :contact_id, uniqueness: true
 
-  # A paste or This is them naming a URL that is already another Contact's Contact profile: two
-  # Contacts never share one, so nothing is confirmed and the owner is asked "This is already
-  # {other Contact}. Merge them?" (section 8). profile: the other Contact's.
+  # A paste or This is them naming a URL that is already the Contact profile of another Contact
+  # called not the same as this one (a Merge of the two undone, or a Merge suggestion answered Not
+  # the same): two Contacts never share one, so nothing is confirmed and the owner is asked "This
+  # is already {other Contact}. Merge them?" (section 8). profile: the other Contact's.
   class TakenByAnotherContact < Refused
     attr_reader :profile
 
@@ -53,14 +54,23 @@ class ContactProfile < ApplicationRecord
     def merge_params = { "other_id" => profile.contact_id, "profile_id" => profile.id }
   end
 
+  # The Automatic merge a paste made of its Contact with the one whose Contact profile it named.
+  attr_accessor :pasted_merge
+
   # Confirms the pasted URL as contact's Contact profile and starts the lookup. A paste counts as
   # confirmed, even of a URL once said to be not them. A new URL clears the facts the old one
-  # brought, so they never show under it. Raises Refused for anything but a LinkedIn profile
-  # address, and TakenByAnotherContact for one already another Contact's.
+  # brought, so they never show under it. A URL that is already another Contact's Contact profile
+  # means the two are one person: they are merged automatically with that profile settled
+  # (AutomaticContactMerge), and it is returned with the Merge as pasted_merge. Raises Refused for
+  # anything but a LinkedIn profile address, and TakenByAnotherContact when the other Contact was
+  # called not the same.
   def self.paste!(contact, pasted)
     url = normalize_url(pasted) or raise Refused, NOT_A_PROFILE
     other = where(linkedin_url: url).where.not(contact:).first
-    raise TakenByAnotherContact, other if other
+    if other
+      merge = AutomaticContactMerge.merge_same_profile!(contact, other) or raise TakenByAnotherContact, other
+      return other.reload.tap { _1.pasted_merge = merge }
+    end
 
     profile = contact.profile || contact.build_profile
     transaction do

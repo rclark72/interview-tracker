@@ -14,7 +14,11 @@ class MergeSuggestion < ApplicationRecord
     merged_by_hand: "You merged them, then undid the merge",
     close_names: "Close names: every word of one is in the other",
     same_first_name: "Same first name, and one is known by first name only",
-    different_profiles: "Same name, but each has a different confirmed Contact profile"
+    different_profiles: "Same name, but each has a different confirmed Contact profile",
+    # Why an Automatic merge of two Contacts was made (AutomaticContactMerge), kept on the pair
+    # once it is undone.
+    same_full_name: "Same full name at one Company or Agency",
+    same_profile: "Same confirmed Contact profile"
   }.freeze
 
   belongs_to :record, polymorphic: true

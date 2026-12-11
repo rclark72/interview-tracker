@@ -457,13 +457,15 @@ RSpec.describe ExtractionApplier do
       expect(sam.addresses.reload.map(&:address)).to eq([ "sam@acme.example" ])
     end
 
-    it "never adds an address to a namesake who already has a different one" do
+    it "never adds an address to a namesake who already has a different one, but merges them automatically at one Company" do
       sam = Contact.new(name: "Sam Engineer", employer: acme).tap { _1.add_address("sam@acme.example") }.tap(&:save!)
 
       apply(entry(match: opportunity.id, participants: [ person("Sam Engineer", "sam.e@acme.example", part: "interviewer") ]))
 
       expect(Contact.count).to eq(2)
-      expect(sam.addresses.reload.map(&:address)).to eq([ "sam@acme.example" ])
+      expect(Merge.sole).to have_attributes(kept: sam, automatic: true)
+      expect(sam.addresses.reload.map(&:address)).to contain_exactly("sam@acme.example", "sam.e@acme.example")
+      expect(sam.participants.map(&:opportunity)).to eq([ opportunity ])
     end
 
     it "takes who they work for from the Email when their address doesn't say" do

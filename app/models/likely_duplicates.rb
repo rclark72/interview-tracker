@@ -16,9 +16,9 @@
 # calls the Contact rules for the Contacts it moved, who may now be at one Company or Agency with
 # someone already known there (Merge::Journal#queue_after_merge). Records merged away are left
 # out, and a pair called not the same, or whose Merge was undone, is never suggested again
-# (MergeSuggestion.suggest!). The Automatic merges ADR 0004 makes of the sure pairs come with
-# slices M5 and M6 (https://github.com/rclark72/interview-tracker/issues/202,
-# https://github.com/rclark72/interview-tracker/issues/203).
+# (MergeSuggestion.suggest!). Two Contacts it is sure of, the same full name at one Company or
+# Agency, are merged automatically instead (AutomaticContactMerge). The Automatic merges of
+# Companies come with slice M5 (https://github.com/rclark72/interview-tracker/issues/202).
 module LikelyDuplicates
   module_function
 
@@ -37,7 +37,12 @@ module LikelyDuplicates
     end
   end
 
+  # Two Contacts it is sure of are merged instead, before anything is suggested
+  # (AutomaticContactMerge).
   def suggest_contacts(contact)
+    return if contact.merged_into_id
+
+    contact = AutomaticContactMerge.merge_same_name!(contact)
     return if contact.merged_into_id || contact.employer_id.nil? || contact.name.blank?
 
     peers = Contact.unmerged.where(employer_type: contact.employer_type, employer_id: contact.employer_id)

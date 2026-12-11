@@ -64,9 +64,10 @@ RSpec.describe "Merge suggestions", type: :request do
 
   it "shows two Contacts with the same name and different confirmed Contact profiles, with the reason" do
     first = Contact.create!(name: "Jo Park", employer: acme)
-    second = Contact.create!(name: "Jo Park", employer: acme)
     first.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park", slug: "jo-park", status: :found)
+    second = Contact.create!(name: "Jo Park")
     second.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park-2", slug: "jo-park-2", status: :found)
+    second.update!(employer: acme)
 
     shown = item(MergeSuggestion.sole)
 

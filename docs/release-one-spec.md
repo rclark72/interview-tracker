@@ -77,9 +77,9 @@ Rules that belong to the model:
 - Duplicate Opportunities, Companies and Contacts are merged by hand, from a Merge suggestion or
   without one; duplicate Agencies only from a Merge suggestion until ADR 0004's slice M3
   (https://github.com/rclark72/interview-tracker/issues/200) adds their other ways in. Duplicate
-  Opportunities are also merged automatically when the tracker is sure (see
+  Opportunities and Contacts are also merged automatically when the tracker is sure (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR 0002's rules for
-  them).
+  Opportunities; contact profiles spec, section 8, for Contacts).
   A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
   Every merge, by hand or automatic, is recorded and can be undone with no time limit (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the merged-away record, which is

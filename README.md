@@ -102,8 +102,11 @@ scheduled Interview, with Rewrite. Looking up the Contact profile or the Owner p
 pasting another LinkedIn URL, or clearing the Owner profile rewrites the briefs of proposed and
 scheduled Interviews; done and cancelled ones keep theirs, with no Rewrite, and Not them deletes
 them all. While the LLM key is failing they wait for it. A LinkedIn URL that is already another
-person's Contact profile confirms nothing and asks "This is already {other Contact}. Merge them?"; Merge
-them opens the Contact merge with that profile settled. In a Contact merge where both have a
+person's Contact profile merges the two automatically with that profile settled, leaving a Flag to
+undo it; for two once called not the same it confirms nothing and asks "This is already {other
+Contact}. Merge them?", and Merge them opens the Contact merge with that profile settled. Two
+Contacts with the same full name at one Company or Agency merge automatically too, unless each has
+a different confirmed Contact profile, when they get a Merge suggestion. In a Contact merge where both have a
 different confirmed Contact profile, the confirm screen asks which is theirs (the kept side's by
 default); otherwise the confirmed one is kept, or the kept side's. The one not kept is deleted,
 with its briefs, and remembered as not them. Rejected URLs are combined, Possible matches are
