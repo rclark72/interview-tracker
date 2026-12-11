@@ -60,6 +60,7 @@ RSpec.describe "Naming a Company by hand", type: :request do
     expect(flash[:notice]).to eq("Merged with Quarry Labs, which already had that name.")
     expect(opportunity.reload.company).to eq(quarry)
     expect(company.reload.merged_into).to eq(quarry)
+    expect(SuggestedChange.sole).to have_attributes(record: quarry, field_name: "name", proposed: "QUARRY LABS Ltd")
 
     get root_path(review: "open")
     expect(response.body).to include("Merged Quarry into Quarry Labs")

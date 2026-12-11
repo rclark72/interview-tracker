@@ -7,9 +7,17 @@ module RenamesByHand
   def update
     record = rename_scope.find(params[:id])
     merge = record.rename_by_hand!(params[:value])
-    notice = merge ? "Merged with #{merge.kept.name}, which already had that name." : "#{record.model_name.human} renamed to #{record.name}."
-    redirect_back_or_to root_path, notice:
+    redirect_back_or_to root_path, notice: renamed_notice(record, merge)
   rescue ActiveRecord::RecordInvalid => error
     redirect_back_or_to root_path, alert: error.record.errors.full_messages.to_sentence
+  end
+
+  private
+
+  # merge: the Merge the rename made, or nil for a plain rename.
+  def renamed_notice(record, merge)
+    return "#{record.model_name.human} renamed to #{record.name}." unless merge
+
+    "Merged with #{merge.kept.name}, which already had that name."
   end
 end

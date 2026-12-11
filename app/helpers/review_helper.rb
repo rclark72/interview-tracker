@@ -40,7 +40,7 @@ module ReviewHelper
 
   # Two Opportunities by their labels; two Companies or Agencies by name, the one merged away first.
   def merged_flag_change(merge)
-    return "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity" if merge.other.is_a?(Opportunity)
+    return "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity" if merge.of_opportunities?
 
     "Merged #{merge_label(merge.other)} into #{merge_label(merge.kept)}"
   end

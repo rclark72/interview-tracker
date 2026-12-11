@@ -251,7 +251,7 @@ RSpec.describe Merge do
       expect(renamed.reload.merged_into).to eq(quarry)
       expect(quarry.reload.name).to eq("Quarry Labs")
       expect(quarry.opportunities).to contain_exactly(quarry_opportunity, renamed_opportunity)
-      expect(merge.suggested_changes).to be_empty
+      expect(merge.suggested_changes.sole).to have_attributes(record: quarry, field_name: "name", proposed: "QUARRY LABS Ltd")
       expect(Flag.sole).to have_attributes(record: merge, change_kind: "merged", reason: "renamed_to_taken_name", state: "open")
 
       Flag.sole.undo!
@@ -271,12 +271,23 @@ RSpec.describe Merge do
       expect(merge).to have_attributes(kept: talentfront, other: renamed, automatic: true)
       expect(opportunity.reload.agency).to eq(talentfront)
       expect(Flag.sole).to have_attributes(record: merge, reason: "renamed_to_taken_name")
+      expect(merge.suggested_changes.sole).to have_attributes(record: talentfront, field_name: "name", proposed: "talentfront, inc.")
 
       merge.undo!
 
       expect(renamed.reload).to have_attributes(merged_into: nil, name: "Talent Front")
       expect(opportunity.reload.agency).to eq(renamed)
       expect(Flag.sole).to be_undone
+    end
+
+    it "leaves no Suggested change when the owner typed the name exactly as the one already called that has it" do
+      Agency.create!(name: "Talentfront")
+      renamed = Agency.create!(name: "Talent Front")
+
+      merge = renamed.rename_by_hand!("  Talentfront ")
+
+      expect(merge).to have_attributes(automatic: true)
+      expect(SuggestedChange.count).to eq(0)
     end
 
     it "renames as usual to a name no other has, or to its own with another legal suffix" do

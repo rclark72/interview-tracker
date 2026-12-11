@@ -78,12 +78,14 @@ Rules that belong to the model:
   suggestion or without one. Duplicate Opportunities are also merged automatically when the
   tracker is sure (see [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR
   0002's rules for them), and so are a Company or an Agency the owner renames to another's name:
-  the renamed one goes into the one already called that, which keeps its name, with a Flag.
+  the renamed one goes into the one already called that, which keeps its name, with a Flag, and
+  the name as typed becomes a Suggested change on it when it reads otherwise.
   A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
   Every merge, by hand or automatic, is recorded and can be undone with no time limit (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the merged-away record, which is
   kept rather than deleted, gets back what it had, anything that arrived since stays on the one
-  that carried on, and the pair is never merged automatically again. Hand merges made before this
+  that carried on, and the pair is never merged automatically again, unless the owner later renames
+  one of two Companies or Agencies to the other's name. Hand merges made before this
   was recorded stay permanent.
 - Every record links to the Emails it came from.
 
@@ -273,7 +275,8 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
   two Contacts at one Company or Agency with the same full name whose confirmed Contact profiles
   differ, which are never merged automatically (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)). Not the same keeps a pair apart for
-  good: it is never suggested again nor merged automatically.
+  good: it is never suggested again nor merged automatically, unless the owner renames one of two
+  Companies or Agencies to the other's name, which is their newer word.
 
 ## 10. Follow-ups
 

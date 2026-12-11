@@ -8,7 +8,8 @@
 #   no other live Opportunity there and no Role title on one of them (a blank title can't be told
 #   apart, and an applicant tracking system's receipt often names none).
 # Never for a pair called not the same (Merge.not_same?: the owner said so, or a Merge of the two
-# was undone). Anything less sure stays a Merge suggestion.
+# was undone), except when the owner renames one to the other's name: that rename is the owner's
+# newer word (renamed!). Anything less sure stays a Merge suggestion.
 #
 # The merge is a HandMerge, which settles every field the same way whoever merges: a conflict, two
 # Locked fields with different values included, becomes a Suggested change
@@ -30,13 +31,14 @@ class AutomaticMerge
     end
   end
 
-  # The owner renamed a Company or an Agency to the name another of its kind already has
+  # The owner renamed a Company or an Agency to name, which another of its kind already has
   # (OrganizationName#rename_by_hand!), so the two are the same: the renamed one goes into the
-  # other, which keeps its name, so the old name leaves no Suggested change. A pair once called not
-  # the same merges too, as the owner has now said otherwise. Returns the Merge.
-  def self.renamed!(renamed, namesake)
+  # other, which keeps its name. The old name leaves no Suggested change, as the owner has just
+  # replaced it; the name as typed does, when it reads otherwise than the kept one's. A pair once
+  # called not the same merges too, as the owner's rename is newer than that word. Returns the Merge.
+  def self.renamed!(renamed, namesake, name:)
     Merge.transaction do
-      HandMerge.new(namesake, renamed).merge_automatically!(email: nil, reason: :renamed, settled: %w[name]).tap do |merge|
+      HandMerge.new(namesake, renamed).merge_automatically!(email: nil, reason: :renamed, renamed_to: name).tap do |merge|
         Flag.create!(record: merge, change_kind: :merged, reason: :renamed_to_taken_name)
       end
     end

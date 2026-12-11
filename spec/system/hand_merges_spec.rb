@@ -205,9 +205,9 @@ RSpec.describe "Hand merges", type: :system do
       click_button "Save"
     end
 
-    expect(page).to have_text("Merged with Harborline Talent, which already had that name.")
-    within("#agency-name") { expect(page).to have_button("Harborline Talent") }
+    within("#agency-name") { expect(page).to have_button("Harborline Talent").and have_button("use it") }
     expect(other.reload.agency).to eq(harbor)
+    expect(SuggestedChange.sole).to have_attributes(record: harbor, field_name: "name", proposed: "Harborline Talent, Inc.")
 
     within(".tl li", text: "Merged with Harbor Line") { click_button "Undo" }
 
@@ -215,6 +215,7 @@ RSpec.describe "Hand merges", type: :system do
     within("#agency-name") { expect(page).to have_button("Harbor Line") }
     expect(other.reload.agency).to eq(talent)
     expect(Flag.sole).to be_undone
+    expect(SuggestedChange.count).to eq(0)
   end
 
   it "merges two Contacts from the People list" do
