@@ -54,9 +54,9 @@ amended by later tickets.
 | **Filtered email** | an Email kept as headers only (sender, subject, date) with the rule that stopped it | an Email in the filtered state; no body is kept |
 | **Opportunity** | Stage, Company (may be blank), Agency (optional), Role fields, offer note (free text), notes (free text), merged-into pointer | has many Stage changes, Interviews, Participants, Follow-ups, Emails |
 | **Role** (fields on Opportunity) | title, level, location, remote, employment type (full-time, contract, contract-to-hire), compensation as stated, posting link, other details | not its own table |
-| **Company** | name, email domains (several) | has many Opportunities |
+| **Company** | name, email domains (several), merged-into pointer | has many Opportunities |
 | **Agency** | name, email domains | has many Opportunities |
-| **Contact** | name, email addresses (zero or more), current Company or Agency as a hint | has many Participants |
+| **Contact** | name, email addresses (zero or more), current Company or Agency as a hint, merged-into pointer | has many Participants |
 | **Participant** | part (recruiter, hiring manager, interviewer) | joins a Contact to an Opportunity |
 | **Interview** | kind (phone screen, technical, onsite, other), status (proposed, scheduled, cancelled, done), start time with zone (blank when proposed), duration, calendar UID when from an invite, notes | belongs to an Opportunity; has many Contacts |
 | **Stage change** | from Stage, to Stage, date, cause (Email or by hand) | belongs to an Opportunity |
@@ -65,6 +65,7 @@ amended by later tickets.
 | **Suggested change** | record, field, proposed value, source Email, state | for the Review list |
 | **Flag** | the change made (record, before and after), reason, source Email, state (open, confirmed, undone) | for the Review list |
 | **Merge suggestion** | two Opportunities, reason, state | for the Review list |
+| **Merge** | the record that carried on and the one merged away, by hand or automatic, source Email, what moved, state (merged, undone) | for Undo |
 | Setting | Quiet period per Stage, LLM keys per provider (encrypted), model in use | singleton |
 
 Rules that belong to the model:
@@ -76,6 +77,11 @@ Rules that belong to the model:
 - Duplicate Companies and Contacts are merged by hand only. Duplicate Opportunities are merged by
   hand, or automatically when the tracker is sure (see [ADR 0002](adr/0002-automatic-merges.md)).
   A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
+  Every merge, by hand or automatic, is recorded and can be undone with no time limit (see
+  [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the merged-away record, which is
+  kept rather than deleted, gets back what it had, anything that arrived since stays on the one
+  that carried on, and the pair is never merged automatically again. Hand merges made before this
+  was recorded stay permanent.
 - Every record links to the Emails it came from.
 
 ## 4. Secrets and Settings
@@ -325,7 +331,8 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 - Main column: its review items; What's next (Follow-ups with source and due date, Done / Not
   needed, Reopen, "Add a follow-up"); Interview cards (kind, time, people, notes, .ics download);
   Notes (free text: prep, and anything about the Company); the timeline of Emails, Stage changes,
-  Interviews and closed Follow-ups; then its Conversations (below). The timeline keeps one line per related Email, leaves out the
+  Interviews, closed Follow-ups and Merges ("Merged with X · Undo") of this Opportunity, its
+  Company and anyone taking part in it (Companies and Contacts have no page of their own); then its Conversations (below). The timeline keeps one line per related Email, leaves out the
   owner's sent replies, and each Email line jumps to that message among the Conversations.
 - Side column: Company panel (domains, People with their parts, one line per person with "Parts…"
   to correct them and "Merge…", other Opportunities at the same
@@ -370,6 +377,8 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   Withdrawn count as furthest, Ghosted as just short of the Stage it came from), and its Stage is
   shown, not picked. Merging closes the dialog and leaves the owner where they were. Hand merges
   also exist for Companies and Contacts.
+- Every merge can be undone from the timeline ("Merged with X · Undo"), and an Automatic merge also
+  from its Flag; either Undo answers both.
 - Filtered emails have a page: sender, subject, date, the rule, and "Check this email".
 
 ## 13. Replay and evaluation

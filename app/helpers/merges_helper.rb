@@ -1,5 +1,11 @@
-# Words and pieces for the hand merge: the picker's cards and the compare view's column headers.
+# Words and pieces for the hand merge: the picker's cards and the compare view's column headers,
+# and the Merge's line in the history.
 module MergesHelper
+  # Who or what a Merge merged away, as "Merged with X" names it.
+  def merged_with_label(merge)
+    merge.other.is_a?(Opportunity) ? opportunity_label(merge.other) : merge.other_display_name
+  end
+
   def merge_label(record)
     case record
     when Opportunity then opportunity_label(record)

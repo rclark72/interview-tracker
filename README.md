@@ -110,8 +110,9 @@ picked is deleted, with its briefs, and remembered as not them. Rejected URLs ar
 matches are dropped once a confirmed profile is kept (combined otherwise), a picked name or Company that differs
 searches again, and the kept profile writes fresh briefs for proposed and scheduled Interviews. An
 Interview fold keeps the kept Interview's brief per person and takes the other's where it has
-none; undoing a fold or an Automatic merge writes fresh briefs for the Interview that splits off
-while it is proposed or scheduled. Next to the key, "Your LinkedIn URL"
+none; undoing a fold or a merge of Opportunities writes fresh briefs for the Interview that splits off
+while it is proposed or scheduled. Undoing a Contact merge gives the other Contact back the Contact
+profile the merge gave the kept one (one thrown away stays gone) and writes fresh briefs for both. Next to the key, "Your LinkedIn URL"
 looks up the Owner profile the same way (with no web search); Settings shows its photo, name,
 headline and when it was looked up, with Look up again, and saving the field blank deletes it.
 While the key is failing, only the Apify calls wait: a confirm, a paste, Find on LinkedIn and Look

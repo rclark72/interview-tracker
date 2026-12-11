@@ -186,6 +186,7 @@ img.pm-av { object-fit: cover; }
 .dot.email { background: #3a8fb0; }
 .dot.stage { background: var(--ink); }
 .dot.interview { background: var(--ok); }
+.dot.merge { background: var(--mute); border: 2px solid var(--ink); box-sizing: border-box; }
 .profile dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 8px 0; }
 .profile dt { color: var(--mute); }
 .profile dd { margin: 0; }

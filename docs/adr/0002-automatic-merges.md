@@ -1,5 +1,8 @@
 # Opportunities can merge automatically
 
+Superseded by [ADR 0004](0004-every-merge-automatic-and-undoable.md): every Merge, hand merges
+included, can now be undone.
+
 Release one merged duplicates by hand only, and a merge could not be undone, so the tracker never
 risked combining two real openings. In practice the owner kept merging the same obvious duplicates
 by hand: an Agency's Opportunity once its Company was revealed, and two Opportunities at one

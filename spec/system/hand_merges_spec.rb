@@ -86,6 +86,14 @@ RSpec.describe "Hand merges", type: :system do
     expect(page).to have_text("Merged.")
     expect(page).to have_current_path(opportunity_path(duplicate))
     expect(duplicate.reload).to have_attributes(stage: "screening", role_title: "Platform Engineering Lead")
+
+    within("#timeline-heading + .tl li", text: "Merged with") { click_button "Undo" }
+
+    expect(page).to have_text("Undone.")
+    expect(page).to have_current_path(opportunity_path(duplicate))
+    expect(page).to have_no_css(".tl li", text: "Merged with")
+    expect(platform.reload.merged_into).to be_nil
+    expect(MergeSuggestion.sole).to be_not_same
   end
 
   it "closes the dialog without merging" do
@@ -143,7 +151,13 @@ RSpec.describe "Hand merges", type: :system do
     expect(page).to have_css("h1", text: "Northwind Freight")
     expect(page).to have_text("Merged.")
     expect(other.reload.company).to eq(northwind)
-    expect(Company.exists?(freight.id)).to be(false)
+    expect(freight.reload.merged_into).to eq(northwind)
+
+    within(".tl li", text: "Merged with Northwind Freight GmbH") { click_button "Undo" }
+
+    expect(page).to have_text("Undone.")
+    expect(other.reload.company).to eq(freight)
+    expect(freight.reload.merged_into).to be_nil
   end
 
   it "merges two Contacts from the People list" do
