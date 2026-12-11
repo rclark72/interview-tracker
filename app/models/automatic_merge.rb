@@ -2,7 +2,9 @@
 # (docs/adr/0002-automatic-merges.md). It is sure only when:
 # - an Email revealed the Company of one, that Company has no other live Opportunity than the two,
 #   and their Role titles are similar or either is blank; or
-# - the two are at one Company, with the same Role title and the same Agency or none.
+# - the two are at one Company, with the same Agency or none, and either the same Role title, or
+#   no other live Opportunity there and no Role title on one of them (a blank title can't be told
+#   apart, and an applicant tracking system's receipt often names none).
 # Never for a pair the owner called not the same, nor when both sides locked a field with
 # different values. Anything less sure stays a Merge suggestion.
 #
@@ -43,12 +45,18 @@ class AutomaticMerge < ApplicationRecord
                                                      other_opportunity_id: [ first.id, second.id ].max)
     return false if locked_conflict?(first, second)
 
+    blank_title = first.role_title.blank? || second.role_title.blank?
     if revealed
-      only_pair = Opportunity.unmerged.where(company_id: first.company_id, stage: Extraction::Candidates::SHORTLIST_STAGES).count == 2
-      only_pair && (first.role_title.blank? || second.role_title.blank? || RoleTitle.similar?(first.role_title, second.role_title))
+      only_pair?(first) && (blank_title || RoleTitle.similar?(first.role_title, second.role_title))
     else
-      RoleTitle.same?(first.role_title, second.role_title) && first.agency_id == second.agency_id
+      first.agency_id == second.agency_id &&
+        (RoleTitle.same?(first.role_title, second.role_title) || (blank_title && only_pair?(first)))
     end
+  end
+
+  # Whether the pair are the only live Opportunities at their Company.
+  def self.only_pair?(opportunity)
+    Opportunity.unmerged.where(company_id: opportunity.company_id, stage: Extraction::Candidates::SHORTLIST_STAGES).count == 2
   end
 
   # Opportunities that are still going: open or Ghosted, and not merged away.

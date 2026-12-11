@@ -9,7 +9,10 @@ still merged by hand only, because a wrong merge of either spreads to every Oppo
 
 "Sure" is deliberately strict. A revealed Company merges only when it has exactly one other live
 Opportunity, with a similar or blank Role title. Otherwise both Opportunities must have the same
-Role title once abbreviations and filler are stripped, and the same Agency or none; the looser
+Agency or none, and the same Role title once abbreviations and filler are stripped, or, when they
+are the only two live Opportunities at the Company, a blank Role title on either side (added
+after an applicant tracking system's "we've received your resume", naming no Role, started a
+second Opportunity beside the one a job board's receipt had started); the looser
 "similar title" check (one title's words all inside the other's) still only suggests, because
 "Software Engineer" and "Senior Software Engineer" can be two real openings. A field the owner
 locked keeps the owner's value, and when both sides locked a field with different values the

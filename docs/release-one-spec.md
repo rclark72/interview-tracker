@@ -249,7 +249,8 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
   Email naming Interviewing whose only Interviews are phone screens names Screening instead.
 - An **Automatic merge** when a newly revealed Company has exactly one other live Opportunity
   with a similar or blank Role title, or when two live Opportunities at one Company have the same
-  Role title and the same Agency or none, unless both sides locked a field with different values.
+  Agency or none and either the same Role title or, as the only two live there, a blank one on
+  either side, unless both sides locked a field with different values.
   Otherwise a **Merge suggestion** when two open Opportunities share a Company and have similar
   Role titles, or a newly revealed Company already has an open Opportunity. See
   [ADR 0002](adr/0002-automatic-merges.md).
