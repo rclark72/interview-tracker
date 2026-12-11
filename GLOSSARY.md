@@ -124,11 +124,11 @@ Combining two **Opportunities**, two **Companies**, two **Agencies** or two **Co
 _Avoid_: combine, dedupe, link.
 
 **Automatic merge**:
-A **Merge** the tracker makes on its own because it is sure the two are the same. For **Opportunities** it is sure only when an **Email** reveals the **Company** of an **Opportunity** and that **Company** has exactly one other live **Opportunity**, whose **Role** title is similar or blank; or when two live **Opportunities** at one **Company** have the same **Role** title and the same **Agency** or none. It leaves a **Flag**, and undoing that **Flag** undoes the **Merge**.
+A **Merge** the tracker makes on its own because it is sure the two are the same. It is sure of two **Opportunities** only when an **Email** reveals the **Company** of one and that **Company** has exactly one other live **Opportunity**, whose **Role** title is similar or blank; or when two live **Opportunities** at one **Company** have the same **Role** title and the same **Agency** or none. It is sure of two **Companies** when their **Company profiles** give the same website or LinkedIn page, or when the owner renames one to the other's name. It is sure of two **Contacts** when they have the same **Contact profile**, or the same full name and work for the same **Company** or **Agency**; never when both have a **Contact profile** and they differ. When merging two **Companies** leaves two **Opportunities** it is sure of, those merge too, each with its own **Flag**, and undoing the **Companies**' merge undoes theirs. It leaves a **Flag**, and undoing that **Flag** undoes the **Merge**.
 _Avoid_: auto-dedupe, auto-link.
 
 **Merge suggestion**:
-A proposal that two **Opportunities** are the same, for the owner to merge or dismiss. The tracker makes one when it thinks two are the same but is not sure enough for an **Automatic merge**.
+A proposal that two **Opportunities**, **Companies**, **Agencies** or **Contacts** are the same, for the owner to merge or dismiss as not the same. The tracker makes one when it thinks two are the same but is not sure enough for an **Automatic merge**, for example two **Contacts** with only the same first name at one **Company**, or two **Opportunities** at one **Company** with similar **Role** titles.
 
 **Review list**:
 Where the owner sees every open **Flag**, **Suggested change** and **Merge suggestion**.
