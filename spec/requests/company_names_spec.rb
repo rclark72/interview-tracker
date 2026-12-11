@@ -49,13 +49,25 @@ RSpec.describe "Naming a Company by hand", type: :request do
     expect(company.reload.name).to eq("Quarry Labs, LLC")
   end
 
-  it "refuses a rename to another Company's name and points at merging" do
-    Company.create!(name: "Quarry Labs")
+  it "merges a Company renamed to another Company's name into that one, with a Flag that undoes it" do
+    quarry = Company.create!(name: "Quarry Labs")
     company = Company.create!(name: "Quarry")
+    opportunity = Opportunity.start!(stage: "applied", company:)
 
-    patch company_path(company), params: { value: "QUARRY LABS Ltd" }
+    patch company_path(company), params: { value: "QUARRY LABS Ltd" }, headers: { "HTTP_REFERER" => opportunity_url(opportunity) }
 
-    expect(flash[:alert]).to eq("Name is taken by another Company: merge with it instead")
-    expect(company.reload.name).to eq("Quarry")
+    expect(response).to redirect_to(opportunity_url(opportunity))
+    expect(flash[:notice]).to eq("Merged with Quarry Labs, which already had that name.")
+    expect(opportunity.reload.company).to eq(quarry)
+    expect(company.reload.merged_into).to eq(quarry)
+
+    get root_path(review: "open")
+    expect(response.body).to include("Merged Quarry into Quarry Labs")
+      .and include("renamed to another&#39;s name")
+
+    patch flag_path(Flag.sole), params: { decision: "undo" }
+
+    expect(opportunity.reload.company).to eq(company)
+    expect(company.reload).to have_attributes(merged_into: nil, name: "Quarry")
   end
 end

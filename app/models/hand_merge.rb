@@ -54,9 +54,7 @@ class HandMerge
     end
   end
 
-  # Companies and Agencies merge alike. ADR 0004's slice M3
-  # (https://github.com/rclark72/interview-tracker/issues/200) adds an Agency's other ways in; slice
-  # M7 first needed them for "Merge…" on a Merge suggestion of two Agencies.
+  # Companies and Agencies merge alike.
   ORGANIZATION = Kind.new(fields: %w[name], keeps: "every Opportunity, Contact and email domain")
 
   KINDS = {
@@ -160,9 +158,11 @@ class HandMerge
   def merge! = perform(BY_HAND)
 
   # The same, made by the tracker on its own (AutomaticMerge). email: the Email that showed the
-  # two are the same; reason: one of MergeSuggestion::REASONS.
-  def merge_automatically!(email:, reason:)
-    perform(Origin.new(automatic: true, email:, reason:))
+  # two are the same; reason: one of MergeSuggestion::REASONS. settled: fields the owner has
+  # already settled on the kept side's value, so the other's leaves no Suggested change (a rename
+  # to the kept one's name).
+  def merge_automatically!(email:, reason:, settled: [])
+    perform(Origin.new(automatic: true, email:, reason:), settled:)
   end
 
   # The associations whose rows move from the other record to the kept one with the rest.
@@ -178,7 +178,7 @@ class HandMerge
   # (Merge::Journal#queue_after_merge). Besides moving rows, two Contacts' Contact profiles become
   # one, and two Interviews of one Opportunity that are the same conversation become one. Each
   # conflict becomes a Suggested change from the Merge, so undoing it removes them.
-  def perform(origin)
+  def perform(origin, settled: [])
     # Settled before anything moves: the Stage furthest along reads each side's own Stage changes.
     differences
     stage_difference
@@ -192,7 +192,7 @@ class HandMerge
       take_values
       finish_other
       Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h)
-           .tap { _1.suggest!(suggestions) }
+           .tap { |merge| merge.suggest!(suggestions.reject { settled.include?(_1.field) }) }
     end
     Merge::Journal.of(merge).queue_after_merge
     kept.reload

@@ -74,12 +74,11 @@ Rules that belong to the model:
   Rejected and Withdrawn are final. Declining a Prospect makes it Withdrawn.
 - A Company is recognised by its own domains, never by an ATS or a personal mail domain.
 - Reapplying after an Opportunity closes starts a new Opportunity.
-- Duplicate Opportunities, Companies and Contacts are merged by hand, from a Merge suggestion or
-  without one; duplicate Agencies only from a Merge suggestion until ADR 0004's slice M3
-  (https://github.com/rclark72/interview-tracker/issues/200) adds their other ways in. Duplicate
-  Opportunities are also merged automatically when the tracker is sure (see
-  [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR 0002's rules for
-  them).
+- Duplicate Opportunities, Companies, Agencies and Contacts are merged by hand, from a Merge
+  suggestion or without one. Duplicate Opportunities are also merged automatically when the
+  tracker is sure (see [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR
+  0002's rules for them), and so are a Company or an Agency the owner renames to another's name:
+  the renamed one goes into the one already called that, which keeps its name, with a Flag.
   A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
   Every merge, by hand or automatic, is recorded and can be undone with no time limit (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the merged-away record, which is
@@ -349,10 +348,10 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   Interviews, closed Follow-ups and Merges ("Merged with X · Undo") of this Opportunity, its
   Company and anyone taking part in it (Companies and Contacts have no page of their own); then its Conversations (below). The timeline keeps one line per related Email, leaves out the
   owner's sent replies, and each Email line jumps to that message among the Conversations.
-- Side column: Company panel (domains, People with their parts, one line per person with "Parts…"
-  to correct them and "Merge…", other Opportunities at the same
-  Company or Agency, the Company profile), then the Role
-  fields and the offer note.
+- Side column: Company panel (the Company's and the Agency's names, each to rename, domains,
+  People with their parts, one line per person with "Parts…" to correct them and "Merge…", other
+  Opportunities at the same Company or Agency, the Company profile, "Merge with another Company…"
+  and "Merge with another Agency…"), then the Role fields and the offer note.
 
 ### Conversations on the Opportunity page
 
@@ -379,7 +378,9 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 ### Fields, review and merges
 
 - Click a value to edit it. Editing locks it, shown with a padlock badge; clicking the badge
-  unlocks it.
+  unlocks it. Renaming a Company or an Agency to a name another already has, legal suffix and
+  punctuation aside, merges the renamed one into it, with a Flag
+  ([ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)).
 - A Suggested change shows under its field as "Email says X: use it / keep mine" ("The Merge
   brought X" for one a Merge left), and on the Review list with its source Email or Merge. A
   Company's name shows its own under the Company name, an Agency's name under the Agency, and a
@@ -404,8 +405,8 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   as furthest, Ghosted as just short of the Stage it came from), and its Stage is shown, not
   picked. The only question is which Contact profile is theirs, when two Contacts each have a
   different confirmed one. Merging closes the dialog and leaves the owner where they were. Hand
-  merges also exist for Companies, Contacts and, from a Merge suggestion only for now, Agencies;
-  every kind follows the same rules.
+  merges also exist for Companies, Agencies and Contacts, from the Company panel and the People
+  list; every kind follows the same rules.
 - Every merge can be undone from the timeline ("Merged with X · Undo"), and an Automatic merge also
   from its Flag; either Undo answers both. A merge of a Company, Agency or Contact that is on no
   Opportunity any more, so on no timeline, shows at the foot of the Review list drawer instead,

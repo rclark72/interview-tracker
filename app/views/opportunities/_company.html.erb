@@ -23,11 +23,29 @@
         </div>
       <% end %>
     </div>
-    <div class="sm mute">
-      <%= [ *company&.domain_names, ("via #{opportunity.agency.name}" if opportunity.agency) ].compact.join(" · ") %>
-    </div>
+    <% if company&.domain_names&.any? %><div class="sm mute"><%= company.domain_names.join(" · ") %></div><% end %>
+    <% if (agency = opportunity.agency) %>
+      <%# The owner corrects the Agency's name here; another Agency's name merges the two (OrganizationName#rename_by_hand!). %>
+      <div id="agency-name" class="sm mute" data-controller="field">
+        <div data-field-target="show">via
+          <button type="button" class="val" data-action="field#edit" title="Click to rename this Agency"><%= agency.name %></button>
+        </div>
+        <%= form_with url: agency_path(agency), method: :patch,
+              class: "edit", html: { hidden: true }, data: { field_target: "form", action: "keydown.esc->field#cancel" } do %>
+          <%= label_tag "value_agency_name", "Agency name", class: "visually-hidden" %>
+          <%= text_field_tag :value, agency.name, id: "value_agency_name", required: true %>
+          <% if agency.opportunities.size > 1 %>
+            <span class="sm mute">Renames it on all <%= agency.opportunities.size %> of its Opportunities.</span>
+          <% end %>
+          <div class="row">
+            <button>Save</button>
+            <button type="button" data-action="field#cancel">Cancel</button>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
     <%= render "suggested_changes/under_field", record: opportunity, field: "agency" %>
-    <% if opportunity.agency %><%= render "suggested_changes/under_field", record: opportunity.agency, field: "name" %><% end %>
+    <% if agency %><%= render "suggested_changes/under_field", record: agency, field: "name" %><% end %>
   </div>
 </div>
 <% if company %><%= render "opportunities/profile", company: %><% end %>
@@ -88,4 +106,7 @@
 
 <% if company %>
   <p><%= link_to "Merge with another Company…", new_company_merge_path(company, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></p>
+<% end %>
+<% if agency %>
+  <p><%= link_to "Merge with another Agency…", new_agency_merge_path(agency, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></p>
 <% end %>

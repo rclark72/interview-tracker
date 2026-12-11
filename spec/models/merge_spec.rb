@@ -239,6 +239,57 @@ RSpec.describe Merge do
     end
   end
 
+  describe "renaming a Company or an Agency to another's name" do
+    it "merges the renamed Company into the one already called that, with a Flag, and undoing the Flag splits them" do
+      quarry_opportunity = Opportunity.start!(company: quarry, role_title: "Staff Engineer")
+      renamed = Company.create!(name: "Quarry")
+      renamed_opportunity = Opportunity.start!(company: renamed, role_title: "Platform Lead")
+
+      merge = renamed.rename_by_hand!("QUARRY LABS Ltd")
+
+      expect(merge).to have_attributes(kept: quarry, other: renamed, automatic: true)
+      expect(renamed.reload.merged_into).to eq(quarry)
+      expect(quarry.reload.name).to eq("Quarry Labs")
+      expect(quarry.opportunities).to contain_exactly(quarry_opportunity, renamed_opportunity)
+      expect(merge.suggested_changes).to be_empty
+      expect(Flag.sole).to have_attributes(record: merge, change_kind: "merged", reason: "renamed_to_taken_name", state: "open")
+
+      Flag.sole.undo!
+
+      expect(renamed.reload).to have_attributes(merged_into: nil, name: "Quarry")
+      expect(renamed.opportunities).to contain_exactly(renamed_opportunity)
+      expect(merge.reload).to be_undone
+    end
+
+    it "merges the renamed Agency into the one already called that, with a Flag, and undoing the Merge answers the Flag" do
+      talentfront = Agency.create!(name: "Talentfront")
+      renamed = Agency.create!(name: "Talent Front")
+      opportunity = Opportunity.start!(agency: renamed, role_title: "Platform Lead")
+
+      merge = renamed.rename_by_hand!("talentfront, inc.")
+
+      expect(merge).to have_attributes(kept: talentfront, other: renamed, automatic: true)
+      expect(opportunity.reload.agency).to eq(talentfront)
+      expect(Flag.sole).to have_attributes(record: merge, reason: "renamed_to_taken_name")
+
+      merge.undo!
+
+      expect(renamed.reload).to have_attributes(merged_into: nil, name: "Talent Front")
+      expect(opportunity.reload.agency).to eq(renamed)
+      expect(Flag.sole).to be_undone
+    end
+
+    it "renames as usual to a name no other has, or to its own with another legal suffix" do
+      talentfront = Agency.create!(name: "Talentfront")
+
+      expect(talentfront.rename_by_hand!("Talentfront, LLC")).to be_nil
+      expect(talentfront.reload.name).to eq("Talentfront, LLC")
+      expect(quarry.rename_by_hand!("Quarry Robotics")).to be_nil
+      expect(quarry.reload.name).to eq("Quarry Robotics")
+      expect(Merge.count).to eq(0)
+    end
+  end
+
   describe "an Automatic merge" do
     let!(:kept) { Opportunity.start!(stage: "screening", company: quarry, role_title: "Staff Engineer") }
     let!(:other) { Opportunity.start!(stage: "applied", company: quarry, role_title: "Staff Engineer") }

@@ -1,5 +1,7 @@
-# Merges two Opportunities on its own when it is sure they are the same
-# (docs/adr/0002-automatic-merges.md). It is sure only when:
+# Merges two records on its own when it is sure they are the same
+# (docs/adr/0004-every-merge-automatic-and-undoable.md). It is sure of two Companies or two Agencies
+# when the owner renames one to the other's name (renamed!). It is sure of two Opportunities, by
+# ADR 0002's rules (docs/adr/0002-automatic-merges.md), only when:
 # - an Email revealed the Company of one, that Company has no other live Opportunity than the two,
 #   and their Role titles are similar or either is blank; or
 # - the two are at one Company, with the same Agency or none, and either the same Role title, or
@@ -24,6 +26,18 @@ class AutomaticMerge
     Merge.transaction do
       hand.merge_automatically!(email:, reason: revealed ? :revealed_company : :similar_role).tap do |merge|
         Flag.create!(record: merge, change_kind: :merged, reason: :automatic_merge, email:)
+      end
+    end
+  end
+
+  # The owner renamed a Company or an Agency to the name another of its kind already has
+  # (OrganizationName#rename_by_hand!), so the two are the same: the renamed one goes into the
+  # other, which keeps its name, so the old name leaves no Suggested change. A pair once called not
+  # the same merges too, as the owner has now said otherwise. Returns the Merge.
+  def self.renamed!(renamed, namesake)
+    Merge.transaction do
+      HandMerge.new(namesake, renamed).merge_automatically!(email: nil, reason: :renamed, settled: %w[name]).tap do |merge|
+        Flag.create!(record: merge, change_kind: :merged, reason: :renamed_to_taken_name)
       end
     end
   end
