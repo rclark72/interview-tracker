@@ -12,7 +12,7 @@ class Opportunities::MergesController < MergesController
   def picker_groups
     others = merge_scope.where.not(id: @record.id).order(updated_at: :desc).to_a
     @reasons = MergeSuggestion.involving(@record).open.each_with_object({}) do |suggestion, reasons|
-      reasons[suggestion.opportunity_id == @record.id ? suggestion.other_opportunity_id : suggestion.opportunity_id] = suggestion.reason
+      reasons[(suggestion.records - [ @record ]).first.id] = suggestion.reason
     end
     suggested, rest = others.partition { @reasons.key?(_1.id) }
     same_company, rest = rest.partition { @record.company_id && _1.company_id == @record.company_id }

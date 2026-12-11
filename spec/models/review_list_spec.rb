@@ -10,8 +10,8 @@ RSpec.describe ReviewList do
     Flag.create!(record: applied, email:, reason: :low_confidence, change_kind: :matched)
     Flag.create!(record: quiet, email:, reason: :low_confidence, change_kind: :matched, state: :confirmed)
     applied.suggested_changes.create!(field_name: "role_title", proposed_value: "Principal Engineer", email:)
-    MergeSuggestion.create!(opportunity: applied, other_opportunity: screening, reason: "Same Company, similar titles")
-    MergeSuggestion.create!(opportunity: applied, other_opportunity: quiet, reason: "Similar", state: :not_same)
+    MergeSuggestion.create!(record: applied, other_record: screening, reason: "Same Company, similar titles")
+    MergeSuggestion.create!(record: applied, other_record: quiet, reason: "Similar", state: :not_same)
 
     list = described_class.new
 

@@ -1,14 +1,14 @@
 # What a Merge moved, kept as plain data so the Merge can be undone. Written by HandMerge around
 # every Merge: before records the other side's rows and the kept side's fields, after records
-# what the kept side's fields became. Each kind of record has its own subclass (Journal.for), for
-# what only that kind moves, gives back, and queues once the two are merged or apart again.
+# what the kept side's fields became. A kind of record with more to move, give back or queue once
+# the two are merged or apart again has its own subclass (HandMerge::Kind#journal); Agencies have
+# nothing more, so theirs is this one.
 class Merge::Journal
   FIELDS_LEFT_ALONE = %w[id stage merged_into_id created_at updated_at].freeze
   ROW_COLUMNS_LEFT_ALONE = %w[id created_at updated_at].freeze
+  SUGGESTION_COLUMNS = %w[id record_type record_id other_record_type other_record_id reason email_id state].freeze
 
-  def self.for(kept, other, data = {})
-    { Opportunity => Opportunities, Company => Companies, Contact => Contacts }.fetch(kept.class).new(kept, other, data)
-  end
+  def self.for(kept, other, data = {}) = HandMerge::KINDS.fetch(kept.class).journal.new(kept, other, data)
 
   # The journal a Merge keeps.
   def self.of(merge) = self.for(merge.kept, merge.other, merge.journal)
@@ -41,6 +41,7 @@ class Merge::Journal
     end
     @data["kept_attributes"] = @kept.attributes.except(*FIELDS_LEFT_ALONE)
     @data["pointers"] = @kept.class.where(merged_into_id: @other.id).pluck(:id)
+    @data["suggestions"] = MergeSuggestion.involving(@other).map { _1.attributes.slice(*SUGGESTION_COLUMNS) }
     record_kind_before
   end
 
@@ -63,19 +64,27 @@ class Merge::Journal
     @kept.class.where(id: @data["pointers"]).update_all(merged_into_id: @other.id)
     restore_kept_fields
     restore_kind
+    restore_suggestions
     @kept.reload
     @other.reload
   end
 
   # What the kept record's kind queues once a Merge has committed, and again once it is undone,
-  # for the two now apart.
-  def queue_after_merge; end
-  def queue_after_undo; end
+  # for the two now apart. Subclasses add their own to these.
+  #
+  # Contacts a Merge of two Companies or two Agencies moved may now be at one Company or Agency
+  # with someone already known there, so the Contact rules run for them (LikelyDuplicates); once
+  # it is undone, what those rules suggested only for that goes.
+  def queue_after_merge = moved_contacts.find_each { LikelyDuplicates.suggest_contacts(_1) }
+  def queue_after_undo = LikelyDuplicates.drop_apart(moved_contacts)
 
   # The email addresses the other side had when it was merged away. Only Contacts have any.
   def other_addresses = []
 
   private
+
+  # Only Companies and Agencies move Contacts.
+  def moved_contacts = Contact.where(id: @data["rows"].fetch("contacts", []))
 
   def record_kind_before; end
   def record_kind_after; end
@@ -101,6 +110,24 @@ class Merge::Journal
         scope.find_by(row.slice(*columns)) || scope.create!(row)
       end
     end
+  end
+
+  # The other side's Merge suggestions with third records come back to it, and the pair itself is
+  # recorded as not the same. Merges recorded before every kind had Merge suggestions kept none.
+  def restore_suggestions
+    @data.fetch("suggestions", []).each do |attributes|
+      ids = attributes.values_at("record_id", "other_record_id")
+      next if ids.sort == [ @kept.id, @other.id ].sort
+
+      records = @kept.class.where(id: ids).to_a
+      next if records.size < 2 || MergeSuggestion.of_pair(*records).where.not(id: attributes["id"]).exists?
+
+      MergeSuggestion.find_or_initialize_by(id: attributes["id"]).update!(attributes.except("id"))
+    end
+
+    suggestion = MergeSuggestion.of_pair(@kept, @other).first_or_initialize(record: @kept, other_record: @other)
+    suggestion.reason ||= MergeSuggestion::REASONS.fetch(@data["reason"].to_sym, MergeSuggestion::REASONS[:merged_by_hand])
+    suggestion.update!(state: :not_same)
   end
 
   # A field the Merge took from the other side goes back, unless it has changed since.

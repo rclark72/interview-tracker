@@ -1,5 +1,5 @@
-# An Opportunity, Company or Contact, which can have Suggested changes waiting on its fields: from
-# an Email about an Opportunity, or from a Merge that left a conflict
+# An Opportunity, Company, Agency or Contact, which can have Suggested changes waiting on its
+# fields: from an Email about an Opportunity, or from a Merge that left a conflict
 # (docs/adr/0004-every-merge-automatic-and-undoable.md).
 module HasSuggestedChanges
   extend ActiveSupport::Concern

@@ -53,7 +53,7 @@ RSpec.describe Merge do
       HandMerge.new(kept, other).merge!
       Merge.sole.undo!
 
-      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ kept, other ], state: "not_same")
+      expect(MergeSuggestion.sole).to have_attributes(records: [ kept, other ], state: "not_same")
       expect(AutomaticMerge.merge_if_sure!(kept.reload, other.reload, revealed: false)).to be_nil
     end
 
@@ -145,6 +145,23 @@ RSpec.describe Merge do
       HandMerge.new(kept, other).merge!
 
       expect(Company.named("Northwind Freight")).to be_nil
+    end
+
+    it "answers the pair's Merge suggestion, carries the other's over, and gives them back on Undo" do
+      pair = MergeSuggestion.of_pair(kept, other).sole
+      third = Company.create!(name: "Freightways")
+      carried = MergeSuggestion.suggest!(other, third, reason: :close_names)
+
+      HandMerge.new(kept, other).merge!
+
+      expect(pair.reload).to be_merged
+      expect(carried.reload.records).to eq([ kept, third ])
+
+      Merge.sole.undo!
+
+      expect(pair.reload).to be_not_same
+      expect(carried.reload.records).to eq([ other, third ])
+      expect(carried).to be_open
     end
   end
 

@@ -186,7 +186,7 @@ RSpec.describe AutomaticMerge do
         merge!
         Flag.sole.undo!
 
-        expect(MergeSuggestion.sole).to have_attributes(opportunities: [ kept, other ], state: "not_same")
+        expect(MergeSuggestion.sole).to have_attributes(records: [ kept, other ], state: "not_same")
         expect(described_class.merge_if_sure!(kept.reload, other.reload, revealed: false)).to be_nil
       end
 
@@ -195,10 +195,10 @@ RSpec.describe AutomaticMerge do
         MergeSuggestion.suggest!(other, third, reason: :similar_role)
 
         merge!
-        expect(MergeSuggestion.open.sole.opportunities).to contain_exactly(kept, third)
+        expect(MergeSuggestion.open.sole.records).to contain_exactly(kept, third)
         Flag.sole.undo!
 
-        expect(MergeSuggestion.open.sole.opportunities).to contain_exactly(other, third)
+        expect(MergeSuggestion.open.sole.records).to contain_exactly(other, third)
       end
 
       it "is refused once the kept one has itself been merged away" do
@@ -224,8 +224,8 @@ RSpec.describe AutomaticMerge do
       described_class.sweep_open_suggestions!
 
       expect(same.map { _1.reload.merged_into_id }.compact).to eq([ same.first.id ])
-      expect(MergeSuggestion.find_by(opportunity: same.first)).to be_merged
-      expect(MergeSuggestion.find_by(opportunity: similar.first)).to be_open
+      expect(MergeSuggestion.find_by(record: same.first)).to be_merged
+      expect(MergeSuggestion.find_by(record: similar.first)).to be_open
       expect(Flag.sole.reason).to eq("automatic_merge")
     end
   end

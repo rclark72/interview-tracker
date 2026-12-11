@@ -27,7 +27,8 @@ class SuggestedChange < ApplicationRecord
   # Where it came from: its Email or its Merge.
   def source = merge || email
 
-  # The Opportunity it changes, if it is on one rather than on a Company or a Contact.
+  # The Opportunity it changes, if it is on one rather than on a Company, an Agency or
+  # a Contact.
   def opportunity = (record if record.is_a?(Opportunity))
 
   # The value proposed, a record for a field that points at one.

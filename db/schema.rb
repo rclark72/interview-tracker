@@ -16,6 +16,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "name_key", null: false
+    t.integer "merged_into_id"
+    t.index ["merged_into_id"], name: "index_agencies_on_merged_into_id"
     t.index ["name_key"], name: "index_agencies_on_name_key"
   end
 
@@ -299,17 +301,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
   end
 
   create_table "merge_suggestions", force: :cascade do |t|
-    t.integer "opportunity_id", null: false
-    t.integer "other_opportunity_id", null: false
+    t.integer "record_id", null: false
+    t.integer "other_record_id", null: false
     t.text "reason", null: false
     t.integer "email_id"
     t.string "state", default: "open", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "record_type", null: false
+    t.string "other_record_type", null: false
     t.index ["email_id"], name: "index_merge_suggestions_on_email_id"
-    t.index ["opportunity_id", "other_opportunity_id"], name: "idx_on_opportunity_id_other_opportunity_id_a0040f5287", unique: true
-    t.index ["opportunity_id"], name: "index_merge_suggestions_on_opportunity_id"
-    t.index ["other_opportunity_id"], name: "index_merge_suggestions_on_other_opportunity_id"
+    t.index ["other_record_type", "other_record_id"], name: "idx_on_other_record_type_other_record_id_ba9c835a0e"
+    t.index ["record_type", "record_id", "other_record_id"], name: "index_merge_suggestions_on_pair", unique: true
     t.index ["state"], name: "index_merge_suggestions_on_state"
   end
 
@@ -489,6 +492,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
     t.index ["record_type", "record_id"], name: "index_suggested_changes_on_record"
   end
 
+  add_foreign_key "agencies", "agencies", column: "merged_into_id"
   add_foreign_key "companies", "companies", column: "merged_into_id"
   add_foreign_key "company_profiles", "companies"
   add_foreign_key "contact_addresses", "contacts"
@@ -510,8 +514,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
   add_foreign_key "linkedin_searches", "contacts"
   add_foreign_key "mailbox_cursors", "inboxes"
   add_foreign_key "merge_suggestions", "emails"
-  add_foreign_key "merge_suggestions", "opportunities"
-  add_foreign_key "merge_suggestions", "opportunities", column: "other_opportunity_id"
   add_foreign_key "merges", "emails"
   add_foreign_key "opportunities", "agencies"
   add_foreign_key "opportunities", "companies"

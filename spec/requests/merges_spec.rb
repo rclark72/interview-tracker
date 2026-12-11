@@ -107,6 +107,17 @@ RSpec.describe "Hand merges", type: :request do
         .to eq([ "The Merge brought Northwind (merged with Northwind · Platform Lead) use it · keep mine" ])
     end
 
+    it "shows an Agency's name from the Merge under the Agency" do
+      hays = Agency.create!(name: "Hays")
+      opportunity.update!(agency: hays)
+      HandMerge.new(hays, Agency.create!(name: "Hays Recruitment")).merge!
+
+      get opportunity_path(opportunity)
+
+      expect(under("body"))
+        .to eq([ "The Merge brought Hays Recruitment (merged with Hays Recruitment) use it · keep mine" ])
+    end
+
     it "shows a Contact's name from the Merge under their name in People" do
       jo = Contact.create!(name: "Jo Park")
       joanna = Contact.create!(name: "Joanna Park")

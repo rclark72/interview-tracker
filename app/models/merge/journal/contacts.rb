@@ -4,6 +4,7 @@ class Merge::Journal::Contacts < Merge::Journal
   # The merged Contact's proposed and scheduled Interviews get fresh briefs from the Contact
   # profile kept (section 8).
   def queue_after_merge
+    super
     profile = ContactProfile.find_by(contact_id: @kept.id)
     InterviewerBriefs.write_later(profile) if profile
   end
@@ -11,6 +12,7 @@ class Merge::Journal::Contacts < Merge::Journal
   # Both Contacts' Interviews get fresh briefs, each once: one being written already, such as one
   # put back on an Interview by Undo (InterviewerBriefs.put_on), is left to that.
   def queue_after_undo
+    super
     [ @kept, @other ].each do |contact|
       profile = ContactProfile.find_by(contact_id: contact.id) or next
       InterviewerBriefs.write_later(profile, on: contact.interviews.where.not(id: profile.briefs.writing.select(:interview_id)))

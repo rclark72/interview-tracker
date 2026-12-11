@@ -1,7 +1,7 @@
 # Hand merges (release one spec, section 12), one nested controller per kind: Opportunities,
-# Companies and Contacts. Without an other_id it shows cards to pick the other record from; with
-# one it shows a single confirm screen: which one carries on, what it takes from the other, and
-# which conflicts become Suggested changes. No details are picked
+# Companies, Agencies and Contacts. Without an other_id it shows cards to pick the other record
+# from; with one it shows a single confirm screen: which one carries on, what it takes from the
+# other, and which conflicts become Suggested changes. No details are picked
 # (docs/adr/0004-every-merge-automatic-and-undoable.md); the one question left is which of two
 # Contacts' different confirmed Contact profiles is theirs. Opened from a link into the merge
 # dialog it renders inside the dialog's frame; visited directly it is a page. Subclasses name the

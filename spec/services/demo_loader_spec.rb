@@ -80,7 +80,7 @@ RSpec.describe DemoLoader do
     expect(change.proposed_value).not_to eq(change.record[change.field_name])
 
     suggestion = MergeSuggestion.open.sole
-    expect(AutomaticMerge.sure?(*suggestion.opportunities, revealed: false)).to be(false)
+    expect(AutomaticMerge.sure?(*suggestion.records, revealed: false)).to be(false)
   end
 
   it "has open Follow-ups of every kind, one of them overdue" do

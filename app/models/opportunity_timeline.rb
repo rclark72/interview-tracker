@@ -1,7 +1,7 @@
 # The Opportunity page's timeline, newest first: its Emails, Stage changes, Interviews and closed
 # Follow-ups, the last at the time they closed, and the Merges not undone that it, its Company or
-# anyone taking part in it carried on from. Companies and Contacts have no page of their own, so
-# their history is on the pages of the Opportunities they are on (a Company or Contact on none has
+# Agency or anyone taking part in it carried on from. Companies, Agencies and Contacts have no page
+# of their own, so their history is on the pages of the Opportunities they are on (one on none has
 # theirs on the Review list: Merge.in_no_history).
 class OpportunityTimeline
   Entry = Data.define(:at, :kind, :item)

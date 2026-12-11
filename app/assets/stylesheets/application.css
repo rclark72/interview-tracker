@@ -262,7 +262,8 @@ form.inline { display: inline; }
 /* Hand merges */
 .card.merge-target { outline: 2px dashed var(--hot); outline-offset: 2px; }
 /* Hand merge: a dialog over the page it was opened from, or the same box as a page of its own.
-   The picker shows Home board cards; the compare view puts the two side by side, a row per field. */
+   The picker shows Home board cards; the confirm screen shows the two side by side and what the
+   Merge fills in and leaves as Suggested changes. */
 dialog.mg-dialog { padding: 0; border: 0; background: none; width: min(880px, calc(100vw - 24px)); max-height: calc(100vh - 48px); color: var(--ink); }
 .mg-page { padding: 24px 12px; }
 .mg-page .mg { margin: 0 auto; width: min(880px, 100%); }

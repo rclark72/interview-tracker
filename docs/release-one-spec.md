@@ -55,7 +55,7 @@ amended by later tickets.
 | **Opportunity** | Stage, Company (may be blank), Agency (optional), Role fields, offer note (free text), notes (free text), merged-into pointer | has many Stage changes, Interviews, Participants, Follow-ups, Emails |
 | **Role** (fields on Opportunity) | title, level, location, remote, employment type (full-time, contract, contract-to-hire), compensation as stated, posting link, other details | not its own table |
 | **Company** | name, email domains (several), merged-into pointer | has many Opportunities |
-| **Agency** | name, email domains | has many Opportunities |
+| **Agency** | name, email domains, merged-into pointer | has many Opportunities |
 | **Contact** | name, email addresses (zero or more), current Company or Agency as a hint, merged-into pointer | has many Participants |
 | **Participant** | part (recruiter, hiring manager, interviewer) | joins a Contact to an Opportunity |
 | **Interview** | kind (phone screen, technical, onsite, other), status (proposed, scheduled, cancelled, done), start time with zone (blank when proposed), duration, calendar UID when from an invite, notes | belongs to an Opportunity; has many Contacts |
@@ -64,7 +64,7 @@ amended by later tickets.
 | **Locked field** | record, field name | marks a field the owner edited |
 | **Suggested change** | record, field, proposed value, source Email or Merge, state | for the Review list |
 | **Flag** | the change made (record, before and after), reason, source Email, state (open, confirmed, undone) | for the Review list |
-| **Merge suggestion** | two Opportunities, reason, state | for the Review list |
+| **Merge suggestion** | two Opportunities, two Companies, two Agencies or two Contacts, reason, state (open, merged, not the same) | for the Review list |
 | **Merge** | the record that carried on and the one merged away, by hand or automatic, source Email, what moved, state (merged, undone) | for Undo |
 | Setting | Quiet period per Stage, LLM keys per provider (encrypted), model in use | singleton |
 
@@ -74,8 +74,12 @@ Rules that belong to the model:
   Rejected and Withdrawn are final. Declining a Prospect makes it Withdrawn.
 - A Company is recognised by its own domains, never by an ATS or a personal mail domain.
 - Reapplying after an Opportunity closes starts a new Opportunity.
-- Duplicate Companies and Contacts are merged by hand only. Duplicate Opportunities are merged by
-  hand, or automatically when the tracker is sure (see [ADR 0002](adr/0002-automatic-merges.md)).
+- Duplicate Opportunities, Companies and Contacts are merged by hand, from a Merge suggestion or
+  without one; duplicate Agencies only from a Merge suggestion until ADR 0004's slice M3
+  (https://github.com/rclark72/interview-tracker/issues/200) adds their other ways in. Duplicate
+  Opportunities are also merged automatically when the tracker is sure (see
+  [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR 0002's rules for
+  them).
   A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
   Every merge, by hand or automatic, is recorded and can be undone with no time limit (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the merged-away record, which is
@@ -261,7 +265,16 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
   either side. A merge settles fields as every Merge does (section 12).
   Otherwise a **Merge suggestion** when two open Opportunities share a Company and have similar
   Role titles, or a newly revealed Company already has an open Opportunity. See
-  [ADR 0002](adr/0002-automatic-merges.md).
+  [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR 0002's rules for
+  Opportunities.
+- A **Merge suggestion** too, whenever a record is made or changed (by email or by hand), for two
+  Companies or two Agencies whose names are close but not the same once case, punctuation and
+  legal suffixes are ignored (every word of one is in the other: "Acme" and "Acme Robotics"); two
+  Contacts at one Company or Agency with the same first name, one known by first name only; and
+  two Contacts at one Company or Agency with the same full name whose confirmed Contact profiles
+  differ, which are never merged automatically (see
+  [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)). Not the same keeps a pair apart for
+  good: it is never suggested again nor merged automatically.
 
 ## 10. Follow-ups
 
@@ -329,7 +342,8 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   until the Opportunity reaches Interviewing, then phone screens under Screening and every other
   kind under Interviewing. A closed
   Opportunity ends on a red (Rejected) or grey (Withdrawn, Ghosted) marker.
-- Main column: its review items; What's next (Follow-ups with source and due date, Done / Not
+- Main column: its review items, Merge suggestions about its Company, its Agency or anyone taking
+  part in it included; What's next (Follow-ups with source and due date, Done / Not
   needed, Reopen, "Add a follow-up"); Interview cards (kind, time, people, notes, .ics download);
   Notes (free text: prep, and anything about the Company); the timeline of Emails, Stage changes,
   Interviews, closed Follow-ups and Merges ("Merged with X · Undo") of this Opportunity, its
@@ -368,12 +382,16 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   unlocks it.
 - A Suggested change shows under its field as "Email says X: use it / keep mine" ("The Merge
   brought X" for one a Merge left), and on the Review list with its source Email or Merge. A
-  Company's name shows its own under the Company name, and a Contact's name under that person in
-  People and on each Interview. When both an Email and a Merge have one open on a field, the
+  Company's name shows its own under the Company name, an Agency's name under the Agency, and a
+  Contact's name under that person in People and on each Interview. When both an Email and a Merge have one open on a field, the
   newest of each shows. Undoing a Merge removes the Suggested changes it left, and puts back the
   value of one the owner used unless the field has changed since.
 - Review list drawer: Flags (Confirm / Undo), Suggested changes (Use it / Keep mine), Merge
-  suggestions (Merge… / Not the same), each linking to its Opportunity and source Email.
+  suggestions (Merge… / Not the same), each linking to its Opportunity and source Email. A Merge
+  suggestion of two Companies, Agencies or Contacts names them instead ("Companies: Acme and Acme
+  Robotics", "Contacts at Acme: Sarah (sarah@acme.example) and Sarah Chen"), and Merge… opens that
+  kind's merge. An Opportunity's page shows, among its review items, the Merge suggestions about
+  its Company, its Agency and anyone taking part in it too.
 - A hand merge opens as a dialog over the page it starts from (the address also works as a page).
   Picking the other record shows Home board cards: Suggested first with the reason, then the same
   Company, then everything else, with a search box. Then one confirm screen shows which one
@@ -386,9 +404,10 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   as furthest, Ghosted as just short of the Stage it came from), and its Stage is shown, not
   picked. The only question is which Contact profile is theirs, when two Contacts each have a
   different confirmed one. Merging closes the dialog and leaves the owner where they were. Hand
-  merges also exist for Companies and Contacts.
+  merges also exist for Companies, Contacts and, from a Merge suggestion only for now, Agencies;
+  every kind follows the same rules.
 - Every merge can be undone from the timeline ("Merged with X · Undo"), and an Automatic merge also
-  from its Flag; either Undo answers both. A merge of a Company or Contact that is on no
+  from its Flag; either Undo answers both. A merge of a Company, Agency or Contact that is on no
   Opportunity any more, so on no timeline, shows at the foot of the Review list drawer instead,
   under "Merges on no Opportunity", not counted among the items waiting.
 - Filtered emails have a page: sender, subject, date, the rule, and "Check this email".

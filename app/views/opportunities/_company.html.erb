@@ -27,6 +27,7 @@
       <%= [ *company&.domain_names, ("via #{opportunity.agency.name}" if opportunity.agency) ].compact.join(" · ") %>
     </div>
     <%= render "suggested_changes/under_field", record: opportunity, field: "agency" %>
+    <% if opportunity.agency %><%= render "suggested_changes/under_field", record: opportunity.agency, field: "name" %><% end %>
   </div>
 </div>
 <% if company %><%= render "opportunities/profile", company: %><% end %>
