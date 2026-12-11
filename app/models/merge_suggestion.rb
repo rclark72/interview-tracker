@@ -24,6 +24,8 @@ class MergeSuggestion < ApplicationRecord
   validate :two_different_opportunities
 
   scope :involving, ->(opportunity) { where(opportunity:).or(where(other_opportunity: opportunity)) }
+  # The pair of the two Opportunity ids, in either order: as stored, the lower first.
+  scope :of_pair, ->(first_id, second_id) { where(opportunity_id: [ first_id, second_id ].min, other_opportunity_id: [ first_id, second_id ].max) }
 
   # Suggests merging two Opportunities for one of the REASONS unless the pair was already
   # suggested, in any state. Returns the new suggestion, or nil.

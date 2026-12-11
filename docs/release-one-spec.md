@@ -378,7 +378,9 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   shown, not picked. Merging closes the dialog and leaves the owner where they were. Hand merges
   also exist for Companies and Contacts.
 - Every merge can be undone from the timeline ("Merged with X · Undo"), and an Automatic merge also
-  from its Flag; either Undo answers both.
+  from its Flag; either Undo answers both. A merge of a Company or Contact that is on no
+  Opportunity any more, so on no timeline, shows at the foot of the Review list drawer instead,
+  under "Merges on no Opportunity", not counted among the items waiting.
 - Filtered emails have a page: sender, subject, date, the rule, and "Check this email".
 
 ## 13. Replay and evaluation

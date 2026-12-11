@@ -62,7 +62,13 @@ class HandMerge
     )
   }.freeze
 
-  attr_reader :kept, :other, :kind, :settled_profile, :recorded
+  # Who made a Merge, and why: the owner by hand, or the tracker on its own (AutomaticMerge) from
+  # an Email. reason: one of MergeSuggestion::REASONS, for the Merge suggestion that marks two
+  # Opportunities not the same once the Merge is undone.
+  Origin = Data.define(:automatic, :email, :reason)
+  BY_HAND = Origin.new(automatic: false, email: nil, reason: :merged_by_hand)
+
+  attr_reader :kept, :other, :kind, :settled_profile
 
   # A merge of two records where the right one carries on: of two Opportunities, the one whose
   # Stage is furthest along, or the older one when neither is further; of two Companies or two
@@ -107,12 +113,15 @@ class HandMerge
   end
 
   # picks: field => "kept" or "other". A field left out, or one that is not pickable, takes its
-  # default pick. Returns the kept record; recorded is the Merge.
-  def merge!(picks = {}) = perform(picks, automatic: false)
+  # default pick. Returns the Merge. ADR 0004 drops the picks; they stay until slice M2
+  # (https://github.com/rclark72/interview-tracker/issues/199) replaces the picker.
+  def merge!(picks = {}) = perform(picks, BY_HAND)
 
   # The same, made by the tracker on its own (AutomaticMerge). email: the Email that showed the
   # two are the same; reason: one of MergeSuggestion::REASONS.
-  def merge_automatically!(picks, email:, reason:) = perform(picks, automatic: true, email:, reason:)
+  def merge_automatically!(picks, email:, reason:)
+    perform(picks, Origin.new(automatic: true, email:, reason:))
+  end
 
   # The associations whose rows move from the other record to the kept one with the rest.
   def moving_associations
@@ -123,15 +132,17 @@ class HandMerge
 
   private
 
-  def perform(picks, automatic:, email: nil, reason: nil)
+  # Moves everything and records the Merge, then queues what its kind queues after a Merge
+  # (Merge::Journal#queue_after_merge). Besides moving rows, two Contacts' Contact profiles become
+  # one, and two Interviews of one Opportunity that are the same conversation become one.
+  def perform(picks, origin)
     from_other = differences.select do |difference|
       pick = difference.pickable? ? picks.fetch(difference.field, difference.default_pick) : difference.default_pick
       pick.to_s == "other"
     end
 
-    moving_contacts = other.contacts.ids if kept.is_a?(Company)
-    kept.transaction do
-      journal = Merge::Journal.before(self, reason:)
+    merge = kept.transaction do
+      journal = Merge::Journal.before(self, reason: origin.reason)
       move_associations
       merge_profiles(from_other) if kept.is_a?(Contact)
       InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
@@ -139,19 +150,11 @@ class HandMerge
       MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
       take_values(from_other)
       finish_other
-      @recorded = Merge.create!(kept:, other:, automatic:, email:, journal: journal.after!.to_h)
+      Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h)
     end
-    # The merged Contact's proposed and scheduled Interviews get fresh briefs from the Contact
-    # profile kept (contact profiles spec, section 8).
-    profile = ContactProfile.find_by(contact_id: kept.id) if kept.is_a?(Contact)
-    InterviewerBriefs.write_later(profile) if profile
-    # The merged Company may now have other domains, so its Company profile is looked up again.
-    kept.look_up_profile_later if kept.is_a?(Company)
-    # A Company merge isn't a Company change: no Contact is searched again, but one the kept
-    # Company's LinkedIn page makes due a search is searched as usual (contact profiles spec,
-    # section 4).
-    Contact.where(id: moving_contacts).find_each { LinkedinSearch.start_if_due(_1) } if moving_contacts
+    Merge::Journal.of(merge).queue_after_merge
     kept.reload
+    merge
   end
 
   def stage_difference(kept_value, other_value)
@@ -184,6 +187,8 @@ class HandMerge
     LinkedinSearch.merged!(kept, other)
   end
 
+  # Each side's copy of what moved is read afresh, so neither is validated against rows it no
+  # longer has.
   def move_associations
     moving_associations.each do |reflection|
       moving = other.association(reflection.name).scope.unscope(:order)
@@ -193,6 +198,7 @@ class HandMerge
       end
       moving.update_all(reflection.foreign_key => kept.id)
       kept.association(reflection.name).reset
+      other.association(reflection.name).reset
     end
   end
 

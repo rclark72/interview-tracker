@@ -42,12 +42,11 @@ class Flag < ApplicationRecord
   validates :field_name, presence: true, if: -> { field? || stage? }
   validates :email, presence: true, unless: -> { quiet_period? || profile? || merged? || folded? }
 
-  # The Opportunity the owner opens to see this change: the record itself, an Interview's own
-  # Opportunity, else the Opportunity the Email gave this Company or Agency to.
+  # The Opportunity the owner opens to see this change: the record itself, a Merge's or an
+  # Interview's own Opportunity, else the Opportunity the Email gave this Company or Agency to.
   def opportunity
     return record if record.is_a?(Opportunity)
-    return record.kept.kept_opportunity if record.is_a?(Merge)
-    return record.opportunity if record.is_a?(Interview)
+    return record.opportunity if record.is_a?(Merge) || record.is_a?(Interview)
     return record.opportunities.first unless email
 
     email.opportunities.find { _1.public_send(organization_key) == record_id } || record.opportunities.first

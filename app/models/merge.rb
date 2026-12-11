@@ -17,20 +17,37 @@ class Merge < ApplicationRecord
 
   enum :state, STATES, validate: true
 
+  # The Merges not undone that the history on opportunity's page shows: those it carried on from,
+  # or its Company did, or anyone taking part in it.
+  def self.in_history_of(opportunity)
+    merged.where(kept: opportunity)
+          .or(merged.where(kept: Company.where(id: opportunity.company_id)))
+          .or(merged.where(kept: Contact.taking_part_in(Opportunity.where(id: opportunity.id))))
+  end
+
+  # The Merges not undone whose Company or Contact that carried on is on no Opportunity now, so
+  # no history shows them; the Review list does instead. One whose record that carried on has
+  # since been merged away itself waits for that Merge to be undone first.
+  def self.in_no_history
+    live = Opportunity.unmerged
+    merged.where(kept: Company.unmerged.where.not(id: live.where.not(company_id: nil).select(:company_id)))
+          .or(merged.where(kept: Contact.unmerged.where.not(id: Contact.taking_part_in(live).select(:id))))
+  end
+
   # Whether the pair was called not the same: the owner said so of a Merge suggestion, or a Merge
   # of the two was undone.
   def self.not_same?(first, second)
     return true if undone.where(kept: first, other: second).or(undone.where(kept: second, other: first)).exists?
-    return false unless first.is_a?(Opportunity)
 
-    MergeSuggestion.not_same.exists?(opportunity_id: [ first.id, second.id ].min, other_opportunity_id: [ first.id, second.id ].max)
+    first.is_a?(Opportunity) && MergeSuggestion.not_same.of_pair(first.id, second.id).exists?
   end
 
-  # The merged-away record's name. A Contact known only by email address gave theirs to the kept
-  # one, so it is read from the journal.
-  def other_display_name
-    other.display_name || ContactAddress.where(id: journal.dig("rows", "addresses")).pick(:address)
-  end
+  # The Opportunity the Merge is about, for its Flag: the one that carried on, wherever it went
+  # since. Merges of Companies and Contacts are about none.
+  def opportunity = (kept.kept_opportunity if kept.is_a?(Opportunity))
+
+  # The email addresses the merged-away record had: a Contact gave theirs to the kept one.
+  def other_addresses = Journal.of(self).other_addresses
 
   # Splits the two apart again, and answers its open Flag. Refused once the kept record has
   # itself been merged away.
@@ -40,27 +57,12 @@ class Merge < ApplicationRecord
       raise Flag::CannotUndo, "#{kept.display_name} has been merged into another #{kept.model_name.human.titleize} since"
     end
 
+    moved = Journal.of(self)
     transaction do
-      Journal.new(kept, other, journal).split!
+      moved.split!
       update!(state: :undone)
       flags.open.update_all(state: "undone", updated_at: Time.current)
     end
-    after_undo
-  end
-
-  private
-
-  # What a Merge queues afterwards, it queues again for the two now apart: the kept Company's
-  # profile is looked up again for the domains it has left, and both Contacts' Interviews get fresh
-  # Interviewer briefs (contact profiles spec, section 8).
-  def after_undo
-    case kept
-    when Company then kept.look_up_profile_later
-    when Contact
-      [ kept, other ].each do |contact|
-        profile = ContactProfile.find_by(contact_id: contact.id)
-        InterviewerBriefs.write_later(profile) if profile
-      end
-    end
+    moved.queue_after_undo
   end
 end

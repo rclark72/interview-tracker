@@ -2,6 +2,8 @@ require "rails_helper"
 
 # Every Merge is recorded and can be undone, whoever made it (docs/adr/0004-every-merge-automatic-and-undoable.md).
 RSpec.describe Merge do
+  include ActiveJob::TestHelper
+
   let(:quarry) { Company.create!(name: "Quarry Labs") }
 
   describe "a hand merge of two Opportunities" do
@@ -86,6 +88,21 @@ RSpec.describe Merge do
       expect(jo.reload.employer).to eq(other)
     end
 
+    it "leaves what arrived since on the kept one" do
+      HandMerge.new(kept, other).merge!
+      kept.reload.add_domain("northwind.io")
+      kept.save!
+      later = Opportunity.start!(company: kept, role_title: "Data Engineer")
+      OpportunityEmail.create!(opportunity: later, email: Email.create!(email_attributes(from_address: "talent@northwind.io")))
+
+      Merge.sole.undo!
+
+      expect(kept.reload.domain_names).to contain_exactly("northwind.example", "northwind.io")
+      expect(kept.opportunities).to contain_exactly(mine, later)
+      expect(other.reload.domain_names).to eq([ "northwindfreight.example" ])
+      expect(other.opportunities).to contain_exactly(theirs)
+    end
+
     it "marks the pair not the same" do
       HandMerge.new(kept, other).merge!
       Merge.sole.undo!
@@ -140,6 +157,31 @@ RSpec.describe Merge do
 
       expect(profile.reload.contact).to eq(other)
       expect(kept.reload.profile).to be_nil
+    end
+
+    it "merges and gives back a Contact known only by address, read afresh" do
+      address_only = Contact.new.tap { _1.add_address("jo.park@gmail.example") }.tap(&:save!)
+
+      HandMerge.new(Contact.find(kept.id), Contact.find(address_only.id)).merge!
+
+      expect(address_only.reload.merged_into).to eq(kept)
+      Merge.sole.undo!
+      expect(address_only.reload).to have_attributes(merged_into: nil, addresses: [ have_attributes(address: "jo.park@gmail.example") ])
+    end
+
+    it "writes each Interviewer brief once when it is undone, a failed one included" do
+      apify_setting
+      llm_setting
+      screen = quarry_opportunity.interviews.create!(kind: :technical, status: :proposed, contacts: [ kept, other ])
+      other.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found,
+                            raw: apify_record("a-full-profile"), web_findings_status: :found)
+      HandMerge.new(kept, other).merge!
+      InterviewerBrief.sole.update!(status: :failed)
+      clear_enqueued_jobs
+
+      Merge.sole.undo!
+
+      expect(WriteInterviewerBriefJob).to have_been_enqueued.once.with(InterviewerBrief.find_by!(interview: screen, contact_profile: other.reload.profile))
     end
 
     it "is never found by name once merged away" do

@@ -16,8 +16,8 @@ class MergesController < ApplicationController
 
     pickable = @merge.differences.select(&:pickable?).map(&:field)
     picks = params.fetch(:picks, {}).permit(*pickable).to_h
-    kept = @merge.merge!(picks)
-    redirect_to return_to || after_merge_path(kept), notice: "Merged."
+    merge = @merge.merge!(picks)
+    redirect_to return_to || after_merge_path(merge.kept), notice: "Merged."
   rescue ActiveRecord::RecordInvalid => error
     redirect_to url_for(other_id: @other.id, from: params[:from], action: :new), alert: error.record.errors.full_messages.to_sentence
   end

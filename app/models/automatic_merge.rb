@@ -10,8 +10,12 @@
 # a Merge suggestion.
 #
 # The merge is a HandMerge with the default picks, except that a Locked field keeps the owner's
-# value. It is recorded as a Merge, like every other, and leaves a Flag; undoing either splits the
-# two apart again (Merge#undo!).
+# value. ADR 0004 drops the picks and the locked-conflict exception; both stay until slice M2
+# (https://github.com/rclark72/interview-tracker/issues/199) turns conflicts into Suggested
+# changes, as until then only the owner can pick between two locked values.
+#
+# It is recorded as a Merge, like every other, and leaves a Flag; undoing either splits the two
+# apart again (Merge#undo!).
 class AutomaticMerge
   # Merges the two when sure, returning the Merge, else nil. revealed: an Email has just revealed
   # the Company of one of them.
@@ -20,8 +24,7 @@ class AutomaticMerge
 
     hand = HandMerge.between(first, second)
     Merge.transaction do
-      hand.merge_automatically!(picks(hand), email:, reason: revealed ? :revealed_company : :similar_role)
-      hand.recorded.tap do |merge|
+      hand.merge_automatically!(picks(hand), email:, reason: revealed ? :revealed_company : :similar_role).tap do |merge|
         Flag.create!(record: merge, change_kind: :merged, reason: :automatic_merge, email:)
       end
     end

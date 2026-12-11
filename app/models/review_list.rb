@@ -1,5 +1,7 @@
 # Everything waiting on the owner (release one spec, section 12): open Flags, Suggested changes
-# and Merge suggestions, oldest first within each group.
+# and Merge suggestions, oldest first within each group. Below them, not counted as waiting, the
+# Merges of Companies and Contacts that are on no Opportunity now, so that each can still be
+# undone (Merge.in_no_history).
 class ReviewList
   def flags
     @flags ||= Flag.open.includes(:record, email: :opportunities).order(:id).to_a
@@ -11,6 +13,10 @@ class ReviewList
 
   def merge_suggestions
     @merge_suggestions ||= MergeSuggestion.open.includes(:opportunity, :other_opportunity, :email).order(:id).to_a
+  end
+
+  def merges_in_no_history
+    @merges_in_no_history ||= Merge.in_no_history.includes(:kept, :other).order(:id).to_a
   end
 
   def count
@@ -39,11 +45,12 @@ class ReviewList
     self.class::Scoped.new(
       flags: flags.select { _1.opportunity&.id == opportunity.id },
       suggested_changes: suggested_changes.select { _1.record == opportunity },
-      merge_suggestions: merge_suggestions.select { _1.opportunities.include?(opportunity) }
+      merge_suggestions: merge_suggestions.select { _1.opportunities.include?(opportunity) },
+      merges_in_no_history: []
     )
   end
 
-  Scoped = Data.define(:flags, :suggested_changes, :merge_suggestions) do
+  Scoped = Data.define(:flags, :suggested_changes, :merge_suggestions, :merges_in_no_history) do
     def count = flags.size + suggested_changes.size + merge_suggestions.size
     def empty? = count.zero?
   end

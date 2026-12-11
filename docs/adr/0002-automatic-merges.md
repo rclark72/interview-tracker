@@ -1,7 +1,9 @@
 # Opportunities can merge automatically
 
 Superseded by [ADR 0004](0004-every-merge-automatic-and-undoable.md): every Merge, hand merges
-included, can now be undone.
+included, can now be undone. This ADR stays until ADR 0004's last slice (M8,
+https://github.com/rclark72/interview-tracker/issues/205) deletes it, because code and specs still
+cite it for the Opportunity rules, which ADR 0004 keeps unchanged.
 
 Release one merged duplicates by hand only, and a merge could not be undone, so the tracker never
 risked combining two real openings. In practice the owner kept merging the same obvious duplicates

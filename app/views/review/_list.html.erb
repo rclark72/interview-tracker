@@ -67,3 +67,16 @@
     <% end %>
   </section>
 <% end %>
+
+<% if items.merges_in_no_history.any? %>
+  <section class="rv-group" aria-labelledby="<%= prefix %>-merged">
+    <h3 id="<%= prefix %>-merged">Merges on no Opportunity</h3>
+    <p class="sm mute">These Companies and Contacts are on no Opportunity now, so their merges show here.</p>
+    <% items.merges_in_no_history.each do |merge| %>
+      <div class="ri" id="<%= prefix %>-<%= dom_id(merge) %>">
+        <div class="sm mute"><%= merge_label(merge.kept) %></div>
+        <div><%= render "opportunities/timeline_merge", item: merge %></div>
+      </div>
+    <% end %>
+  </section>
+<% end %>
