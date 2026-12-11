@@ -117,6 +117,36 @@ RSpec.describe ExtractionApplier do
       expect(Flag.count).to eq(0)
     end
 
+    it "makes one Company of names that differ only in legal suffix, punctuation and case (ADR 0004)" do
+      acme.destroy!
+      names = [ "Acme", "Acme, Inc.", "ACME Inc" ]
+
+      opportunities = names.map { |name| apply(entry(company: { "name" => name, "domain" => nil }), to: email).sole }
+
+      expect(Company.sole).to have_attributes(name: "Acme")
+      expect(opportunities.map(&:company).uniq).to eq([ Company.sole ])
+      expect(Flag.where(reason: "new_company").count).to eq(1)
+    end
+
+    it "keeps a Company whose name is only punctuation, and finds it by that name again" do
+      acme.destroy!
+
+      opportunities = 2.times.map { apply(entry(company: { "name" => "—", "domain" => nil }), to: email).sole }
+
+      expect(Company.sole).to have_attributes(name: "—")
+      expect(opportunities.map(&:company).uniq).to eq([ Company.sole ])
+    end
+
+    it "finds an Agency by name with a legal suffix and punctuation aside" do
+      hunters = Agency.create!(name: "Hunters Recruitment Ltd.")
+
+      opportunity = apply(entry(company: { "name" => nil, "domain" => nil },
+                                agency: { "name" => "Hunters Recruitment, LTD", "domain" => nil })).sole
+
+      expect(opportunity.agency).to eq(hunters)
+      expect(Agency.count).to eq(1)
+    end
+
     it "never keeps an applicant tracking or personal mail domain on a Company" do
       opportunity = apply(entry(company: { "name" => "Globex", "domain" => "gmail.com" })).sole
 
@@ -440,6 +470,14 @@ RSpec.describe ExtractionApplier do
       hunters = Agency.create!(name: "Hunters")
 
       apply(entry(match: opportunity.id, participants: [ person("Pat", "pat@gmail.com", works_for: "hunters") ]))
+
+      expect(Contact.sole.employer).to eq(hunters)
+    end
+
+    it "knows who they work for by name with a legal suffix and punctuation aside" do
+      hunters = Agency.create!(name: "Hunters Ltd.")
+
+      apply(entry(match: opportunity.id, participants: [ person("Pat", "pat@gmail.com", works_for: "HUNTERS") ]))
 
       expect(Contact.sole.employer).to eq(hunters)
     end

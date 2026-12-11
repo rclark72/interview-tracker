@@ -12,11 +12,11 @@ RSpec.describe "Naming a Company by hand", type: :request do
     expect(opportunity.display_name).to eq("Quarry Labs")
   end
 
-  it "uses the Company already called that, case aside" do
+  it "uses the Company already called that, case, punctuation and legal suffix aside" do
     quarry = Company.create!(name: "Quarry Labs")
     opportunity = Opportunity.start!(stage: "applied")
 
-    expect { patch opportunity_company_path(opportunity), params: { value: "quarry labs" } }
+    expect { patch opportunity_company_path(opportunity), params: { value: "quarry labs, inc." } }
       .not_to change(Company, :count)
     expect(opportunity.reload.company).to eq(quarry)
   end
@@ -41,11 +41,19 @@ RSpec.describe "Naming a Company by hand", type: :request do
     expect(company.reload.name).to eq("Quarry Labs")
   end
 
+  it "renames a Company to its own name with a legal suffix" do
+    company = Company.create!(name: "Quarry Labs")
+
+    patch company_path(company), params: { value: "Quarry Labs, LLC" }
+
+    expect(company.reload.name).to eq("Quarry Labs, LLC")
+  end
+
   it "refuses a rename to another Company's name and points at merging" do
     Company.create!(name: "Quarry Labs")
     company = Company.create!(name: "Quarry")
 
-    patch company_path(company), params: { value: "QUARRY LABS" }
+    patch company_path(company), params: { value: "QUARRY LABS Ltd" }
 
     expect(flash[:alert]).to eq("Name is taken by another Company: merge with it instead")
     expect(company.reload.name).to eq("Quarry")

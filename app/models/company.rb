@@ -1,5 +1,6 @@
 class Company < ApplicationRecord
   include HasEmailDomains
+  include OrganizationName
 
   has_many :opportunities, dependent: :restrict_with_error
   has_many :contacts, as: :employer, dependent: :nullify
@@ -12,12 +13,9 @@ class Company < ApplicationRecord
 
   validates :name, presence: true
 
-  def self.named(name)
-    where("lower(name) = ?", name.to_s.squish.downcase).first
-  end
-
   # The owner corrects the name. It changes on every Opportunity at this Company. Another
-  # Company already called that is the same one, so it is merged instead.
+  # Company already called that, case, punctuation and legal suffix aside (OrganizationName), is
+  # the same one, so it is merged instead. Its own name with another suffix is a plain rename.
   def rename_by_hand!(name)
     name = name.to_s.squish
     other = Company.named(name)
@@ -32,9 +30,10 @@ class Company < ApplicationRecord
   end
 
   # Whether a company LinkedIn names, by name or company page URL, is this one: the same name in any
-  # case, or its Company profile's LinkedIn page (contact profiles spec, section 5).
+  # case, punctuation and legal suffix (OrganizationName), or its Company profile's LinkedIn page
+  # (contact profiles spec, section 5).
   def known_on_linkedin_as?(name:, linkedin_url:)
-    name.to_s.squish.casecmp?(self.name.to_s.squish) || linkedin_page&.casecmp?(linkedin_url.to_s)
+    named?(name) || linkedin_page&.casecmp?(linkedin_url.to_s)
   end
 
   # Its Company profile's LinkedIn page, with no trailing slash; nil while it knows none.

@@ -9,7 +9,8 @@ class ExtractionApplier
   # - The owner is never a Contact.
   # - A Contact whose parts the owner set by hand on that Opportunity is given no other part there.
   # - Who a Contact works for is a hint: the Company or Agency of their address's domain, else the
-  #   one the Email says they work for, when it is known. It follows the latest Email.
+  #   one the Email says they work for, when it is known (by name, as OrganizationName matches
+  #   it). It follows the latest Email.
   class People
     def initialize(opportunity, owner_addresses:)
       @opportunity = opportunity
@@ -94,11 +95,10 @@ class ExtractionApplier
     end
 
     def by_name(works_for)
-      name = works_for.to_s.squish.downcase.presence
-      return unless name
+      return if works_for.blank?
 
-      known = [ @opportunity.company, @opportunity.agency ].compact.find { _1.name.downcase == name }
-      known || Company.find_by("lower(name) = ?", name) || Agency.find_by("lower(name) = ?", name)
+      known = [ @opportunity.company, @opportunity.agency ].compact.find { _1.named?(works_for) }
+      known || Company.named(works_for) || Agency.named(works_for)
     end
 
     def usable_address(address)
