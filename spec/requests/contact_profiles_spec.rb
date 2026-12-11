@@ -262,6 +262,9 @@ RSpec.describe "Contact profiles on the Interview row", type: :request do
     company.profile.update!(linkedin_url: nil)
     company.update!(name: "invented companyname 1")
     expect(person.at_css(".lp-elsewhere")).to be_nil
+
+    company.update!(name: "Invented companyName 1, Inc.")
+    expect(person.at_css(".lp-elsewhere")).to be_nil
   end
 
   it "says it is being looked up" do

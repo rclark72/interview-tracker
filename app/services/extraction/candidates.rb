@@ -65,17 +65,17 @@ class Extraction
       scope.includes(:merged_into).map(&:kept_opportunity).uniq.sort_by(&:id)
     end
 
-    # Names shorter than this are too likely to turn up as ordinary words.
+    # Names whose key (OrganizationName) is shorter than this many characters, spaces included,
+    # are too likely to turn up as ordinary words.
     SHORTEST_NAME = 3
 
-    # Companies whose name the subject or the prepared text names as a whole word, case aside.
+    # Companies whose name the subject or the prepared text names as whole words, with case,
+    # punctuation and legal suffix aside (OrganizationName).
     def named_companies
       text = [ @email.subject, @email.prepared_text ].compact.join("\n")
       return [] if text.blank?
 
-      Company.unmerged.where("length(name) >= ?", SHORTEST_NAME).select do |company|
-        text.match?(/(?<![[:alnum:]])#{Regexp.escape(company.name.squish)}(?![[:alnum:]])/i)
-      end
+      Company.unmerged.where("length(name_key) >= ?", SHORTEST_NAME).select { _1.named_in?(text) }
     end
 
     def organizations(klass)

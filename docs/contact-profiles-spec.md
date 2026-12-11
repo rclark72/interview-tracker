@@ -197,7 +197,8 @@ connection or follower counts, open to work, premium, recommendations or "people
 it and makes no Suggested change. The owner can't edit a Contact profile.
 
 **"LinkedIn says they work at X"**: shown at the top of the profile when its current company is
-neither the Contact's Company's name nor its LinkedIn URL, with "Not them".
+neither the Contact's Company's name (case, punctuation and legal suffixes such as "Inc" aside, as
+the tracker matches Company names) nor its LinkedIn URL, with "Not them".
 
 **Looking up**: a background job (`LookUpContactProfileJob`, like `LookUpCompanyProfileJob`) runs
 the full-profile actor. **Look up again** replaces the raw record, columns, photo and web findings

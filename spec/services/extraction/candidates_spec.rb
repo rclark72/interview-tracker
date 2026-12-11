@@ -114,6 +114,17 @@ RSpec.describe Extraction::Candidates do
       expect(described_class.for(email(from_address: "jo@board.example", subject: "Acme news")).opportunities).to eq([])
     end
 
+    it "knows a Company the text names without its legal suffix or punctuation (ADR 0004)" do
+      initech = company("Initech, Inc.", "initech.example")
+      theirs = Opportunity.start!(stage: :screening, company: initech)
+      Opportunity.start!(company: company("Inc", "inc.example"))
+
+      from_board = email(from_address: "jobs@board.example", subject: "Application sent",
+                         prepared_text: "Your application was sent to INITECH.")
+
+      expect(described_class.for(from_board).opportunities).to eq([ theirs ])
+    end
+
     it "is empty when nobody on the Email is known" do
       Opportunity.start!(company: acme)
 

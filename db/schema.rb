@@ -10,11 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_184924) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_185751) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "name_key", null: false
+    t.index ["name_key"], name: "index_agencies_on_name_key"
   end
 
   create_table "companies", force: :cascade do |t|
@@ -22,7 +24,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_184924) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "merged_into_id"
+    t.string "name_key", null: false
     t.index ["merged_into_id"], name: "index_companies_on_merged_into_id"
+    t.index ["name_key"], name: "index_companies_on_name_key"
   end
 
   create_table "company_profiles", force: :cascade do |t|

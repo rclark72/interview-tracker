@@ -167,14 +167,15 @@ class ExtractionApplier
     opportunity
   end
 
-  # A Company or Agency by its own domain, then by name, else a new one with a Flag.
+  # A Company or Agency by its own domain, then by name with case, punctuation and legal suffix
+  # aside (OrganizationName, ADR 0004), else a new one with a Flag.
   def organization(klass, found, reason:)
     name = found&.dig("name").presence
     domain = found&.dig("domain").presence
     return if name.nil? && domain.nil?
 
     record = (klass.for_domain(domain) if domain)
-    record ||= klass.where("lower(name) = ?", name.downcase).first if name
+    record ||= klass.named(name) if name
     return add_domain(record, domain) if record
     return if name.nil?
 
