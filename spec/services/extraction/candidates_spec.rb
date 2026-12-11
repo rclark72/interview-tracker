@@ -99,6 +99,21 @@ RSpec.describe Extraction::Candidates do
       expect(described_class.for(email(from_address: recruiter.addresses.first.address)).opportunities).to eq([ undisclosed ])
     end
 
+    it "shortlists the open Opportunities of a Company the subject or text names, as a whole word" do
+      clover = company("Clover Health", "cloverhealth.example")
+      theirs = Opportunity.start!(stage: :screening, company: clover)
+      Opportunity.start!(company: company("Acm", "acm.example"))
+
+      from_agency = email(from_address: "interviews@agency.example",
+                          subject: "Your interview at clover health is complete")
+      from_board = email(from_address: "jobs@board.example", subject: "Application sent",
+                         prepared_text: "Your application was sent to Clover Health.")
+
+      expect(described_class.for(from_agency).opportunities).to eq([ theirs ])
+      expect(described_class.for(from_board).opportunities).to eq([ theirs ])
+      expect(described_class.for(email(from_address: "jo@board.example", subject: "Acme news")).opportunities).to eq([])
+    end
+
     it "is empty when nobody on the Email is known" do
       Opportunity.start!(company: acme)
 

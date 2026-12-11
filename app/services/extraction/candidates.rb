@@ -2,8 +2,10 @@ class Extraction
   # The Opportunities an Email may be about (release one spec, section 8). Thread links come
   # first: if any Email of this one's thread is linked, those Opportunities are the candidates.
   # Otherwise a shortlist of open Opportunities whose Company domain, Agency domain or Contact
-  # address matches the sender or a recipient, plus the matched Agencies' open Opportunities with
-  # a blank Company. It never searches the whole database, and may be empty.
+  # address matches the sender or a recipient, or whose Company's name the subject or text names,
+  # plus the matched Agencies' open Opportunities with a blank Company. The name catches mail from
+  # a job board, an applicant tracking system or an Agency, whose domain is never the Company's.
+  # It never searches the whole database, and may be empty.
   class Candidates
     # Ghosted counts as open here: a new related Email returns a Ghosted Opportunity to its Stage.
     SHORTLIST_STAGES = (Stage::OPEN + [ Stage::GHOSTED ]).freeze
@@ -51,7 +53,7 @@ class Extraction
       # An Agency met through one of its people, not its domain: only its Company-less openings.
       contact_agencies = contacts.map(&:employer).select { |employer| employer.is_a?(Agency) }
 
-      matched = Opportunity.where(company: companies)
+      matched = Opportunity.where(company: companies + named_companies)
         .or(Opportunity.where(agency: agencies))
         .or(Opportunity.where(id: Participant.where(contact: contacts).select(:opportunity_id)))
         .or(Opportunity.where(agency: contact_agencies, company_id: nil))
@@ -61,6 +63,19 @@ class Extraction
     # Merged Opportunities stand for the one they were merged into.
     def current(scope)
       scope.includes(:merged_into).map(&:kept_opportunity).uniq.sort_by(&:id)
+    end
+
+    # Names shorter than this are too likely to turn up as ordinary words.
+    SHORTEST_NAME = 3
+
+    # Companies whose name the subject or the prepared text names as a whole word, case aside.
+    def named_companies
+      text = [ @email.subject, @email.prepared_text ].compact.join("\n")
+      return [] if text.blank?
+
+      Company.where("length(name) >= ?", SHORTEST_NAME).select do |company|
+        text.match?(/(?<![[:alnum:]])#{Regexp.escape(company.name.squish)}(?![[:alnum:]])/i)
+      end
     end
 
     def organizations(klass)
