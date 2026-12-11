@@ -54,13 +54,16 @@
     <% items.merge_suggestions.each do |suggestion| %>
       <div class="ri" id="<%= prefix %>-<%= dom_id(suggestion) %>">
         <div class="sm mute">
-          <%= link_to opportunity_label(suggestion.opportunity), suggestion.opportunity %>
-          and <%= link_to opportunity_label(suggestion.other_opportunity), suggestion.other_opportunity %>
-          <% if suggestion.email %> · <%= source_email_link(suggestion.email, (suggestion.opportunities & suggestion.email.opportunities).first || suggestion.opportunity) %><% end %>
+          <% if suggestion.opportunities.any? %>
+            <%= safe_join(suggestion.opportunities.map { link_to opportunity_label(_1), _1 }, " and ") %>
+          <% else %>
+            <%= merge_suggestion_names(suggestion) %>
+          <% end %>
+          <% if suggestion.email %> · <%= source_email_link(suggestion.email, (suggestion.opportunities & suggestion.email.opportunities).first || suggestion.opportunities.first) %><% end %>
         </div>
         <div><%= suggestion.reason %></div>
         <div class="row">
-          <%= link_to "Merge…", new_opportunity_merge_path(suggestion.opportunity, other_id: suggestion.other_opportunity_id), class: "btn pri", data: { turbo_frame: "merge_dialog" } %>
+          <%= link_to "Merge…", new_polymorphic_path([ suggestion.record, :merge ], other_id: suggestion.other_record_id), class: "btn pri", data: { turbo_frame: "merge_dialog" } %>
           <%= button_to "Not the same", merge_suggestion_path(suggestion), method: :patch, params: { decision: "not_same", from: } %>
         </div>
       </div>
@@ -71,7 +74,7 @@
 <% if items.merges_in_no_history.any? %>
   <section class="rv-group" aria-labelledby="<%= prefix %>-merged">
     <h3 id="<%= prefix %>-merged">Merges on no Opportunity</h3>
-    <p class="sm mute">These Companies and Contacts are on no Opportunity now, so their merges show here.</p>
+    <p class="sm mute">These Companies, Agencies and Contacts are on no Opportunity now, so their merges show here.</p>
     <% items.merges_in_no_history.each do |merge| %>
       <div class="ri" id="<%= prefix %>-<%= dom_id(merge) %>">
         <div class="sm mute"><%= merge_label(merge.kept) %></div>

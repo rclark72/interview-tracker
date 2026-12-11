@@ -316,6 +316,10 @@ Source: [Contact profiles when a Contact changes Company or is merged](https://g
   merge gave the kept one, and the kept one stops rejecting a URL only the merge rejected. A
   profile thrown away in the merge stays gone. Both Contacts' proposed and scheduled Interviews get
   fresh briefs.
+- **Two confirmed profiles that differ**: two Contacts with the same full name at one Company or
+  Agency, each with their own confirmed Contact profile, are never merged automatically, as the
+  owner has already said they are two people. They get a Merge suggestion instead (ADR 0004), and
+  Not the same on it keeps them apart for good.
 
 ## 9. When the Apify key fails, and catching up
 

@@ -57,6 +57,30 @@ RSpec.describe "Undoing a Merge", type: :request do
     expect(Contact.for_address("joanna@gmail.example")).to eq(joanna)
   end
 
+  it "undoes a hand merge of two Agencies from the history of an Opportunity via the kept one" do
+    hays = Agency.create!(name: "Hays")
+    other = Agency.create!(name: "Hays Talent")
+    kept.update!(agency: other)
+    HandMerge.new(hays, other).merge!
+
+    get opportunity_path(kept)
+    expect(undo_offered?(Merge.sole)).to be(true)
+
+    post merge_undo_path(Merge.sole)
+
+    expect(other.reload.merged_into).to be_nil
+    expect(kept.reload.agency).to eq(other)
+    expect(MergeSuggestion.sole).to be_not_same
+  end
+
+  it "undoes an Agency merge from the Review list once its Agency is on no Opportunity" do
+    HandMerge.new(Agency.create!(name: "Hays"), Agency.create!(name: "Adecco")).merge!
+
+    get root_path(review: "open")
+
+    expect(undo_offered?(Merge.sole)).to be(true)
+  end
+
   it "undoes a Company merge from the Review list once its Company is on no Opportunity" do
     other = Company.create!(name: "Quarry")
     elsewhere = Opportunity.start!(company: other, role_title: "Data Engineer")

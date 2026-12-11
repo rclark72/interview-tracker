@@ -23,7 +23,7 @@ RSpec.describe "Review list", type: :system do
   let!(:duplicate) { Opportunity.start!(stage: "applied", company: northwind, role_title: "Platform Engineering Lead") }
   let!(:quiet) { Opportunity.start!(stage: "screening", company: northwind, role_title: "Data Engineer") }
   let!(:merge) do
-    MergeSuggestion.create!(opportunity: platform, other_opportunity: duplicate, email: title_email,
+    MergeSuggestion.create!(record: platform, other_record: duplicate, email: title_email,
                             reason: "Same Company and similar Role titles")
   end
 
@@ -85,6 +85,48 @@ RSpec.describe "Review list", type: :system do
 
     click_link "Close"
     expect(page).to have_no_css("#review-list")
+  end
+
+  it "merges two Companies from their Merge suggestion, then keeps two Contacts it brought together apart" do
+    sam = Contact.create!(name: "Sam Ortiz", employer: northwind)
+    freight = Company.create!(name: "Northwind")
+    Contact.new(name: "Sam", employer: freight).tap { _1.add_address("sam@northwind.example") }.tap(&:save!)
+    Opportunity.start!(stage: "applied", company: freight, role_title: "Site Reliability Engineer")
+
+    visit root_path
+    click_link "Review list 4"
+
+    within("#review-list") do
+      within(item("Close names: every word of one is in the other")) do
+        expect(page).to have_text("Companies: Northwind Freight and Northwind")
+        click_link "Merge…"
+      end
+    end
+
+    within("dialog.mg-dialog[open]") do
+      expect(page).to have_css("h2", text: "Merge two")
+      expect(all(".mg-label").map(&:text)).to eq([ "Name" ])
+      click_button "Merge"
+    end
+
+    expect(page).to have_text("Merged.")
+    expect(freight.reload.merged_into).to eq(northwind)
+    expect(Opportunity.find_by(role_title: "Site Reliability Engineer").company).to eq(northwind)
+
+    visit root_path(review: "open")
+    expect(page).to have_link("Review list 4")
+    within("#review-list") do
+      expect(page).to have_no_text("Close names")
+      within(item("Same first name, and one is known by first name only")) do
+        expect(page).to have_text("Contacts at Northwind Freight: Sam Ortiz and Sam (sam@northwind.example)")
+          .and have_link("Merge…", href: new_contact_merge_path(sam, other_id: Contact.find_by(name: "Sam").id))
+        click_button "Not the same"
+      end
+    end
+
+    expect(page).to have_link("Review list 3")
+    within("#review-list") { expect(page).to have_no_text("Same first name") }
+    expect(Merge.not_same?(sam, Contact.find_by(name: "Sam"))).to be(true)
   end
 
   it "confirms a Flag and keeps the change" do

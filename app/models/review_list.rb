@@ -1,7 +1,7 @@
 # Everything waiting on the owner (release one spec, section 12): open Flags, Suggested changes
-# and Merge suggestions, oldest first within each group. Below them, not counted as waiting, the
-# Merges of Companies and Contacts that are on no Opportunity now, so that each can still be
-# undone (Merge.in_no_history).
+# and Merge suggestions (of Opportunities, Companies, Agencies and Contacts), oldest first within
+# each group. Below them, not counted as waiting, the Merges of Companies, Agencies and Contacts
+# that are on no Opportunity now, so that each can still be undone (Merge.in_no_history).
 class ReviewList
   def flags
     @flags ||= Flag.open.includes(:record, email: :opportunities).order(:id).to_a
@@ -12,7 +12,7 @@ class ReviewList
   end
 
   def merge_suggestions
-    @merge_suggestions ||= MergeSuggestion.open.includes(:opportunity, :other_opportunity, :email).order(:id).to_a
+    @merge_suggestions ||= MergeSuggestion.open.includes(:record, :other_record, :email).order(:id).to_a
   end
 
   def merges_in_no_history
@@ -32,7 +32,7 @@ class ReviewList
     @opportunity_ids ||= Set.new(
       flags.filter_map { _1.opportunity&.id } +
       suggested_changes.filter_map { _1.record_id if _1.record_type == "Opportunity" } +
-      merge_suggestions.flat_map { [ _1.opportunity_id, _1.other_opportunity_id ] }
+      merge_suggestions.flat_map { _1.opportunities.map(&:id) }
     )
   end
 
@@ -40,12 +40,14 @@ class ReviewList
     opportunity_ids.include?(opportunity.id)
   end
 
-  # The items about one Opportunity, for its page.
+  # The items about one Opportunity, for its page: Merge suggestions of it, its Company, its Agency
+  # or anyone taking part in it included.
   def for(opportunity)
+    involved = [ opportunity, opportunity.company, opportunity.agency, *Contact.taking_part_in(Opportunity.where(id: opportunity.id)) ].compact
     self.class::Scoped.new(
       flags: flags.select { _1.opportunity&.id == opportunity.id },
       suggested_changes: suggested_changes.select { _1.record == opportunity },
-      merge_suggestions: merge_suggestions.select { _1.opportunities.include?(opportunity) },
+      merge_suggestions: merge_suggestions.select { (_1.records & involved).any? },
       merges_in_no_history: []
     )
   end

@@ -27,6 +27,11 @@ class ContactProfile < ApplicationRecord
   # they were (section 7).
   after_update -> { briefs.on_open_interviews.delete_all }, if: :saved_change_to_linkedin_url?
 
+  # Two Contacts with one name and different confirmed Contact profiles are suggested, never merged
+  # automatically (LikelyDuplicates). The Contact is read afresh, so it is seen with this one.
+  after_commit -> { Contact.find_by(id: contact_id)&.then { LikelyDuplicates.suggest_contacts(_1) } }, on: %i[create update],
+               if: -> { saved_change_to_status? || saved_change_to_contact_id? || saved_change_to_linkedin_url? }
+
   enum :web_findings_status, WEB_FINDINGS_STATUSES, prefix: :web_findings, validate: { allow_nil: true }
 
   validates :linkedin_url, uniqueness: true
