@@ -36,11 +36,30 @@
   <% on_no_interview = opportunity.people_on_no_interview.to_a %>
   <% linkedin = linkedin_for(on_no_interview) %>
   <ul class="plain people">
-    <% opportunity.participants.includes(contact: :profile).each do |participant| %>
-      <% contact = participant.contact %>
+    <%# One line per person, with every part they have here. The owner can correct the parts when
+        email gave a wrong one, which locks them (Opportunity#set_parts_by_hand!). %>
+    <% opportunity.participants.includes(contact: :profile).in_part_order.group_by(&:contact).each do |contact, their_parts| %>
       <li class="pl-person">
-        <div class="pl-name"><%= contact.display_name %> <span class="sm mute"><%= participant.part.humanize %></span>
+        <div class="pl-name"><%= contact.display_name %>
+          <span class="sm mute"><%= their_parts.map { _1.part.humanize }.join(", ") %></span>
+          <% if their_parts.any?(&:by_hand?) %>
+            <%= button_to opportunity_part_path(opportunity, contact), method: :delete, class: "lock",
+                  form_class: "inline", title: "Locked: you set these parts. Click to unlock." do %>
+              <svg width="10" height="11" viewBox="0 0 10 11" aria-hidden="true"><rect x="1" y="5" width="8" height="6" rx="1" fill="currentColor"/><path d="M3 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" fill="none" stroke-width="1.4"/></svg>
+              locked
+            <% end %>
+          <% end %>
           <%= link_to "Merge…", new_contact_merge_path(contact, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></div>
+        <details class="sm pl-parts">
+          <summary class="mute">Parts…</summary>
+          <%= form_with url: opportunity_part_path(opportunity, contact), method: :patch do %>
+            <% Participant::PARTS.each_value do |part| %>
+              <label><%= check_box_tag "parts[]", part, their_parts.any? { _1.part == part }, id: "parts_#{contact.id}_#{part}" %>
+                <%= part.humanize %></label>
+            <% end %>
+            <button>Save</button>
+          <% end %>
+        </details>
         <% if on_no_interview.delete(contact) %>
           <%= render "opportunities/person_linkedin", contact:, profile: contact.profile, linkedin:, slot: "pl-slot" %>
         <% end %>

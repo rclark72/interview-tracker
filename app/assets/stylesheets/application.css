@@ -155,6 +155,9 @@ img.ir-av { object-fit: cover; }
 .lp-skills li { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
 /* The Company panel's People list (pl-): each person, with a hiring manager's matching under them. */
 .pl-person { display: grid; gap: 2px; margin-bottom: 6px; }
+.pl-parts form { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 4px; }
+.pl-parts label { display: inline-flex; align-items: center; gap: 4px; }
+.pl-parts summary { width: fit-content; }
 /* Finding a person on LinkedIn: the search's state and the Possible matches, each with its photo
    over its initials, which show when LinkedIn's photo link has expired. */
 .pm { display: grid; gap: 4px; justify-items: start; }

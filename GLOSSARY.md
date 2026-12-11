@@ -44,7 +44,7 @@ _Avoid_: job listing (that is a published posting, out of scope for now).
 A person the owner deals with, recognised by their email addresses, or by name alone when no address is known yet. Works for a **Company** or an **Agency**, which can change over time.
 
 **Participant**:
-A **Contact**'s part in one **Opportunity**: recruiter, hiring manager or interviewer.
+A **Contact**'s part in one **Opportunity**: recruiter, hiring manager or interviewer. A **Contact** can have several parts in one **Opportunity**. The owner can correct them when email got one wrong, which locks them until the owner unlocks them.
 _Avoid_: role (that is the **Role**).
 
 **Interview**:

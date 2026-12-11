@@ -7,6 +7,7 @@ class ExtractionApplier
   # - A person known only by name is reused only if already on that Opportunity, or working at its
   #   Company (or its Agency, for an Opportunity met through one). Otherwise a new Contact is made.
   # - The owner is never a Contact.
+  # - A Contact whose parts the owner set by hand on that Opportunity is given no other part there.
   # - Who a Contact works for is a hint: the Company or Agency of their address's domain, else the
   #   one the Email says they work for, when it is known. It follows the latest Email.
   class People
@@ -23,7 +24,9 @@ class ExtractionApplier
 
       hint_employer(contact, address:, works_for:)
       contact.save!
-      Participant.find_or_create_by!(contact:, opportunity: @opportunity, part:)
+      unless Participant.locked?(contact:, opportunity: @opportunity)
+        Participant.find_or_create_by!(contact:, opportunity: @opportunity, part:)
+      end
       contact
     end
 
