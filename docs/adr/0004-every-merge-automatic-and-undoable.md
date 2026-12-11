@@ -1,0 +1,55 @@
+# Every merge can be automatic, and every merge can be undone
+
+ADR 0002 let the tracker merge only Opportunities on its own. Companies and Contacts stayed
+hand-only because a wrong merge spreads to every Opportunity they are on, and hand merges could not
+be undone. The owner still had to merge the obvious duplicates by hand: "Acme" next to "Acme, Inc.",
+a Contact known by name only next to the same person with an address, and the same person writing
+from two addresses. Each of those took a per-field picker. Now every Merge (Opportunities,
+Companies, Agencies and Contacts) works the same way. The tracker makes it on its own when it is
+sure, and the owner makes it from a picker followed by one confirm screen. Every Merge records what
+moved, so it can be undone from its Flag or from the history of the record that carried on, with no
+time limit. Undo is what makes a wrong Company or Contact merge acceptable.
+
+No details are picked. The record that carries on keeps its filled values and takes the other's
+where its own are empty. Each real conflict becomes a Suggested change, and a Locked field keeps
+the owner's value. This is the rule extraction already follows ("filled fields never overwrite").
+It also removes the special picks and the locked-conflict exception that automatic merges needed.
+
+The tracker is sure, and merges on its own, when:
+
+- **Opportunities**: ADR 0002's two rules, unchanged. "Similar" titles still only get a suggestion,
+  because "Software Engineer" and "Senior Software Engineer" can be two real openings.
+- **Companies**: their Company profiles give the same website or LinkedIn page, or the owner renames
+  one to the other's name. A merge that leaves two Opportunities the tracker is sure of merges those
+  too, each with its own Flag, and undoing the Company merge undoes them.
+- **Agencies**: the owner renames one to the other's name. Agencies have no profile.
+- **Contacts**: they have the same confirmed Contact profile, or the same full name (two or more
+  words) at the same Company or Agency. Never when both have a confirmed Contact profile and the two
+  differ, because the owner has already said they are two people.
+
+Anything less sure becomes a Merge suggestion, now for every kind. Before any of this applies, the
+tracker avoids making the duplicate at all: Company and Agency names match once legal suffixes
+("Inc", "LLC", "Ltd") and punctuation are ignored, and a Company profile's website matches an
+existing Company's domain. A Merge is for sameness that only shows up later. A Company recorded as
+an Agency, or the other way round, is a hand correction and not a Merge.
+
+Supersedes ADR 0002, which is deleted in the change that builds this (code still cites it until
+then).
+
+## Considered Options
+
+- **Hand merges stay permanent, automatic ones can be undone** (ADR 0002): dropped. Two kinds of
+  merge with different rules was a surprise, and an undoable merge is what makes automation safe
+  for Companies and Contacts.
+- **Keep the per-field picker**: dropped. Suggested changes already handle "the Email says
+  something else" for each field, and a merge conflict is the same situation.
+- **Loosen the Opportunity rules now that every merge can be undone**: rejected. A wrong
+  Opportunity merge is harder to spot than a wrong Contact merge.
+
+## Consequences
+
+- Hand merges have to record what moved, as automatic ones already do.
+- Undoing a Merge also removes the Suggested changes it created.
+- Hand merges made before this change kept no record, so they stay permanent.
+- When this ships, a one-time pass checks existing Companies, Agencies and Contacts, and the open
+  Merge suggestions, against these rules, and merges the sure ones, each with a Flag.
