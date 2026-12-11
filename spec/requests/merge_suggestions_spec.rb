@@ -100,5 +100,6 @@ RSpec.describe "Merge suggestions", type: :request do
     expect(recruitment.reload.merged_into).to eq(hays)
     expect(platform.reload.agency).to eq(hays)
     expect(MergeSuggestion.sole).to be_merged
+    expect(SuggestedChange.sole).to have_attributes(record: hays, field_name: "name", proposed_value: "Hays Recruitment")
   end
 end

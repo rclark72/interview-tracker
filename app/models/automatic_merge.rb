@@ -6,13 +6,11 @@
 #   no other live Opportunity there and no Role title on one of them (a blank title can't be told
 #   apart, and an applicant tracking system's receipt often names none).
 # Never for a pair called not the same (Merge.not_same?: the owner said so, or a Merge of the two
-# was undone), nor when both sides locked a field with different values. Anything less sure stays
-# a Merge suggestion.
+# was undone). Anything less sure stays a Merge suggestion.
 #
-# The merge is a HandMerge with the default picks, except that a Locked field keeps the owner's
-# value. ADR 0004 drops the picks and the locked-conflict exception; both stay until slice M2
-# (https://github.com/rclark72/interview-tracker/issues/199) turns conflicts into Suggested
-# changes, as until then only the owner can pick between two locked values.
+# The merge is a HandMerge, which settles every field the same way whoever merges: a conflict, two
+# Locked fields with different values included, becomes a Suggested change
+# (docs/adr/0004-every-merge-automatic-and-undoable.md).
 #
 # It is recorded as a Merge, like every other, and leaves a Flag; undoing either splits the two
 # apart again (Merge#undo!).
@@ -24,7 +22,7 @@ class AutomaticMerge
 
     hand = HandMerge.between(first, second)
     Merge.transaction do
-      hand.merge_automatically!(picks(hand), email:, reason: revealed ? :revealed_company : :similar_role).tap do |merge|
+      hand.merge_automatically!(email:, reason: revealed ? :revealed_company : :similar_role).tap do |merge|
         Flag.create!(record: merge, change_kind: :merged, reason: :automatic_merge, email:)
       end
     end
@@ -34,7 +32,6 @@ class AutomaticMerge
     return false if first.id == second.id || !live?(first) || !live?(second)
     return false if first.company_id.nil? || first.company_id != second.company_id
     return false if Merge.not_same?(first, second)
-    return false if locked_conflict?(first, second)
 
     blank_title = first.role_title.blank? || second.role_title.blank?
     if revealed
@@ -53,23 +50,6 @@ class AutomaticMerge
   # Opportunities that are still going: open or Ghosted, and not merged away.
   def self.live?(opportunity)
     Extraction::Candidates::SHORTLIST_STAGES.include?(opportunity.stage) && opportunity.merged_into_id.nil?
-  end
-
-  # Both sides locked a field and hold different values in it: only the owner can pick.
-  def self.locked_conflict?(first, second)
-    (first.locked_field_names & second.locked_field_names).any? { first[_1].presence != second[_1].presence }
-  end
-
-  # The default picks, except that a field locked on one side only keeps that side's value.
-  def self.picks(hand)
-    hand.differences.select(&:pickable?).each_with_object({}) do |difference, picks|
-      field = difference.field
-      if hand.kept.locked_field?(field)
-        picks[field] = "kept"
-      elsif hand.other.locked_field?(field)
-        picks[field] = "other"
-      end
-    end
   end
 
   # Checks each open Merge suggestion of two Opportunities once against the rules, and merges the

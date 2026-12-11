@@ -1,8 +1,11 @@
 # Hand merges (release one spec, section 12), one nested controller per kind: Opportunities,
-# Companies, Agencies and Contacts. Without an other_id it shows cards to pick the other record from; with
-# one it compares the two side by side, a row for each field that differs. Opened from a link
-# into the merge dialog it renders inside the dialog's frame; visited directly it is a page.
-# Subclasses name the records that can merge in merge_scope.
+# Companies, Agencies and Contacts. Without an other_id it shows cards to pick the other record
+# from; with one it shows a single confirm screen: which one carries on, what it takes from the
+# other, and which conflicts become Suggested changes. No details are picked
+# (docs/adr/0004-every-merge-automatic-and-undoable.md); the one question left is which of two
+# Contacts' different confirmed Contact profiles is theirs. Opened from a link into the merge
+# dialog it renders inside the dialog's frame; visited directly it is a page. Subclasses name the
+# records that can merge in merge_scope.
 class MergesController < ApplicationController
   before_action :find_records
 
@@ -14,9 +17,7 @@ class MergesController < ApplicationController
   def create
     return head(:unprocessable_entity) unless @merge
 
-    pickable = @merge.differences.select(&:pickable?).map(&:field)
-    picks = params.fetch(:picks, {}).permit(*pickable).to_h
-    merge = @merge.merge!(picks)
+    merge = @merge.merge!
     redirect_to return_to || after_merge_path(merge.kept), notice: "Merged."
   rescue ActiveRecord::RecordInvalid => error
     redirect_to url_for(other_id: @other.id, from: params[:from], action: :new), alert: error.record.errors.full_messages.to_sentence
@@ -32,8 +33,8 @@ class MergesController < ApplicationController
     redirect_to after_merge_path(@record), alert: error.message
   end
 
-  # A Contact profile the owner settled before the picker opened, as HandMerge.between takes it.
-  # Only Contacts have one (Contacts::MergesController).
+  # A Contact profile the owner settled, before the picker opened or on the confirm screen, as
+  # HandMerge.between takes it. Only Contacts have one (Contacts::MergesController).
   def settled_profile = nil
 
   # [title, records] pairs for the picker, leaving out empty groups.

@@ -39,27 +39,30 @@ RSpec.describe "Contact merges with Contact profiles" do
   end
 
   describe "the merge picker" do
-    it "offers LinkedIn profile as a choice when both have one, the kept side's by default" do
+    it "asks which is theirs when both have a different confirmed Contact profile, and nothing else" do
       profile_for(kept, "fixture-1")
       profile_for(other, "fixture-2")
+      other.update!(name: "Avery Q. Blake")
 
-      difference = HandMerge.new(kept, other).differences.find { _1.field == "profile" }
+      merge = HandMerge.new(kept, other)
 
-      expect(difference).to have_attributes(kept_value: kept.profile, other_value: other.profile, default_pick: "kept")
-      expect(difference).to be_pickable
+      expect(merge.profiles_to_pick).to eq([ kept.profile, other.profile ])
+      expect(merge.differences.map(&:field)).to eq([ "name" ])
     end
 
-    it "offers no choice when only one is confirmed, beside one LinkedIn has no profile at" do
+    it "asks nothing when only one is confirmed, beside one LinkedIn has no profile at" do
       kept.create_profile!(linkedin_url: url("fixture-1"), slug: "fixture-1", status: :not_found)
       profile_for(other, "fixture-2")
 
-      expect(HandMerge.new(kept, other).differences.map(&:field)).not_to include("profile")
+      expect(HandMerge.new(kept, other).profiles_to_pick).to be_empty
     end
 
-    it "offers no choice when only one has a Contact profile" do
-      profile_for(other, "fixture-2")
+    it "asks nothing when only one has a Contact profile, or the owner settled one" do
+      other_profile = profile_for(other, "fixture-2")
+      expect(HandMerge.new(kept, other).profiles_to_pick).to be_empty
 
-      expect(HandMerge.new(kept, other).differences.map(&:field)).not_to include("profile")
+      profile_for(kept, "fixture-1")
+      expect(HandMerge.new(kept, other, settled_profile: other_profile).profiles_to_pick).to be_empty
     end
   end
 
@@ -75,11 +78,11 @@ RSpec.describe "Contact merges with Contact profiles" do
       expect(kept.rejected_linkedin_urls.pluck(:linkedin_url)).to eq([ url("fixture-2") ])
     end
 
-    it "keeps the other side's when it is picked, and remembers the kept side's as Not them" do
+    it "keeps the other side's when the owner settles it, and remembers the kept side's as Not them" do
       kept_profile = profile_for(kept, "fixture-1")
       other_profile = profile_for(other, "fixture-2")
 
-      HandMerge.new(kept, other).merge!("profile" => "other")
+      HandMerge.new(kept, other, settled_profile: other_profile).merge!
 
       expect(kept.reload.profile).to eq(other_profile)
       expect(ContactProfile.exists?(kept_profile.id)).to be(false)
@@ -103,18 +106,6 @@ RSpec.describe "Contact merges with Contact profiles" do
 
       expect(kept.reload.profile).to eq(other_profile)
       expect(ContactProfile.exists?(kept_profile.id)).to be(false)
-      expect(kept.rejected_linkedin_urls.pluck(:linkedin_url)).to eq([ url("fixture-1") ])
-    end
-
-    it "keeps a profile the owner settled, with no choice" do
-      profile_for(kept, "fixture-1")
-      other_profile = profile_for(other, "fixture-2")
-      merge = HandMerge.new(kept, other, settled_profile: other_profile)
-
-      expect(merge.differences.find { _1.field == "profile" }).to have_attributes(default_pick: "other", pickable?: false)
-      merge.merge!("profile" => "kept")
-
-      expect(kept.reload.profile).to eq(other_profile)
       expect(kept.rejected_linkedin_urls.pluck(:linkedin_url)).to eq([ url("fixture-1") ])
     end
 
@@ -178,27 +169,30 @@ RSpec.describe "Contact merges with Contact profiles" do
       expect(SearchLinkedinJob).not_to have_been_enqueued
     end
 
-    it "searches again when the picked name differs from the kept side's" do
+    it "searches again when the other's name, a Suggested change from the Merge, is used" do
       other.update!(name: "Avery Q. Blake")
       interview(:proposed, kept)
       with_matches(kept, "fixture-3")
       clear_enqueued_jobs
+      merge = HandMerge.new(kept, other).merge!
+      expect(SearchLinkedinJob).not_to have_been_enqueued
 
-      HandMerge.new(kept, other).merge!("name" => "other")
+      merge.suggested_changes.find_by!(field_name: "name").use!
 
       expect(kept.reload.possible_matches).to be_empty
       expect(kept.linkedin_search).to have_attributes(status: "searching", first_name: "Avery Q.")
       expect(SearchLinkedinJob).to have_been_enqueued.once
     end
 
-    it "searches again when the picked Company differs from the kept side's" do
+    it "searches again when the Merge takes the other's Company where the kept side had none" do
       elsewhere = company_on_linkedin("Fabrikam", "fixture-company-2")
       other.update!(employer: elsewhere)
+      kept.update!(employer: nil)
       interview(:proposed, kept)
       with_matches(kept, "fixture-3")
       clear_enqueued_jobs
 
-      HandMerge.new(kept, other).merge!("employer" => "other")
+      HandMerge.new(kept, other).merge!
 
       expect(kept.reload.possible_matches).to be_empty
       expect(kept.linkedin_search).to have_attributes(status: "searching", company_linkedin_url: elsewhere.linkedin_page)
@@ -235,7 +229,7 @@ RSpec.describe "Contact merges with Contact profiles" do
     end
 
     it "keeps only the picked profile's brief where both were on one Interview" do
-      HandMerge.new(kept, other).merge!("profile" => "other")
+      HandMerge.new(kept, other, settled_profile: other_profile).merge!
 
       expect(InterviewerBrief.where(contact_profile_id: kept_profile.id)).to be_empty
       expect(both_on.interviewer_briefs.reload.map(&:contact_profile)).to eq([ other_profile ])

@@ -114,7 +114,7 @@ _Avoid_: task, to-do, next step (the card's next step can be an **Interview** to
 A field the owner has edited by hand. Only the owner changes it until they unlock it; anything read from an **Email** about it becomes a **Suggested change**.
 
 **Suggested change**:
-A change to a field that already has a value, read from an **Email** and waiting for the owner. Empty fields are filled without one.
+A change to a field that already has a value, read from an **Email** or left by a **Merge** where both sides had a different value, waiting for the owner. Empty fields are filled without one. Undoing the **Merge** removes those it left, and puts back the value of one the owner used.
 
 **Flag**:
 A mark on a change already made that the owner should check: one made from an **Email** because it was uncertain or consequential, a move to Ghosted when the **Quiet period** ran out, or a **Company profile** that may be the wrong company because it was looked up by name alone or its website matches none of the **Company**'s email domains, or an **Automatic merge**, or a proposed **Interview** folded into another because it looked like the same conversation. The Ghosted, **Company profile** and folded ones have no **Email**. The owner confirms or undoes it; undoing an **Automatic merge** splits the two **Opportunities** apart again, undoing a fold splits the two **Interviews** apart for good, and undoing a **Company profile** clears it so the owner can give the right website.

@@ -41,13 +41,13 @@ RSpec.describe AutomaticMerge do
       expect(described_class.sure?(first, second, revealed: false)).to be(false)
     end
 
-    it "is not sure when both sides locked a field with different values" do
+    it "is sure even when both sides locked a field with different values" do
       first = opportunity
       second = opportunity
       first.edit_by_hand!("role_location", "Berlin")
       second.edit_by_hand!("role_location", "Hamburg")
 
-      expect(described_class.sure?(first, second, revealed: false)).to be(false)
+      expect(described_class.sure?(first, second, revealed: false)).to be(true)
     end
 
     describe "for a revealed Company" do
@@ -120,11 +120,22 @@ RSpec.describe AutomaticMerge do
                                            opportunity: kept, state: "open")
     end
 
-    it "keeps the value the owner locked on the side that would otherwise lose it" do
-      merge!
+    it "keeps the value the owner locked on the side that would otherwise lose it, with the other as a Suggested change" do
+      merge = merge!
 
       expect(kept.reload.role_location).to eq("Remote")
       expect(kept).to be_locked_field("role_location")
+      expect(kept.suggested_changes.sole).to have_attributes(field_name: "role_location", proposed_value: "Berlin", merge:)
+    end
+
+    it "makes a Suggested change, not a Merge suggestion, when both sides locked a field with different values" do
+      kept.edit_by_hand!("role_location", "Berlin")
+
+      merge = merge!
+
+      expect(kept.reload).to have_attributes(role_location: "Berlin", locked_field_names: [ "role_location" ])
+      expect(kept.suggested_changes.sole).to have_attributes(field_name: "role_location", proposed_value: "Remote", merge:)
+      expect(MergeSuggestion.count).to eq(0)
     end
 
     it "marks the pair's open Merge suggestion merged" do

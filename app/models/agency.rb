@@ -1,6 +1,7 @@
 class Agency < ApplicationRecord
   include HasEmailDomains
   include Mergeable
+  include HasSuggestedChanges
   include OrganizationName
 
   has_many :opportunities, dependent: :restrict_with_error

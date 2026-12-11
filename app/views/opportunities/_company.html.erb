@@ -7,6 +7,8 @@
         <button type="button" class="val" data-action="field#edit"
                 title="<%= company ? "Click to rename this Company" : "Click to name the Company" %>"><b><%= company&.name || "Company not known yet" %></b></button>
       </div>
+      <%= render "suggested_changes/under_field", record: opportunity, field: "company" %>
+      <% if company %><%= render "suggested_changes/under_field", record: company, field: "name" %><% end %>
       <%= form_with url: company ? company_path(company) : opportunity_company_path(opportunity), method: :patch,
             class: "edit", html: { hidden: true }, data: { field_target: "form", action: "keydown.esc->field#cancel" } do %>
         <%= label_tag "value_company_name", "Company name", class: "visually-hidden" %>
@@ -24,6 +26,8 @@
     <div class="sm mute">
       <%= [ *company&.domain_names, ("via #{opportunity.agency.name}" if opportunity.agency) ].compact.join(" · ") %>
     </div>
+    <%= render "suggested_changes/under_field", record: opportunity, field: "agency" %>
+    <% if opportunity.agency %><%= render "suggested_changes/under_field", record: opportunity.agency, field: "name" %><% end %>
   </div>
 </div>
 <% if company %><%= render "opportunities/profile", company: %><% end %>
@@ -50,6 +54,7 @@
             <% end %>
           <% end %>
           <%= link_to "Merge…", new_contact_merge_path(contact, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></div>
+        <%= render "suggested_changes/under_field", record: contact, field: "name" %>
         <details class="sm pl-parts">
           <summary class="mute">Parts…</summary>
           <%= form_with url: opportunity_part_path(opportunity, contact), method: :patch do %>

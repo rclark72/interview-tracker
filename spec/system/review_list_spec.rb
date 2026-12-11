@@ -112,9 +112,11 @@ RSpec.describe "Review list", type: :system do
     expect(page).to have_text("Merged.")
     expect(freight.reload.merged_into).to eq(northwind)
     expect(Opportunity.find_by(role_title: "Site Reliability Engineer").company).to eq(northwind)
+    # The Merge kept Northwind Freight's name and left the other as a Suggested change (ADR 0004).
+    expect(northwind.suggested_changes.open.sole).to have_attributes(field_name: "name", proposed_value: "Northwind")
 
     visit root_path(review: "open")
-    expect(page).to have_link("Review list 4")
+    expect(page).to have_link("Review list 5")
     within("#review-list") do
       expect(page).to have_no_text("Close names")
       within(item("Same first name, and one is known by first name only")) do
@@ -124,7 +126,7 @@ RSpec.describe "Review list", type: :system do
       end
     end
 
-    expect(page).to have_link("Review list 3")
+    expect(page).to have_link("Review list 4")
     within("#review-list") { expect(page).to have_no_text("Same first name") }
     expect(Merge.not_same?(sam, Contact.find_by(name: "Sam"))).to be(true)
   end

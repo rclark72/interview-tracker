@@ -4,7 +4,8 @@
 # AutomaticMerge also leaves a Flag. Undoing it, from its Flag or from the history on the page of
 # the record that carried on, splits the two apart again: the merged-away record gets back what it
 # had, anything that arrived since stays on the kept one, and the pair is marked not the same, so
-# it is never merged automatically again. Either Undo answers both.
+# it is never merged automatically again. Either Undo answers both, and removes the Suggested
+# changes the Merge made; where the owner used one, the value it replaced comes back.
 #
 # Hand merges made before every Merge was recorded have none, so they stay permanent.
 class Merge < ApplicationRecord
@@ -14,6 +15,8 @@ class Merge < ApplicationRecord
   belongs_to :other, polymorphic: true
   belongs_to :email, optional: true
   has_many :flags, as: :record, dependent: :destroy
+  # The conflicts it left for the owner (HandMerge#suggestions); undoing it removes them.
+  has_many :suggested_changes, dependent: :destroy
 
   enum :state, STATES, validate: true
 
@@ -50,6 +53,13 @@ class Merge < ApplicationRecord
   # The email addresses the merged-away record had: a Contact gave theirs to the kept one.
   def other_addresses = Journal.of(self).other_addresses
 
+  # Each conflict a HandMerge left becomes a Suggested change from it on the one that carried on.
+  def suggest!(differences)
+    differences.each do |difference|
+      suggested_changes.create!(record: kept, field_name: difference.field, proposed_value: SuggestedChange.stored(difference.left))
+    end
+  end
+
   # Splits the two apart again, and answers its open Flag. Refused once the kept record has
   # itself been merged away.
   def undo!
@@ -61,6 +71,8 @@ class Merge < ApplicationRecord
     moved = Journal.of(self)
     transaction do
       moved.split!
+      suggested_changes.each(&:take_back!)
+      suggested_changes.destroy_all
       update!(state: :undone)
       flags.open.update_all(state: "undone", updated_at: Time.current)
     end

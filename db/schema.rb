@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_192825) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -480,11 +480,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_192825) do
     t.integer "record_id", null: false
     t.string "field_name", null: false
     t.text "proposed_value"
-    t.integer "email_id", null: false
+    t.integer "email_id"
     t.string "state", default: "open", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "merge_id"
+    t.text "replaced_value"
     t.index ["email_id"], name: "index_suggested_changes_on_email_id"
+    t.index ["merge_id"], name: "index_suggested_changes_on_merge_id"
     t.index ["record_type", "record_id", "state"], name: "index_suggested_changes_on_record_type_and_record_id_and_state"
     t.index ["record_type", "record_id"], name: "index_suggested_changes_on_record"
   end
@@ -524,4 +527,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_192825) do
   add_foreign_key "stage_changes", "emails"
   add_foreign_key "stage_changes", "opportunities"
   add_foreign_key "suggested_changes", "emails"
+  add_foreign_key "suggested_changes", "merges"
 end

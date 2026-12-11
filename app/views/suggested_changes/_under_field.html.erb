@@ -1,0 +1,17 @@
+<%# The open Suggested changes on one field of record, shown under the field with where each came
+    from (release one spec, section 12). %>
+<% record.open_suggested_changes_for(field).each do |suggestion| %>
+  <div class="sug">
+    <% if suggestion.merge %>
+      The Merge brought <b><%= value_display(field, suggestion.proposed) %></b>
+      <span class="mute">(merged with <%= merged_with_label(suggestion.merge) %>)</span>
+    <% else %>
+      Email says <b><%= value_display(field, suggestion.proposed) %></b>
+      <span class="mute">(<%= suggestion.email.subject.presence || "no subject" %>)</span>
+    <% end %>
+    <%= button_to "use it", suggested_change_path(suggestion), method: :patch, params: { decision: "use" },
+          class: "link", form_class: "inline" %> ·
+    <%= button_to "keep mine", suggested_change_path(suggestion), method: :patch, params: { decision: "keep" },
+          class: "link", form_class: "inline" %>
+  </div>
+<% end %>

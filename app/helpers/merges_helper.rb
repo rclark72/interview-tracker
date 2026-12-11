@@ -1,4 +1,4 @@
-# Words and pieces for the hand merge: the picker's cards and the compare view's column headers,
+# Words and pieces for the hand merge: the picker's cards and the confirm screen's two records,
 # and the Merge's line in the history.
 module MergesHelper
   # Who or what a Merge merged away, as "Merged with X" names it: as the picker named it then,
@@ -61,12 +61,6 @@ module MergesHelper
     tag.div(class: "mg-counts") do
       safe_join(counts.map { |label, count| tag.span { safe_join([ tag.b(count), " ", label ]) } })
     end
-  end
-
-  # The fields that hold the same value on both sides, by label.
-  def merge_same_labels(merge)
-    differing = merge.differences.map(&:field)
-    (merge.kind.fields - differing).select { merge.kept.public_send(_1).present? }.map { field_label(_1) }
   end
 
   # The picker's text for search: name, Role and any domains or addresses, lower case.

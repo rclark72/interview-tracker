@@ -15,6 +15,7 @@ class Opportunity < ApplicationRecord
   ].freeze
 
   include LockableFields
+  include HasSuggestedChanges
 
   belongs_to :company, optional: true
   belongs_to :agency, optional: true

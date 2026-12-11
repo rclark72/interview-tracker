@@ -36,8 +36,8 @@ RSpec.describe "Merging two Contacts who share a LinkedIn profile", type: :syste
     within(".ir-person") { click_button "This is them" }
     within(".ir-person .lp-merge") { click_link "Merge them" }
     within("dialog.mg-dialog[open]") do
-      expect(page).to have_field("picks[name]").and have_no_field("picks[profile]")
-      expect(page).to have_css(".mg-fixed", text: "fixture-1")
+      expect(page).to have_css(".mg-suggested", text: "Avery Xu").and have_no_field("profile_id", type: "radio")
+      expect(page).to have_css(".mg-stage", text: "fixture-1")
       click_button "Merge"
     end
 

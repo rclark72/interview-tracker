@@ -57,6 +57,35 @@ RSpec.describe Merge do
       expect(AutomaticMerge.merge_if_sure!(kept.reload, other.reload, revealed: false)).to be_nil
     end
 
+    it "removes the Suggested changes it made when it is undone, used or not, and leaves those from Emails" do
+      other.update!(role_title: "Staff Software Engineer", role_location: "Berlin")
+      kept.update!(role_location: "Remote")
+      from_email = other.suggested_changes.create!(field_name: "role_level", proposed_value: "Staff", email: second_email)
+      merge = HandMerge.new(kept, other).merge!
+      expect(merge.suggested_changes.map(&:field_name)).to contain_exactly("role_title", "role_location")
+      merge.suggested_changes.find_by!(field_name: "role_location").keep!
+
+      merge.undo!
+
+      expect(SuggestedChange.all).to eq([ from_email ])
+      expect(from_email.reload.record).to eq(other)
+    end
+
+    it "puts back what the kept one had where the owner used a Suggested change it made" do
+      other.update!(role_title: "Staff Software Engineer", role_location: "Berlin")
+      kept.update!(role_location: "Remote")
+      merge = HandMerge.new(kept, other).merge!
+      merge.suggested_changes.find_by!(field_name: "role_title").use!
+      merge.suggested_changes.find_by!(field_name: "role_location").use!
+      kept.reload.update!(role_location: "Lisbon")
+
+      merge.undo!
+
+      expect(kept.reload).to have_attributes(role_title: "Staff Engineer", role_location: "Lisbon")
+      expect(other.reload).to have_attributes(role_title: "Staff Software Engineer", role_location: "Berlin")
+      expect(SuggestedChange.count).to eq(0)
+    end
+
     it "is refused a second time" do
       HandMerge.new(kept, other).merge!
       Merge.sole.undo!
@@ -73,8 +102,9 @@ RSpec.describe Merge do
     let!(:jo) { Contact.create!(name: "Jo Park", employer: other) }
 
     it "keeps the merged-away Company, and undoing it gives that Company back what it had" do
-      HandMerge.new(kept, other).merge!("name" => "other")
+      HandMerge.new(kept, other).merge!
       expect(other.reload.merged_into).to eq(kept)
+      expect(kept.reload.name).to eq("Northwind")
       later = Opportunity.start!(company: kept.reload, role_title: "Data Engineer")
 
       Merge.sole.undo!
@@ -147,7 +177,7 @@ RSpec.describe Merge do
       screen = quarry_opportunity.interviews.create!(kind: :phone_screen, status: :proposed)
       screen.contacts << kept << other
 
-      HandMerge.new(kept, other).merge!("name" => "other")
+      HandMerge.new(kept, other).merge!
       expect(other.reload.merged_into).to eq(kept)
       kept.reload.add_address("jo.park@quarry.example")
       kept.save!
@@ -202,7 +232,7 @@ RSpec.describe Merge do
     end
 
     it "is never found by name once merged away" do
-      HandMerge.new(kept, other).merge!("name" => "kept")
+      HandMerge.new(kept, other).merge!
 
       expect(Contact.unmerged.where(name: "Joanna Park")).to be_empty
       expect(Contact.for_address("joanna@gmail.example")).to eq(kept)

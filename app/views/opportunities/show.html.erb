@@ -79,6 +79,7 @@
               placeholder: "The business, product and tech; people you know there; questions to ask…" %>
         <button>Save notes</button>
       <% end %>
+      <%= render "suggested_changes/under_field", record: o, field: "notes" %>
     </section>
 
     <section class="panel pad" aria-labelledby="timeline-heading">

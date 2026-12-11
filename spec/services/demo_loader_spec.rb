@@ -70,10 +70,12 @@ RSpec.describe DemoLoader do
     end
   end
 
-  it "waits on the owner for a Suggested change to a Locked field and a Merge suggestion" do
+  it "waits on the owner for a Suggested change to a Locked field, one the Automatic merge left, and a Merge suggestion" do
     load_demo
 
-    change = SuggestedChange.open.sole
+    from_merge = SuggestedChange.open.where.not(merge_id: nil).sole
+    expect(from_merge).to have_attributes(field_name: "role_title", proposed_value: "Sr. Backend Developer")
+    change = SuggestedChange.open.where.not(email_id: nil).sole
     expect(change.record.locked_field?(change.field_name)).to be(true)
     expect(change.proposed_value).not_to eq(change.record[change.field_name])
 

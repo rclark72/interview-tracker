@@ -10,16 +10,7 @@
       <% end %>
     <% end %>
   </div>
-  <% if (suggestion = opportunity.open_suggested_change_for(field)) %>
-    <div class="sug">
-      Email says <b><%= suggestion.proposed_value %></b>
-      <span class="mute">(<%= suggestion.email.subject.presence || "no subject" %>)</span>
-      <%= button_to "use it", suggested_change_path(suggestion), method: :patch, params: { decision: "use" },
-            class: "link", form_class: "inline" %> ·
-      <%= button_to "keep mine", suggested_change_path(suggestion), method: :patch, params: { decision: "keep" },
-            class: "link", form_class: "inline" %>
-    </div>
-  <% end %>
+  <%= render "suggested_changes/under_field", record: opportunity, field: %>
   <%= form_with url: opportunity_field_path(opportunity, field), method: :patch, class: "edit", html: { hidden: true },
         data: { field_target: "form", action: "keydown.esc->field#cancel" } do %>
     <%= label_tag "value_#{field}", field_label(field), class: "visually-hidden" %>

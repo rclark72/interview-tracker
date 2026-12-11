@@ -62,7 +62,7 @@ amended by later tickets.
 | **Stage change** | from Stage, to Stage, date, cause (Email or by hand) | belongs to an Opportunity |
 | **Follow-up** | kind (Reply owed, Deadline, Prep, Thank-you, Own), what's asked, due date, source (Email, Interview or by hand), state (open, done, not needed), closed-by Email | belongs to an Opportunity |
 | **Locked field** | record, field name | marks a field the owner edited |
-| **Suggested change** | record, field, proposed value, source Email, state | for the Review list |
+| **Suggested change** | record, field, proposed value, source Email or Merge, state | for the Review list |
 | **Flag** | the change made (record, before and after), reason, source Email, state (open, confirmed, undone) | for the Review list |
 | **Merge suggestion** | two Opportunities, two Companies, two Agencies or two Contacts, reason, state (open, merged, not the same) | for the Review list |
 | **Merge** | the record that carried on and the one merged away, by hand or automatic, source Email, what moved, state (merged, undone) | for Undo |
@@ -262,7 +262,7 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
 - An **Automatic merge** when a newly revealed Company has exactly one other live Opportunity
   with a similar or blank Role title, or when two live Opportunities at one Company have the same
   Agency or none and either the same Role title or, as the only two live there, a blank one on
-  either side, unless both sides locked a field with different values.
+  either side. A merge settles fields as every Merge does (section 12).
   Otherwise a **Merge suggestion** when two open Opportunities share a Company and have similar
   Role titles, or a newly revealed Company already has an open Opportunity. See
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR 0002's rules for
@@ -380,8 +380,12 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
 
 - Click a value to edit it. Editing locks it, shown with a padlock badge; clicking the badge
   unlocks it.
-- A Suggested change shows under its field as "Email says X: use it / keep mine", and on the
-  Review list.
+- A Suggested change shows under its field as "Email says X: use it / keep mine" ("The Merge
+  brought X" for one a Merge left), and on the Review list with its source Email or Merge. A
+  Company's name shows its own under the Company name, an Agency's name under the Agency, and a
+  Contact's name under that person in People and on each Interview. When both an Email and a Merge have one open on a field, the
+  newest of each shows. Undoing a Merge removes the Suggested changes it left, and puts back the
+  value of one the owner used unless the field has changed since.
 - Review list drawer: Flags (Confirm / Undo), Suggested changes (Use it / Keep mine), Merge
   suggestions (Merge… / Not the same), each linking to its Opportunity and source Email. A Merge
   suggestion of two Companies, Agencies or Contacts names them instead ("Companies: Acme and Acme
@@ -390,12 +394,18 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   its Company, its Agency and anyone taking part in it too.
 - A hand merge opens as a dialog over the page it starts from (the address also works as a page).
   Picking the other record shows Home board cards: Suggested first with the reason, then the same
-  Company, then everything else, with a search box. The two are then compared side by side, with
-  what each brings along counted, a row for each field that differs, and a click on the value to
-  keep. The Opportunity furthest along carries on, or the older one on a tie (Rejected and
-  Withdrawn count as furthest, Ghosted as just short of the Stage it came from), and its Stage is
-  shown, not picked. Merging closes the dialog and leaves the owner where they were. Hand merges
-  also exist for Companies, Contacts and, from a Merge suggestion only for now, Agencies.
+  Company, then everything else, with a search box. Then one confirm screen shows which one
+  carries on and which goes into it, with what each brings along counted, the fields filled in
+  from the other, and the conflicts that will become Suggested changes. No details are picked
+  ([ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the one that carries on keeps its
+  filled values and takes the other's where its own are empty; where both differ, the other's
+  becomes a Suggested change from the Merge, and a Locked field keeps the owner's value. The
+  Opportunity furthest along carries on, or the older one on a tie (Rejected and Withdrawn count
+  as furthest, Ghosted as just short of the Stage it came from), and its Stage is shown, not
+  picked. The only question is which Contact profile is theirs, when two Contacts each have a
+  different confirmed one. Merging closes the dialog and leaves the owner where they were. Hand
+  merges also exist for Companies, Contacts and, from a Merge suggestion only for now, Agencies;
+  every kind follows the same rules.
 - Every merge can be undone from the timeline ("Merged with X · Undo"), and an Automatic merge also
   from its Flag; either Undo answers both. A merge of a Company, Agency or Contact that is on no
   Opportunity any more, so on no timeline, shows at the foot of the Review list drawer instead,
