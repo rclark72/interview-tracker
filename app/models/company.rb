@@ -1,5 +1,6 @@
 class Company < ApplicationRecord
   include HasEmailDomains
+  include Mergeable
 
   has_many :opportunities, dependent: :restrict_with_error
   has_many :contacts, as: :employer, dependent: :nullify
@@ -13,7 +14,7 @@ class Company < ApplicationRecord
   validates :name, presence: true
 
   def self.named(name)
-    where("lower(name) = ?", name.to_s.squish.downcase).first
+    unmerged.where("lower(name) = ?", name.to_s.squish.downcase).first
   end
 
   # The owner corrects the name. It changes on every Opportunity at this Company. Another
@@ -30,6 +31,8 @@ class Company < ApplicationRecord
     # With an email domain the Company is still the same one; by name alone it may not be.
     look_up_profile_later if domains.empty? && saved_change_to_name?
   end
+
+  def display_name = name
 
   # Whether a company LinkedIn names, by name or company page URL, is this one: the same name in any
   # case, or its Company profile's LinkedIn page (contact profiles spec, section 5).

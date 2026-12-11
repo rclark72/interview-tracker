@@ -18,10 +18,6 @@ class Opportunity < ApplicationRecord
 
   belongs_to :company, optional: true
   belongs_to :agency, optional: true
-  belongs_to :merged_into, class_name: "Opportunity", optional: true
-  # The Opportunities merged into it go with it.
-  has_many :merged_away, class_name: "Opportunity", foreign_key: :merged_into_id, inverse_of: :merged_into,
-                         dependent: :destroy
 
   has_many :stage_changes, -> { in_order }, dependent: :destroy
   has_many :participants, dependent: :destroy
@@ -34,11 +30,7 @@ class Opportunity < ApplicationRecord
   has_many :merge_suggestions, dependent: :destroy
   has_many :merge_suggestions_as_other, class_name: "MergeSuggestion", foreign_key: :other_opportunity_id,
                                         inverse_of: :other_opportunity, dependent: :destroy
-  # Automatic merges it kept, or was merged away by; they stay with it through a hand merge.
-  has_many :automatic_merges_kept, class_name: "AutomaticMerge", foreign_key: :kept_opportunity_id,
-                                   inverse_of: :kept_opportunity, dependent: :destroy
-  has_many :automatic_merges_away, class_name: "AutomaticMerge", foreign_key: :other_opportunity_id,
-                                   inverse_of: :other_opportunity, dependent: :destroy
+  include Mergeable
   # The sent-mail calls made about it.
   has_many :extractions, dependent: :nullify
 
@@ -47,7 +39,6 @@ class Opportunity < ApplicationRecord
   enum :role_employment_type, EMPLOYMENT_TYPES, prefix: :role, validate: { allow_nil: true }
 
   scope :open_stage, -> { where(stage: Stage::OPEN) }
-  scope :unmerged, -> { where(merged_into_id: nil) }
 
   validate :stage_set_through_rules, on: :update
 

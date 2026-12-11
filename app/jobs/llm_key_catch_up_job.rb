@@ -34,11 +34,11 @@ class LlmKeyCatchUpJob < ApplicationJob
   end
 
   def companies_to_look_up(key)
-    refused = Company.where(id: CompanyProfile.failed_because_of_key.select(:company_id))
+    refused = Company.unmerged.where(id: CompanyProfile.failed_because_of_key.select(:company_id))
     return refused unless key.searches?
 
     refused
-      .or(Company.where(id: CompanyProfile.skipped.select(:company_id)))
-      .or(Company.where.not(id: CompanyProfile.select(:company_id)))
+      .or(Company.unmerged.where(id: CompanyProfile.skipped.select(:company_id)))
+      .or(Company.unmerged.where.not(id: CompanyProfile.select(:company_id)))
   end
 end

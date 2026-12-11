@@ -73,7 +73,7 @@ class Extraction
       text = [ @email.subject, @email.prepared_text ].compact.join("\n")
       return [] if text.blank?
 
-      Company.where("length(name) >= ?", SHORTEST_NAME).select do |company|
+      Company.unmerged.where("length(name) >= ?", SHORTEST_NAME).select do |company|
         text.match?(/(?<![[:alnum:]])#{Regexp.escape(company.name.squish)}(?![[:alnum:]])/i)
       end
     end

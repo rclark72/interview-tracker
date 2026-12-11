@@ -8,7 +8,8 @@ class MergeSuggestion < ApplicationRecord
   # Why the applier suggests one, as the Review list shows it.
   REASONS = {
     similar_role: "Same Company, similar Role titles",
-    revealed_company: "This Email revealed the Company, which already has an open Opportunity"
+    revealed_company: "This Email revealed the Company, which already has an open Opportunity",
+    merged_by_hand: "You merged them, then undid the merge"
   }.freeze
 
   belongs_to :opportunity

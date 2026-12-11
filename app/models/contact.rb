@@ -1,5 +1,7 @@
 # A person the owner deals with. Known by email addresses, or by name alone until one is known.
 class Contact < ApplicationRecord
+  include Mergeable
+
   # The Company or Agency they work for, as last seen. A hint, it can change.
   belongs_to :employer, polymorphic: true, optional: true
 

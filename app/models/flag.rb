@@ -46,7 +46,7 @@ class Flag < ApplicationRecord
   # Opportunity, else the Opportunity the Email gave this Company or Agency to.
   def opportunity
     return record if record.is_a?(Opportunity)
-    return record.kept_opportunity.kept_opportunity if record.is_a?(AutomaticMerge)
+    return record.kept.kept_opportunity if record.is_a?(Merge)
     return record.opportunity if record.is_a?(Interview)
     return record.opportunities.first unless email
 
@@ -67,7 +67,7 @@ class Flag < ApplicationRecord
       when "matched" then record.is_a?(Interview) ? undo_interview_update! : unlink_email!
       when "created" then undo_new_record!
       when "profile" then record.profile&.wrong_company!
-      when "merged" then record.split!
+      when "merged" then record.undo!
       when "folded" then InterviewDuplicates.split!(record, JSON.parse(before_value))
       end
       # Undoing a new record removes the record, and its Flags with it.

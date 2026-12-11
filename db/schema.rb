@@ -10,30 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_153322) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_184924) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
 
-  create_table "automatic_merges", force: :cascade do |t|
-    t.integer "kept_opportunity_id", null: false
-    t.integer "other_opportunity_id", null: false
-    t.integer "email_id"
-    t.json "journal", default: {}, null: false
-    t.string "state", default: "merged", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["email_id"], name: "index_automatic_merges_on_email_id"
-    t.index ["kept_opportunity_id"], name: "index_automatic_merges_on_kept_opportunity_id"
-    t.index ["other_opportunity_id"], name: "index_automatic_merges_on_other_opportunity_id"
-  end
-
   create_table "companies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "merged_into_id"
+    t.index ["merged_into_id"], name: "index_companies_on_merged_into_id"
   end
 
   create_table "company_profiles", force: :cascade do |t|
@@ -102,7 +91,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_153322) do
     t.integer "employer_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "merged_into_id"
     t.index ["employer_type", "employer_id"], name: "index_contacts_on_employer"
+    t.index ["merged_into_id"], name: "index_contacts_on_merged_into_id"
   end
 
   create_table "emails", force: :cascade do |t|
@@ -318,6 +309,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_153322) do
     t.index ["state"], name: "index_merge_suggestions_on_state"
   end
 
+  create_table "merges", force: :cascade do |t|
+    t.string "kept_type", null: false
+    t.integer "kept_id", null: false
+    t.string "other_type", null: false
+    t.integer "other_id", null: false
+    t.boolean "automatic", default: false, null: false
+    t.integer "email_id"
+    t.json "journal", default: {}, null: false
+    t.string "state", default: "merged", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_id"], name: "index_merges_on_email_id"
+    t.index ["kept_type", "kept_id"], name: "index_merges_on_kept"
+    t.index ["other_type", "other_id"], name: "index_merges_on_other"
+  end
+
   create_table "opportunities", force: :cascade do |t|
     t.string "stage", null: false
     t.integer "company_id"
@@ -475,12 +482,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_153322) do
     t.index ["record_type", "record_id"], name: "index_suggested_changes_on_record"
   end
 
-  add_foreign_key "automatic_merges", "emails"
-  add_foreign_key "automatic_merges", "opportunities", column: "kept_opportunity_id"
-  add_foreign_key "automatic_merges", "opportunities", column: "other_opportunity_id"
+  add_foreign_key "companies", "companies", column: "merged_into_id"
   add_foreign_key "company_profiles", "companies"
   add_foreign_key "contact_addresses", "contacts"
   add_foreign_key "contact_profiles", "contacts"
+  add_foreign_key "contacts", "contacts", column: "merged_into_id"
   add_foreign_key "emails", "inboxes"
   add_foreign_key "extractions", "emails"
   add_foreign_key "extractions", "opportunities"
@@ -499,6 +505,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_153322) do
   add_foreign_key "merge_suggestions", "emails"
   add_foreign_key "merge_suggestions", "opportunities"
   add_foreign_key "merge_suggestions", "opportunities", column: "other_opportunity_id"
+  add_foreign_key "merges", "emails"
   add_foreign_key "opportunities", "agencies"
   add_foreign_key "opportunities", "companies"
   add_foreign_key "opportunities", "opportunities", column: "merged_into_id"

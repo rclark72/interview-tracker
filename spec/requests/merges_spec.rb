@@ -43,4 +43,18 @@ RSpec.describe "Hand merges", type: :request do
 
     expect(response).to have_http_status(:not_found)
   end
+
+  it "never offers a Company or Contact already merged away" do
+    Opportunity.start!(company: quarry)
+    kept = Company.create!(name: "Quarry")
+    HandMerge.new(kept, quarry).merge!
+    jo = Contact.create!(name: "Jo Park")
+    gone = Contact.create!(name: "Jo Park")
+    HandMerge.new(jo, gone).merge!
+
+    get new_company_merge_path(kept, other_id: quarry.id)
+    expect(response).to have_http_status(:not_found)
+    get new_contact_merge_path(jo, other_id: gone.id)
+    expect(response).to have_http_status(:not_found)
+  end
 end

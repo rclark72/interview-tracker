@@ -31,7 +31,7 @@ module ReviewHelper
       when Interview then "New #{flag.record.kind.humanize} interview added"
       else "New #{flag.record_type} added: #{flag.record.name}"
       end
-    when "merged" then "Merged with #{opportunity_label(flag.record.other_opportunity)}, which was the same Opportunity"
+    when "merged" then "Merged with #{opportunity_label(flag.record.other)}, which was the same Opportunity"
     when "folded" then "A proposed interview was folded into this #{flag.record.kind.humanize} interview"
     when "profile" then "Company profile for #{flag.record.name} found at #{flag.after_value}"
     end

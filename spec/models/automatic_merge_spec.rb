@@ -109,7 +109,7 @@ RSpec.describe AutomaticMerge do
     it "keeps the one further along, takes everything from both, and leaves a Flag" do
       merge = merge!
 
-      expect(merge).to have_attributes(kept_opportunity: kept, other_opportunity: other, email:)
+      expect(merge).to have_attributes(kept:, other:, automatic: true, email:)
       kept.reload
       expect(other.reload.merged_into).to eq(kept)
       expect(kept.emails).to contain_exactly(first_email, second_email, email)
@@ -155,7 +155,7 @@ RSpec.describe AutomaticMerge do
         expect(kept).not_to be_locked_field("role_location")
         expect(other).to be_locked_field("role_location")
         expect(Flag.sole).to be_undone
-        expect(AutomaticMerge.sole).to be_undone
+        expect(Merge.sole).to be_undone
       end
 
       it "leaves what arrived since on the kept one, and a field changed since as it is" do

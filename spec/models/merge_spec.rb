@@ -1,0 +1,178 @@
+require "rails_helper"
+
+# Every Merge is recorded and can be undone, whoever made it (docs/adr/0004-every-merge-automatic-and-undoable.md).
+RSpec.describe Merge do
+  let(:quarry) { Company.create!(name: "Quarry Labs") }
+
+  describe "a hand merge of two Opportunities" do
+    let(:first_email) { Email.create!(email_attributes(subject: "Thanks for applying")) }
+    let(:second_email) { Email.create!(email_attributes(subject: "Recruiter outreach")) }
+    let(:jo) { Contact.create!(name: "Jo Park") }
+    let!(:kept) do
+      Opportunity.start!(stage: "screening", company: quarry, role_title: "Staff Engineer").tap do |opportunity|
+        OpportunityEmail.create!(opportunity:, email: first_email)
+      end
+    end
+    let!(:other) do
+      Opportunity.start!(stage: "applied", company: quarry, role_title: "Staff Engineer", role_compensation: "€120k").tap do |opportunity|
+        OpportunityEmail.create!(opportunity:, email: second_email)
+        opportunity.participants.create!(contact: jo, part: :recruiter)
+      end
+    end
+
+    it "is recorded as a hand merge, and undoing it gives the merged-away one back what it had" do
+      HandMerge.new(kept, other).merge!
+
+      merge = Merge.sole
+      expect(merge).to have_attributes(kept:, other:, automatic: false, state: "merged")
+
+      merge.undo!
+
+      expect(other.reload.merged_into).to be_nil
+      expect(other.emails).to contain_exactly(second_email)
+      expect(other.participants.map(&:contact)).to eq([ jo ])
+      expect(kept.reload.emails).to contain_exactly(first_email)
+      expect(kept.role_compensation).to be_nil
+      expect(merge.reload).to be_undone
+    end
+
+    it "leaves mail that arrived since on the kept one" do
+      HandMerge.new(kept, other).merge!
+      later = Email.create!(email_attributes(subject: "Next steps"))
+      OpportunityEmail.create!(opportunity: kept, email: later)
+
+      Merge.sole.undo!
+
+      expect(kept.reload.emails).to contain_exactly(first_email, later)
+      expect(other.reload.emails).to contain_exactly(second_email)
+    end
+
+    it "marks the pair not the same, so it is never merged automatically again" do
+      HandMerge.new(kept, other).merge!
+      Merge.sole.undo!
+
+      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ kept, other ], state: "not_same")
+      expect(AutomaticMerge.merge_if_sure!(kept.reload, other.reload, revealed: false)).to be_nil
+    end
+
+    it "is refused a second time" do
+      HandMerge.new(kept, other).merge!
+      Merge.sole.undo!
+
+      expect { Merge.sole.undo! }.to raise_error(Flag::CannotUndo, /already undone/)
+    end
+  end
+
+  describe "a hand merge of two Companies" do
+    let!(:kept) { Company.create!(name: "Northwind").tap { _1.add_domain("northwind.example") && _1.save! } }
+    let!(:other) { Company.create!(name: "Northwind Freight").tap { _1.add_domain("northwindfreight.example") && _1.save! } }
+    let!(:mine) { Opportunity.start!(company: kept, role_title: "Staff Engineer") }
+    let!(:theirs) { Opportunity.start!(company: other, role_title: "Platform Lead") }
+    let!(:jo) { Contact.create!(name: "Jo Park", employer: other) }
+
+    it "keeps the merged-away Company, and undoing it gives that Company back what it had" do
+      HandMerge.new(kept, other).merge!("name" => "other")
+      expect(other.reload.merged_into).to eq(kept)
+      later = Opportunity.start!(company: kept.reload, role_title: "Data Engineer")
+
+      Merge.sole.undo!
+
+      expect(other.reload).to have_attributes(merged_into: nil, name: "Northwind Freight")
+      expect(kept.reload.name).to eq("Northwind")
+      expect(other.opportunities).to contain_exactly(theirs)
+      expect(kept.opportunities).to contain_exactly(mine, later)
+      expect(other.domain_names).to eq([ "northwindfreight.example" ])
+      expect(Company.for_domain("northwindfreight.example")).to eq(other)
+      expect(jo.reload.employer).to eq(other)
+    end
+
+    it "marks the pair not the same" do
+      HandMerge.new(kept, other).merge!
+      Merge.sole.undo!
+
+      expect(described_class.not_same?(kept, other)).to be(true)
+      expect(described_class.not_same?(other, kept)).to be(true)
+    end
+
+    it "is never found by name once merged away" do
+      HandMerge.new(kept, other).merge!
+
+      expect(Company.named("Northwind Freight")).to be_nil
+    end
+  end
+
+  describe "a hand merge of two Contacts" do
+    let(:quarry_opportunity) { Opportunity.start!(stage: "screening", company: quarry) }
+    let!(:kept) { Contact.create!(name: "Jo Park", employer: quarry).tap { _1.add_address("jo@quarry.example") && _1.save! } }
+    let!(:other) { Contact.create!(name: "Joanna Park").tap { _1.add_address("joanna@gmail.example") && _1.save! } }
+
+    it "keeps the merged-away Contact, and undoing it gives them back their addresses, parts and Interviews" do
+      quarry_opportunity.participants.create!(contact: kept, part: :recruiter)
+      quarry_opportunity.participants.create!(contact: other, part: :recruiter)
+      quarry_opportunity.participants.create!(contact: other, part: :interviewer)
+      screen = quarry_opportunity.interviews.create!(kind: :phone_screen, status: :proposed)
+      screen.contacts << kept << other
+
+      HandMerge.new(kept, other).merge!("name" => "other")
+      expect(other.reload.merged_into).to eq(kept)
+      kept.reload.add_address("jo.park@quarry.example")
+      kept.save!
+
+      Merge.sole.undo!
+
+      expect(other.reload).to have_attributes(merged_into: nil, name: "Joanna Park")
+      expect(kept.reload.name).to eq("Jo Park")
+      expect(other.addresses.map(&:address)).to eq([ "joanna@gmail.example" ])
+      expect(kept.addresses.map(&:address)).to contain_exactly("jo@quarry.example", "jo.park@quarry.example")
+      expect(other.participants.map(&:part)).to contain_exactly("recruiter", "interviewer")
+      expect(kept.participants.map(&:part)).to contain_exactly("recruiter")
+      expect(screen.reload.contacts).to contain_exactly(kept, other)
+      expect(Contact.for_address("joanna@gmail.example")).to eq(other)
+    end
+
+    it "gives the other Contact back their Contact profile when the merge gave it to the kept one" do
+      profile = other.create_profile!(linkedin_url: "https://www.linkedin.com/in/fixture-1", slug: "fixture-1", status: :found,
+                                     raw: apify_record("a-full-profile"), web_findings_status: :found)
+
+      HandMerge.new(kept, other).merge!
+      expect(profile.reload.contact).to eq(kept)
+      Merge.sole.undo!
+
+      expect(profile.reload.contact).to eq(other)
+      expect(kept.reload.profile).to be_nil
+    end
+
+    it "is never found by name once merged away" do
+      HandMerge.new(kept, other).merge!("name" => "kept")
+
+      expect(Contact.unmerged.where(name: "Joanna Park")).to be_empty
+      expect(Contact.for_address("joanna@gmail.example")).to eq(kept)
+    end
+  end
+
+  describe "an Automatic merge" do
+    let!(:kept) { Opportunity.start!(stage: "screening", company: quarry, role_title: "Staff Engineer") }
+    let!(:other) { Opportunity.start!(stage: "applied", company: quarry, role_title: "Staff Engineer") }
+
+    before { AutomaticMerge.merge_if_sure!(kept, other, revealed: false) }
+
+    it "is recorded as automatic, with its Flag" do
+      expect(Merge.sole).to have_attributes(kept:, other:, automatic: true)
+      expect(Flag.sole).to have_attributes(record: Merge.sole, state: "open")
+    end
+
+    it "answers its Flag when it is undone from the history" do
+      Merge.sole.undo!
+
+      expect(other.reload.merged_into).to be_nil
+      expect(Flag.sole).to be_undone
+    end
+
+    it "is undone when its Flag is" do
+      Flag.sole.undo!
+
+      expect(other.reload.merged_into).to be_nil
+      expect(Merge.sole).to be_undone
+    end
+  end
+end

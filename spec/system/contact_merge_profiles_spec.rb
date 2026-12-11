@@ -43,7 +43,7 @@ RSpec.describe "Merging two Contacts who share a LinkedIn profile", type: :syste
 
     expect(page).to have_no_css("dialog.mg-dialog[open]")
     within(".ir-person") { expect(page).to have_css(".ir-slot", text: "Invented headline 1").and have_no_css(".pm-list") }
-    expect(Contact.exists?(xu.id)).to be(false)
+    expect(xu.reload.merged_into).to eq(avery)
     expect(avery.reload.profile).to eq(xu_profile)
     expect(avery.possible_matches).to be_empty
     expect(avery.rejected_linkedin_urls.pluck(:linkedin_url)).to eq([ "https://www.linkedin.com/in/fixture-9" ])

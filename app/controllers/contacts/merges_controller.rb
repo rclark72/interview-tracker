@@ -5,7 +5,7 @@ class Contacts::MergesController < MergesController
   private
 
   def merge_scope
-    Contact.includes(:addresses, :employer)
+    Contact.unmerged.includes(:addresses, :employer)
   end
 
   # The Contact profile settled, only if it is one of the two Contacts'.

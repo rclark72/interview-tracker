@@ -3,6 +3,6 @@ class Companies::MergesController < MergesController
   private
 
   def merge_scope
-    Company.all
+    Company.unmerged
   end
 end
