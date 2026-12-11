@@ -1,0 +1,3 @@
+Merged with <%= merged_with_label(item) %> ·
+<%= button_to "Undo", merge_undo_path(item), class: "link", form_class: "inline" %>
+<% if item.automatic? %><span class="mute sm">merged automatically</span><% end %>

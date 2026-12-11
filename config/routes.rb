@@ -71,6 +71,10 @@ Rails.application.routes.draw do
   resources :flags, only: :update
   resources :suggested_changes, only: :update
   resources :merge_suggestions, only: :update
+  # Undo on a Merge in the history of the record that carried on.
+  resources :merges, only: [] do
+    resource :undo, only: :create, module: :merges
+  end
   resources :interviews, only: :show do
     # "Same as…": folds this Interview into another of its Opportunity.
     resource :fold, only: :create, module: :interviews

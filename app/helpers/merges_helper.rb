@@ -1,10 +1,16 @@
-# Words and pieces for the hand merge: the picker's cards and the compare view's column headers.
+# Words and pieces for the hand merge: the picker's cards and the compare view's column headers,
+# and the Merge's line in the history.
 module MergesHelper
-  def merge_label(record)
+  # Who or what a Merge merged away, as "Merged with X" names it: as the picker named it then,
+  # with the addresses a Contact gave to the one they went into.
+  def merged_with_label(merge) = merge_label(merge.other, addresses: merge.other_addresses)
+
+  # addresses: a Contact's, when not their own now.
+  def merge_label(record, addresses: nil)
     case record
     when Opportunity then opportunity_label(record)
     when Company then record.name
-    when Contact then [ record.display_name, *record.addresses.map(&:address) ].uniq.join(" · ")
+    when Contact then [ record.name.presence, *(addresses || record.addresses.map(&:address)) ].compact.uniq.join(" · ")
     end
   end
 

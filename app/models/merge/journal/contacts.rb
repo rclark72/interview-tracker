@@ -1,0 +1,45 @@
+# A Merge of two Contacts: also where their Contact profiles, searches and rejected LinkedIn URLs
+# went (contact profiles spec, section 8), so Undo can give them back.
+class Merge::Journal::Contacts < Merge::Journal
+  # The merged Contact's proposed and scheduled Interviews get fresh briefs from the Contact
+  # profile kept (section 8).
+  def queue_after_merge
+    profile = ContactProfile.find_by(contact_id: @kept.id)
+    InterviewerBriefs.write_later(profile) if profile
+  end
+
+  # Both Contacts' Interviews get fresh briefs, each once: one being written already, such as one
+  # put back on an Interview by Undo (InterviewerBriefs.put_on), is left to that.
+  def queue_after_undo
+    [ @kept, @other ].each do |contact|
+      profile = ContactProfile.find_by(contact_id: contact.id) or next
+      InterviewerBriefs.write_later(profile, on: contact.interviews.where.not(id: profile.briefs.writing.select(:interview_id)))
+    end
+  end
+
+  def other_addresses = ContactAddress.where(id: @data["rows"].fetch("addresses", [])).pluck(:address)
+
+  private
+
+  def record_kind_before
+    @data["other_profile_id"] = ContactProfile.where(contact_id: @other.id).pick(:id)
+    @data["other_search_id"] = LinkedinSearch.where(contact_id: @other.id).pick(:id)
+    @data["kept_rejected"] = @kept.rejected_linkedin_urls.pluck(:linkedin_url)
+  end
+
+  # The URLs the Merge itself said are not the kept Contact: a Contact profile thrown away.
+  def record_kind_after
+    other_rejected = @data["unique"].fetch("rejected_linkedin_urls", []).map { _1["linkedin_url"] }
+    @data["rejected_added"] = @kept.rejected_linkedin_urls.pluck(:linkedin_url) - @data.delete("kept_rejected") - other_rejected
+  end
+
+  # The other Contact's Contact profile and search go back to them if the Merge gave them to the
+  # kept one, and the kept one no longer rejects a URL only because the Merge threw that Contact
+  # profile away. A Contact profile thrown away stays gone, Interviewer briefs and all.
+  def restore_kind
+    ContactProfile.where(id: @data["other_profile_id"], contact_id: @kept.id).update_all(contact_id: @other.id)
+    LinkedinSearch.where(id: @data["other_search_id"], contact_id: @kept.id).update_all(contact_id: @other.id)
+    @kept.rejected_linkedin_urls.where(linkedin_url: @data["rejected_added"]).destroy_all
+    [ @kept, @other ].each { _1.association(:profile).reset }
+  end
+end

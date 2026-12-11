@@ -1,5 +1,6 @@
 class Company < ApplicationRecord
   include HasEmailDomains
+  include Mergeable
   include OrganizationName
 
   has_many :opportunities, dependent: :restrict_with_error
@@ -12,6 +13,9 @@ class Company < ApplicationRecord
   after_create_commit :look_up_profile_later, if: -> { LlmKey.in_use.saved? }
 
   validates :name, presence: true
+
+  # Merged-away Companies are kept for Undo (ADR 0004) but never found by name.
+  def self.named(name) = unmerged.scoping { super }
 
   # The owner corrects the name. It changes on every Opportunity at this Company. Another
   # Company already called that, case, punctuation and legal suffix aside (OrganizationName), is
@@ -28,6 +32,8 @@ class Company < ApplicationRecord
     # With an email domain the Company is still the same one; by name alone it may not be.
     look_up_profile_later if domains.empty? && saved_change_to_name?
   end
+
+  def display_name = name
 
   # Whether a company LinkedIn names, by name or company page URL, is this one: the same name in any
   # case, punctuation and legal suffix (OrganizationName), or its Company profile's LinkedIn page

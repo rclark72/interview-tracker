@@ -105,7 +105,7 @@ class CompanyProfile < ApplicationRecord
   def self.look_up_missing_later
     return unless LlmKey.in_use.saved?
 
-    Company.where.missing(:profile).find_each(&:look_up_profile_later)
+    Company.unmerged.where.missing(:profile).find_each(&:look_up_profile_later)
   end
 
   # The domain the logo is fetched for: the website's, else the Company's first email domain.

@@ -4,8 +4,10 @@
 # every Email, Interview, Participant, Stage change and Follow-up moves to the kept record. Two
 # Interviews that are the same conversation become one (see InterviewDuplicates).
 #
-# A merged-away Opportunity stays, pointing at the one it went into, so Emails that still reach
-# it find their way. A merged-away Company or Contact is deleted once emptied.
+# The merged-away record stays, pointing at the one it went into, so Emails that still reach an
+# Opportunity find their way and Undo can bring any of them back. Every Merge, this one or an
+# AutomaticMerge, is recorded as a Merge with the journal of what moved
+# (docs/adr/0004-every-merge-automatic-and-undoable.md).
 class HandMerge
   class NotMergeable < StandardError; end
 
@@ -34,23 +36,20 @@ class HandMerge
   # names stand for the record they point at.
   # unique_by: rows that already exist on the kept side under these columns are the same row,
   # so the other side's copy is dropped rather than moved.
-  # moved_separately: associations moved by their own step below, not with the rest.
-  # leaves_pointer: whether the merged-away record stays, pointing at the kept one, rather than
-  # being deleted.
+  # moved_separately: associations moved by their own step below, not with the rest. The Merges a
+  # record kept or was merged away by never move: each stays with the pair it joined.
   # keeps: what a merge keeps from both sides, in the owner's words.
-  Kind = Data.define(:fields, :unique_by, :moved_separately, :leaves_pointer, :keeps)
+  Kind = Data.define(:fields, :unique_by, :moved_separately, :keeps)
 
   KINDS = {
     Opportunity => Kind.new(
       fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "notes" ],
       unique_by: { participants: %i[contact_id part], opportunity_emails: %i[email_id] },
-      moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other automatic_merges_kept
-                           automatic_merges_away],
-      leaves_pointer: true,
+      moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other],
       keeps: "every Email, Interview, Participant, Stage change and Follow-up"
     ),
     Company => Kind.new(
-      fields: %w[name], unique_by: {}, moved_separately: [], leaves_pointer: false,
+      fields: %w[name], unique_by: {}, moved_separately: [],
       keeps: "every Opportunity, Contact and email domain"
     ),
     # Their Contact profiles are picked between separately (profile_difference).
@@ -58,10 +57,16 @@ class HandMerge
       fields: %w[name employer],
       unique_by: { participants: %i[opportunity_id part], interview_contacts: %i[interview_id],
                    rejected_linkedin_urls: %i[linkedin_url], possible_matches: %i[linkedin_url] },
-      moved_separately: [], leaves_pointer: false,
+      moved_separately: [],
       keeps: "every email address, Participant and Interview"
     )
   }.freeze
+
+  # Who made a Merge, and why: the owner by hand, or the tracker on its own (AutomaticMerge) from
+  # an Email. reason: one of MergeSuggestion::REASONS, for the Merge suggestion that marks two
+  # Opportunities not the same once the Merge is undone.
+  Origin = Data.define(:automatic, :email, :reason)
+  BY_HAND = Origin.new(automatic: false, email: nil, reason: :merged_by_hand)
 
   attr_reader :kept, :other, :kind, :settled_profile
 
@@ -91,7 +96,7 @@ class HandMerge
     @other = other
     @kind = KINDS.fetch(kept.class)
     @settled_profile = settled_profile
-    raise NotMergeable, "already merged" if kind.leaves_pointer && (kept.merged_into_id || other.merged_into_id)
+    raise NotMergeable, "already merged" if kept.merged_into_id || other.merged_into_id
   end
 
   # The fields whose values differ, each with both values.
@@ -108,15 +113,36 @@ class HandMerge
   end
 
   # picks: field => "kept" or "other". A field left out, or one that is not pickable, takes its
-  # default pick. Returns the kept record.
-  def merge!(picks = {})
+  # default pick. Returns the Merge. ADR 0004 drops the picks; they stay until slice M2
+  # (https://github.com/rclark72/interview-tracker/issues/199) replaces the picker.
+  def merge!(picks = {}) = perform(picks, BY_HAND)
+
+  # The same, made by the tracker on its own (AutomaticMerge). email: the Email that showed the
+  # two are the same; reason: one of MergeSuggestion::REASONS.
+  def merge_automatically!(picks, email:, reason:)
+    perform(picks, Origin.new(automatic: true, email:, reason:))
+  end
+
+  # The associations whose rows move from the other record to the kept one with the rest.
+  def moving_associations
+    kept.class.reflect_on_all_associations(:has_many).reject do |reflection|
+      reflection.through_reflection? || moved_separately?(reflection.name) || reflection.klass == Merge
+    end
+  end
+
+  private
+
+  # Moves everything and records the Merge, then queues what its kind queues after a Merge
+  # (Merge::Journal#queue_after_merge). Besides moving rows, two Contacts' Contact profiles become
+  # one, and two Interviews of one Opportunity that are the same conversation become one.
+  def perform(picks, origin)
     from_other = differences.select do |difference|
       pick = difference.pickable? ? picks.fetch(difference.field, difference.default_pick) : difference.default_pick
       pick.to_s == "other"
     end
 
-    moving_contacts = other.contacts.ids if kept.is_a?(Company)
-    kept.transaction do
+    merge = kept.transaction do
+      journal = Merge::Journal.before(self, reason: origin.reason)
       move_associations
       merge_profiles(from_other) if kept.is_a?(Contact)
       InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
@@ -124,28 +150,12 @@ class HandMerge
       MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
       take_values(from_other)
       finish_other
+      Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h)
     end
-    # The merged Contact's proposed and scheduled Interviews get fresh briefs from the Contact
-    # profile kept (contact profiles spec, section 8).
-    profile = ContactProfile.find_by(contact_id: kept.id) if kept.is_a?(Contact)
-    InterviewerBriefs.write_later(profile) if profile
-    # The merged Company may now have other domains, so its Company profile is looked up again.
-    kept.look_up_profile_later if kept.is_a?(Company)
-    # A Company merge isn't a Company change: no Contact is searched again, but one the kept
-    # Company's LinkedIn page makes due a search is searched as usual (contact profiles spec,
-    # section 4).
-    Contact.where(id: moving_contacts).find_each { LinkedinSearch.start_if_due(_1) } if moving_contacts
+    Merge::Journal.of(merge).queue_after_merge
     kept.reload
+    merge
   end
-
-  # The associations whose rows move from the other record to the kept one with the rest.
-  def moving_associations
-    kept.class.reflect_on_all_associations(:has_many).reject do |reflection|
-      reflection.through_reflection? || moved_separately?(reflection.name)
-    end
-  end
-
-  private
 
   def stage_difference(kept_value, other_value)
     Difference.new(field: "stage", kept_value:, other_value:, preferred: furthest_stage,
@@ -177,6 +187,8 @@ class HandMerge
     LinkedinSearch.merged!(kept, other)
   end
 
+  # Each side's copy of what moved is read afresh, so neither is validated against rows it no
+  # longer has.
   def move_associations
     moving_associations.each do |reflection|
       moving = other.association(reflection.name).scope.unscope(:order)
@@ -186,6 +198,7 @@ class HandMerge
       end
       moving.update_all(reflection.foreign_key => kept.id)
       kept.association(reflection.name).reset
+      other.association(reflection.name).reset
     end
   end
 
@@ -218,12 +231,8 @@ class HandMerge
   end
 
   def finish_other
-    if kind.leaves_pointer
-      other.class.where(merged_into_id: other.id).update_all(merged_into_id: kept.id)
-      other.update!(merged_into: kept)
-    else
-      other.reload.destroy!
-    end
+    other.class.where(merged_into_id: other.id).update_all(merged_into_id: kept.id)
+    other.update!(merged_into: kept)
   end
 
   def moved_separately?(association)

@@ -719,7 +719,7 @@ RSpec.describe ExtractionApplier do
       apply(entry)
 
       expect(Opportunity.unmerged.count).to eq(3)
-      expect(AutomaticMerge.count).to eq(0)
+      expect(Merge.count).to eq(0)
     end
 
     it "suggests nothing between openings one Email names apart" do

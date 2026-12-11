@@ -75,7 +75,7 @@ class Extraction
       text = [ @email.subject, @email.prepared_text ].compact.join("\n")
       return [] if text.blank?
 
-      Company.where("length(name_key) >= ?", SHORTEST_NAME).select { _1.named_in?(text) }
+      Company.unmerged.where("length(name_key) >= ?", SHORTEST_NAME).select { _1.named_in?(text) }
     end
 
     def organizations(klass)

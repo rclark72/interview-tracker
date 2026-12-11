@@ -44,6 +44,20 @@ RSpec.describe LlmKeyCatchUpJob do
     expect(missing.reload.profile).to be_looking_up
   end
 
+  it "never looks up a Company merged away, whose Company profile stays as it was for Undo" do
+    kept = company_with_profile("Northwind", :found, summary: "Ships freight.")
+    gone = company_with_profile("Northwind Freight", :failed, key_failure: "wrong_key")
+    merged_by_name = Company.create!(name: "Northwind Logistics")
+    HandMerge.new(kept, gone).merge!
+    HandMerge.new(kept, merged_by_name).merge!
+    LlmKey.in_use(llm_setting).tested!(test_result(:works))
+    clear_enqueued_jobs
+
+    described_class.perform_now
+
+    expect(looked_up).to be_empty
+  end
+
   describe "web findings about Contacts (contact profiles spec, section 6)" do
     def found_profile(slug, web_findings_status)
       contact = Contact.create!(name: slug, employer: Company.create!(name: "#{slug} Inc").tap { _1.create_profile!(status: :found) })

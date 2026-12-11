@@ -135,7 +135,7 @@ class ExtractionApplier
       next if @started.include?(opportunity.id) && @started.include?(other.id)
 
       if (merge = AutomaticMerge.merge_if_sure!(opportunity, other, revealed:, email: @email))
-        opportunity = merge.kept_opportunity
+        opportunity = merge.kept
       elsif revealed
         MergeSuggestion.suggest!(opportunity, other, reason: :revealed_company, email: @email)
       elsif RoleTitle.similar?(opportunity.role_title, other.role_title)

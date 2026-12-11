@@ -204,7 +204,7 @@ RSpec.describe HandMerge do
       expect(kept.domain_names).to contain_exactly("northwind.example", "northwindfreight.example")
       expect(jo.reload.employer).to eq(kept)
       expect(flag.reload.record).to eq(kept)
-      expect(Company.exists?(other.id)).to be(false)
+      expect(other.reload.merged_into).to eq(kept)
       expect(Company.for_domain("northwindfreight.example")).to eq(kept)
     end
 
@@ -235,7 +235,7 @@ RSpec.describe HandMerge do
       expect(kept.participants.map(&:part)).to contain_exactly("recruiter", "interviewer")
       expect(kept.interviews).to contain_exactly(screen, technical)
       expect(Contact.for_address("joanna@gmail.example")).to eq(kept)
-      expect(Contact.exists?(other.id)).to be(false)
+      expect(other.reload.merged_into).to eq(kept)
     end
 
     it "keeps the LinkedIn URLs either was said not to be, each once" do

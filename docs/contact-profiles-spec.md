@@ -309,9 +309,13 @@ Source: [Contact profiles when a Contact changes Company or is merged](https://g
   Interviews included. Each proposed or scheduled Interview of the merged Contact gets a fresh brief
   from the kept profile. Where both were on one Interview, only the kept profile's brief stays.
 - **Interview folds** (`InterviewDuplicates`): a fold keeps the kept Interview's brief for each
-  Contact and takes the other's only for Contacts it lacked, as Prep does. When a fold or an
-  Automatic merge is undone, the Interview that splits off gets a fresh brief if it is still
+  Contact and takes the other's only for Contacts it lacked, as Prep does. When a fold or a merge
+  of Opportunities is undone, the Interview that splits off gets a fresh brief if it is still
   proposed or scheduled.
+- **Undoing a Contact merge** gives the other Contact back the Contact profile and search the
+  merge gave the kept one, and the kept one stops rejecting a URL only the merge rejected. A
+  profile thrown away in the merge stays gone. Both Contacts' proposed and scheduled Interviews get
+  fresh briefs.
 
 ## 9. When the Apify key fails, and catching up
 

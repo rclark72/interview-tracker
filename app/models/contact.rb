@@ -1,5 +1,7 @@
 # A person the owner deals with. Known by email addresses, or by name alone until one is known.
 class Contact < ApplicationRecord
+  include Mergeable
+
   # The Company or Agency they work for, as last seen. A hint, it can change.
   belongs_to :employer, polymorphic: true, optional: true
 
@@ -33,7 +35,8 @@ class Contact < ApplicationRecord
   # Those taking part in an Opportunity at Interviewing not merged away (contact profiles spec,
   # section 4), whether or not an Interview is proposed or scheduled.
   def self.on_interviewing_opportunities = taking_part_in(Opportunity.where(stage: "interviewing").unmerged)
-  validate :known_by_name_or_address
+  # One merged away gave their addresses to the Contact they went into, so may have neither.
+  validate :known_by_name_or_address, unless: :merged_into_id
 
   def self.for_address(address)
     joins(:addresses).find_by(contact_addresses: { address: ContactAddress.normalize(address) })

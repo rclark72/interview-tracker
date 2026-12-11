@@ -44,8 +44,8 @@ RSpec.describe DemoLoader do
     expect(Flag.open.quiet_period.sole).to have_attributes(record: Opportunity.ghosted.sole, after_value: "ghosted")
 
     merge = Flag.open.automatic_merge.sole
-    kept = merge.record.kept_opportunity
-    expect(merge.record.other_opportunity.merged_into).to eq(kept)
+    kept = merge.record.kept
+    expect(merge.record.other.merged_into).to eq(kept)
     expect { merge.undo! }.to change { Opportunity.unmerged.count }.by(1)
   end
 

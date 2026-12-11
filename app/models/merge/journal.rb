@@ -1,0 +1,113 @@
+# What a Merge moved, kept as plain data so the Merge can be undone. Written by HandMerge around
+# every Merge: before records the other side's rows and the kept side's fields, after records
+# what the kept side's fields became. Each kind of record has its own subclass (Journal.for), for
+# what only that kind moves, gives back, and queues once the two are merged or apart again.
+class Merge::Journal
+  FIELDS_LEFT_ALONE = %w[id stage merged_into_id created_at updated_at].freeze
+  ROW_COLUMNS_LEFT_ALONE = %w[id created_at updated_at].freeze
+
+  def self.for(kept, other, data = {})
+    { Opportunity => Opportunities, Company => Companies, Contact => Contacts }.fetch(kept.class).new(kept, other, data)
+  end
+
+  # The journal a Merge keeps.
+  def self.of(merge) = self.for(merge.kept, merge.other, merge.journal)
+
+  # reason: why the two were merged, as HandMerge::Origin has it.
+  def self.before(hand, reason:) = self.for(hand.kept, hand.other).tap { _1.record_before(hand, reason:) }
+
+  def initialize(kept, other, data)
+    @kept = kept
+    @other = other
+    @data = data.deep_stringify_keys
+  end
+
+  def to_h
+    @data
+  end
+
+  def record_before(hand, reason:)
+    @data["reason"] = reason.to_s
+    @data["rows"] = hand.moving_associations.to_h do |reflection|
+      [ reflection.name.to_s, @other.association(reflection.name).scope.unscope(:order).pluck(:id) ]
+    end
+    # Rows a Merge may drop as the same as one on the kept side, whole, so they can be made again.
+    @data["unique"] = hand.kind.unique_by.to_h do |name, _columns|
+      reflection = @other.class.reflect_on_association(name)
+      rows = @other.association(name).scope.unscope(:order).map do |row|
+        row.attributes.except(*ROW_COLUMNS_LEFT_ALONE, reflection.foreign_key)
+      end
+      [ name.to_s, rows ]
+    end
+    @data["kept_attributes"] = @kept.attributes.except(*FIELDS_LEFT_ALONE)
+    @data["pointers"] = @kept.class.where(merged_into_id: @other.id).pluck(:id)
+    record_kind_before
+  end
+
+  # After the Merge: what the kept side's fields became, and what else changed on it. Read afresh,
+  # leaving the merge's own copy as it is, so its callbacks still see what changed on commit.
+  def after!
+    @kept = @kept.class.find(@kept.id)
+    before = @data.delete("kept_attributes")
+    @data["fields"] = before.filter_map do |column, value|
+      [ column, value, @kept[column] ] unless value.to_s == @kept[column].to_s
+    end
+    record_kind_after
+    self
+  end
+
+  # The other side's rows go back first: a Contact is valid only with a name or an address.
+  def split!
+    move_rows_back
+    @other.update!(merged_into: nil)
+    @kept.class.where(id: @data["pointers"]).update_all(merged_into_id: @other.id)
+    restore_kept_fields
+    restore_kind
+    @kept.reload
+    @other.reload
+  end
+
+  # What the kept record's kind queues once a Merge has committed, and again once it is undone,
+  # for the two now apart.
+  def queue_after_merge; end
+  def queue_after_undo; end
+
+  # The email addresses the other side had when it was merged away. Only Contacts have any.
+  def other_addresses = []
+
+  private
+
+  def record_kind_before; end
+  def record_kind_after; end
+  def restore_kind; end
+
+  # The other side's rows that are still on the kept one go back; rows dropped as the same as one
+  # on the kept side are made again.
+  def move_rows_back
+    @data["rows"].each do |name, ids|
+      reflection = @kept.class.reflect_on_association(name.to_sym)
+      rows = reflection.klass.where(id: ids, reflection.foreign_key => @kept.id)
+      rows = rows.where(reflection.type => @kept.class.polymorphic_name) if reflection.type
+      rows.update_all(reflection.foreign_key => @other.id)
+      @other.association(name.to_sym).reset
+    end
+    unique_by = HandMerge::KINDS.fetch(@kept.class).unique_by
+    @data["unique"].each do |name, rows|
+      columns = unique_by.fetch(name.to_sym).map(&:to_s)
+      rows.each do |row|
+        # Automatic merges recorded before every Merge was kept only the columns that tell rows apart.
+        row = columns.zip(row).to_h unless row.is_a?(Hash)
+        scope = @other.association(name.to_sym).scope
+        scope.find_by(row.slice(*columns)) || scope.create!(row)
+      end
+    end
+  end
+
+  # A field the Merge took from the other side goes back, unless it has changed since.
+  def restore_kept_fields
+    @data["fields"].each do |column, before, after|
+      @kept[column] = before if @kept[column].to_s == after.to_s
+    end
+    @kept.save! if @kept.changed?
+  end
+end

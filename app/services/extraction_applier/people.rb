@@ -73,7 +73,7 @@ class ExtractionApplier
 
     # The name-only rule: the same name, on this Opportunity or working at its Company or Agency.
     def known_by_name(name, without_address: false)
-      scope = Contact.where("lower(contacts.name) = ?", name.downcase).order(:id)
+      scope = Contact.unmerged.where("lower(contacts.name) = ?", name.downcase).order(:id)
       scope = scope.where.missing(:addresses) if without_address
       employers = [ @opportunity.company, @opportunity.agency ].compact
 

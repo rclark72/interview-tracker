@@ -70,6 +70,20 @@ RSpec.describe ApifyKeyCatchUpJob do
     expect(waiting_search.reload.status).to eq("searching")
   end
 
+  it "never searches for a Contact merged away, whose search stayed with them" do
+    kept = person("Blair Chen")
+    searched(kept)
+    gone = person("Blair Chen")
+    gone_search = searched(gone)
+    HandMerge.new(kept, gone).merge!
+    apify_setting
+    clear_enqueued_jobs
+
+    described_class.perform_now
+
+    expect(queued).not_to include([ "SearchLinkedinJob", gone_search.to_global_id.to_s ])
+  end
+
   it "leaves Not found and Couldn't reach LinkedIn alone" do
     not_found = profile(person("Avery Blake"), "fixture-1", status: :not_found, failure_reason: nil)
     unreachable = profile(person("Blair Chen"), "fixture-2", failure_reason: "couldnt_reach_linkedin")
