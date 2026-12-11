@@ -33,12 +33,14 @@ class LlmKeyCatchUpJob < ApplicationJob
     waiting.or(ContactProfile.found.web_findings_skipped)
   end
 
+  # Only Companies not merged away: one merged away keeps its Company profile as it was, for Undo.
   def companies_to_look_up(key)
-    refused = Company.unmerged.where(id: CompanyProfile.failed_because_of_key.select(:company_id))
-    return refused unless key.searches?
+    refused = Company.where(id: CompanyProfile.failed_because_of_key.select(:company_id))
+    return refused.unmerged unless key.searches?
 
     refused
-      .or(Company.unmerged.where(id: CompanyProfile.skipped.select(:company_id)))
-      .or(Company.unmerged.where.not(id: CompanyProfile.select(:company_id)))
+      .or(Company.where(id: CompanyProfile.skipped.select(:company_id)))
+      .or(Company.where.not(id: CompanyProfile.select(:company_id)))
+      .unmerged
   end
 end

@@ -5,7 +5,8 @@
 # and the catch-up.
 #
 # The answer for a call (refusal): nil to go ahead; :never for an Agency recruiter, who is never
-# looked up, though a Contact profile and briefs they already have stay and show; :demo, as the
+# looked up, though a Contact profile and briefs they already have stay and show, and for a Contact
+# merged away, whose search stays with them only for Undo; :demo, as the
 # Demo never calls Apify; or the Apify key's own refusal, :not_saved (nothing queues, and it runs
 # once a new key passes its test) or :failing (it waits for the key, with no call). Look up again
 # is for anyone but an Agency recruiter; searching and pasting are only for those eligible
@@ -21,8 +22,8 @@ module LinkedinLookup
     ApifyKey.new.refusal(:look_up)
   end
 
-  # Agency recruiters are never looked up (ADR 0003).
-  def never?(contact) = contact.employer_type == "Agency"
+  # Agency recruiters are never looked up (ADR 0003), nor is anyone merged away.
+  def never?(contact) = contact.employer_type == "Agency" || contact.merged_into_id.present?
 
   # Whether contact can be searched for, or have a URL pasted: someone at a Company on a proposed or
   # scheduled Interview, with the hiring manager part on an open Opportunity, or taking part in an
@@ -57,8 +58,11 @@ module LinkedinLookup
            .or(Contact.at_company.where(id: interviewing))
   end
 
-  # Those of records (Contact profiles or searches) that are not an Agency recruiter's.
-  def not_never(records) = records.where.not(contact_id: Contact.where(employer_type: "Agency").select(:id))
+  # Those of records (Contact profiles or searches) that are not an Agency recruiter's, nor a
+  # Contact's merged away.
+  def not_never(records)
+    records.where.not(contact_id: Contact.where(employer_type: "Agency").or(Contact.where.not(merged_into_id: nil)).select(:id))
+  end
 
   # Queues record's lookup or search on job, or holds it back: while the Apify key is failing it
   # waits for the key; with no key saved or in the Demo nothing queues; for an Agency recruiter it

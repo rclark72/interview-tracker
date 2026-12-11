@@ -98,7 +98,7 @@ class ExtractionApplier
       return unless name
 
       known = [ @opportunity.company, @opportunity.agency ].compact.find { _1.name.downcase == name }
-      known || Company.unmerged.find_by("lower(name) = ?", name) || Agency.find_by("lower(name) = ?", name)
+      known || Company.named(name) || Agency.find_by("lower(name) = ?", name)
     end
 
     def usable_address(address)
