@@ -1,5 +1,5 @@
 # Hand merges (release one spec, section 12), one nested controller per kind: Opportunities,
-# Companies and Contacts. Without an other_id it shows cards to pick the other record from; with
+# Companies, Agencies and Contacts. Without an other_id it shows cards to pick the other record from; with
 # one it compares the two side by side, a row for each field that differs. Opened from a link
 # into the merge dialog it renders inside the dialog's frame; visited directly it is a page.
 # Subclasses name the records that can merge in merge_scope.

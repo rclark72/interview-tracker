@@ -9,7 +9,7 @@ module MergesHelper
   def merge_label(record, addresses: nil)
     case record
     when Opportunity then opportunity_label(record)
-    when Company then record.name
+    when Company, Agency then record.name
     when Contact then [ record.name.presence, *(addresses || record.addresses.map(&:address)) ].compact.uniq.join(" · ")
     end
   end
@@ -18,7 +18,7 @@ module MergesHelper
   def merge_identity(record, size: 26)
     name, line = case record
     when Opportunity then [ record.display_name, record.role_title.presence || "Role not known yet" ]
-    when Company then [ record.name, record.domain_names.join(" · ").presence ]
+    when Company, Agency then [ record.name, record.domain_names.join(" · ").presence ]
     when Contact then [ record.display_name, record.addresses.map(&:address).join(" · ").presence ]
     end
     company = record.is_a?(Opportunity) ? record.company : (record if record.is_a?(Company))
@@ -26,6 +26,16 @@ module MergesHelper
       safe_join([ brand_mark(name, size:, company:),
                   tag.div { safe_join([ tag.div(name, class: "co"), (tag.div(line, class: "sm role") if line) ]) } ])
     end
+  end
+
+  # Who a Merge suggestion of two Companies, Agencies or Contacts names, as the Review list shows
+  # it: "Companies: Acme and Acme Robotics", or "Contacts at Acme: …". Two Opportunities are links
+  # to their pages instead.
+  def merge_suggestion_names(suggestion)
+    record = suggestion.record
+    kind = record.model_name.human.pluralize
+    kind += " at #{record.employer.name}" if record.is_a?(Contact) && record.employer
+    "#{kind}: #{suggestion.records.map { merge_label(_1) }.to_sentence(two_words_connector: ' and ')}"
   end
 
   def merge_stage(opportunity)
@@ -36,7 +46,7 @@ module MergesHelper
   def merge_counts(record)
     counts = case record
     when Opportunity then { "Interviews" => record.interviews.size, "Emails" => record.emails.size, "Follow-ups" => record.follow_ups.size }
-    when Company then { "Opportunities" => record.opportunities.size, "Contacts" => record.contacts.size }
+    when Company, Agency then { "Opportunities" => record.opportunities.size, "Contacts" => record.contacts.size }
     when Contact then { "Opportunities" => record.opportunities.size, "Interviews" => record.interviews.size }
     end
     tag.div(class: "mg-counts") do
@@ -52,6 +62,6 @@ module MergesHelper
 
   # The picker's text for search: name, Role and any domains or addresses, lower case.
   def merge_search_text(record)
-    merge_label(record).to_s.downcase + (record.is_a?(Company) ? " #{record.domain_names.join(' ')}" : "")
+    merge_label(record).to_s.downcase + (record.is_a?(Company) || record.is_a?(Agency) ? " #{record.domain_names.join(' ')}" : "")
   end
 end

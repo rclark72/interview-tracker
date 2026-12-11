@@ -23,7 +23,7 @@ RSpec.describe "Review list", type: :system do
   let!(:duplicate) { Opportunity.start!(stage: "applied", company: northwind, role_title: "Platform Engineering Lead") }
   let!(:quiet) { Opportunity.start!(stage: "screening", company: northwind, role_title: "Data Engineer") }
   let!(:merge) do
-    MergeSuggestion.create!(opportunity: platform, other_opportunity: duplicate, email: title_email,
+    MergeSuggestion.create!(record: platform, other_record: duplicate, email: title_email,
                             reason: "Same Company and similar Role titles")
   end
 

@@ -1,5 +1,5 @@
-# A Merge of two Opportunities, two Companies or two Contacts, by hand or automatic, kept with the
-# journal of what it moved so that it can be undone with no time limit
+# A Merge of two Opportunities, two Companies, two Agencies or two Contacts, by hand or automatic,
+# kept with the journal of what it moved so that it can be undone with no time limit
 # (docs/adr/0004-every-merge-automatic-and-undoable.md). HandMerge makes every one; an
 # AutomaticMerge also leaves a Flag. Undoing it, from its Flag or from the history on the page of
 # the record that carried on, splits the two apart again: the merged-away record gets back what it
@@ -18,32 +18,33 @@ class Merge < ApplicationRecord
   enum :state, STATES, validate: true
 
   # The Merges not undone that the history on opportunity's page shows: those it carried on from,
-  # or its Company did, or anyone taking part in it.
+  # or its Company or Agency did, or anyone taking part in it.
   def self.in_history_of(opportunity)
     merged.where(kept: opportunity)
           .or(merged.where(kept: Company.where(id: opportunity.company_id)))
+          .or(merged.where(kept: Agency.where(id: opportunity.agency_id)))
           .or(merged.where(kept: Contact.taking_part_in(Opportunity.where(id: opportunity.id))))
   end
 
-  # The Merges not undone whose Company or Contact that carried on is on no Opportunity now, so
-  # no history shows them; the Review list does instead. One whose record that carried on has
+  # The Merges not undone whose Company, Agency or Contact that carried on is on no Opportunity
+  # now, so no history shows them; the Review list does instead. One whose record that carried on has
   # since been merged away itself waits for that Merge to be undone first.
   def self.in_no_history
     live = Opportunity.unmerged
     merged.where(kept: Company.unmerged.where.not(id: live.where.not(company_id: nil).select(:company_id)))
+          .or(merged.where(kept: Agency.unmerged.where.not(id: live.where.not(agency_id: nil).select(:agency_id))))
           .or(merged.where(kept: Contact.unmerged.where.not(id: Contact.taking_part_in(live).select(:id))))
   end
 
   # Whether the pair was called not the same: the owner said so of a Merge suggestion, or a Merge
   # of the two was undone.
   def self.not_same?(first, second)
-    return true if undone.where(kept: first, other: second).or(undone.where(kept: second, other: first)).exists?
-
-    first.is_a?(Opportunity) && MergeSuggestion.not_same.of_pair(first.id, second.id).exists?
+    undone.where(kept: first, other: second).or(undone.where(kept: second, other: first)).exists? ||
+      MergeSuggestion.not_same.of_pair(first, second).exists?
   end
 
   # The Opportunity the Merge is about, for its Flag: the one that carried on, wherever it went
-  # since. Merges of Companies and Contacts are about none.
+  # since. Merges of Companies, Agencies and Contacts are about none.
   def opportunity = (kept.kept_opportunity if kept.is_a?(Opportunity))
 
   # The email addresses the merged-away record had: a Contact gave theirs to the kept one.

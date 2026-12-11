@@ -1,5 +1,5 @@
 # The owner merging two duplicates by hand (release one spec, sections 3 and 12): two
-# Opportunities, two Companies or two Contacts. The other record goes into the kept one, which
+# Opportunities, two Companies, two Agencies or two Contacts. The other record goes into the kept one, which
 # takes the picked value of each field that differs. Nothing that hangs off either side is lost:
 # every Email, Interview, Participant, Stage change and Follow-up moves to the kept record. Two
 # Interviews that are the same conversation become one (see InterviewDuplicates).
@@ -37,7 +37,8 @@ class HandMerge
   # unique_by: rows that already exist on the kept side under these columns are the same row,
   # so the other side's copy is dropped rather than moved.
   # moved_separately: associations moved by their own step below, not with the rest. The Merges a
-  # record kept or was merged away by never move: each stays with the pair it joined.
+  # record kept or was merged away by never move: each stays with the pair it joined. Merge
+  # suggestions move by their own step for every kind (MergeSuggestion.reassign).
   # keeps: what a merge keeps from both sides, in the owner's words.
   Kind = Data.define(:fields, :unique_by, :moved_separately, :keeps)
 
@@ -45,10 +46,17 @@ class HandMerge
     Opportunity => Kind.new(
       fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "notes" ],
       unique_by: { participants: %i[contact_id part], opportunity_emails: %i[email_id] },
-      moved_separately: %i[locked_fields merge_suggestions merge_suggestions_as_other],
+      moved_separately: %i[locked_fields],
       keeps: "every Email, Interview, Participant, Stage change and Follow-up"
     ),
     Company => Kind.new(
+      fields: %w[name], unique_by: {}, moved_separately: [],
+      keeps: "every Opportunity, Contact and email domain"
+    ),
+    # Agencies merge as Companies do. ADR 0004's slice M3
+    # (https://github.com/rclark72/interview-tracker/issues/200) adds their other ways in; slice M7
+    # first needed them for "Merge…" on an Agencies' Merge suggestion.
+    Agency => Kind.new(
       fields: %w[name], unique_by: {}, moved_separately: [],
       keeps: "every Opportunity, Contact and email domain"
     ),
@@ -71,7 +79,7 @@ class HandMerge
   attr_reader :kept, :other, :kind, :settled_profile
 
   # A merge of two records where the right one carries on: of two Opportunities, the one whose
-  # Stage is furthest along, or the older one when neither is further; of two Companies or two
+  # Stage is furthest along, or the older one when neither is further; of two Companies, Agencies or
   # Contacts, the first.
   # settled_profile: as new takes it.
   def self.between(first, second, settled_profile: nil)
@@ -126,7 +134,7 @@ class HandMerge
   # The associations whose rows move from the other record to the kept one with the rest.
   def moving_associations
     kept.class.reflect_on_all_associations(:has_many).reject do |reflection|
-      reflection.through_reflection? || moved_separately?(reflection.name) || reflection.klass == Merge
+      reflection.through_reflection? || moved_separately?(reflection.name) || reflection.klass.in?([ Merge, MergeSuggestion ])
     end
   end
 
@@ -147,7 +155,7 @@ class HandMerge
       merge_profiles(from_other) if kept.is_a?(Contact)
       InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
       move_locks(from_other) if moved_separately?(:locked_fields)
-      MergeSuggestion.reassign(from: other, to: kept) if moved_separately?(:merge_suggestions)
+      MergeSuggestion.reassign(from: other, to: kept)
       take_values(from_other)
       finish_other
       Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h)

@@ -5,9 +5,11 @@
 class Merge::Journal
   FIELDS_LEFT_ALONE = %w[id stage merged_into_id created_at updated_at].freeze
   ROW_COLUMNS_LEFT_ALONE = %w[id created_at updated_at].freeze
+  SUGGESTION_COLUMNS = %w[id record_type record_id other_record_type other_record_id reason email_id state].freeze
 
   def self.for(kept, other, data = {})
-    { Opportunity => Opportunities, Company => Companies, Contact => Contacts }.fetch(kept.class).new(kept, other, data)
+    { Opportunity => Opportunities, Company => Companies, Agency => Agencies, Contact => Contacts }
+      .fetch(kept.class).new(kept, other, data)
   end
 
   # The journal a Merge keeps.
@@ -41,6 +43,7 @@ class Merge::Journal
     end
     @data["kept_attributes"] = @kept.attributes.except(*FIELDS_LEFT_ALONE)
     @data["pointers"] = @kept.class.where(merged_into_id: @other.id).pluck(:id)
+    @data["suggestions"] = MergeSuggestion.involving(@other).map { _1.attributes.slice(*SUGGESTION_COLUMNS) }
     record_kind_before
   end
 
@@ -63,6 +66,7 @@ class Merge::Journal
     @kept.class.where(id: @data["pointers"]).update_all(merged_into_id: @other.id)
     restore_kept_fields
     restore_kind
+    restore_suggestions
     @kept.reload
     @other.reload
   end
@@ -101,6 +105,24 @@ class Merge::Journal
         scope.find_by(row.slice(*columns)) || scope.create!(row)
       end
     end
+  end
+
+  # The other side's Merge suggestions with third records come back to it, and the pair itself is
+  # recorded as not the same. Merges recorded before every kind had Merge suggestions kept none.
+  def restore_suggestions
+    @data.fetch("suggestions", []).each do |attributes|
+      ids = attributes.values_at("record_id", "other_record_id")
+      next if ids.sort == [ @kept.id, @other.id ].sort
+
+      records = @kept.class.where(id: ids).to_a
+      next if records.size < 2 || MergeSuggestion.of_pair(*records).where.not(id: attributes["id"]).exists?
+
+      MergeSuggestion.find_or_initialize_by(id: attributes["id"]).update!(attributes.except("id"))
+    end
+
+    suggestion = MergeSuggestion.of_pair(@kept, @other).first_or_initialize(record: [ @kept, @other ].min_by(&:id), other_record: [ @kept, @other ].max_by(&:id))
+    suggestion.reason ||= MergeSuggestion::REASONS.fetch(@data["reason"].to_sym, MergeSuggestion::REASONS[:merged_by_hand])
+    suggestion.update!(state: :not_same)
   end
 
   # A field the Merge took from the other side goes back, unless it has changed since.

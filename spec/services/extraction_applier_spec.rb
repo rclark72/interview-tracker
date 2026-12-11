@@ -693,7 +693,7 @@ RSpec.describe ExtractionApplier do
     it "suggests a merge when two open Opportunities share a Company and have similar Role titles" do
       started = apply(entry(role: { "title" => "Software Engineer" })).sole
 
-      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, started ], reason: MergeSuggestion::REASONS[:similar_role],
+      expect(MergeSuggestion.sole).to have_attributes(records: [ existing, started ], reason: MergeSuggestion::REASONS[:similar_role],
                                                       state: "open", email: source)
       expect(started.reload.merged_into).to be_nil
     end
@@ -758,7 +758,7 @@ RSpec.describe ExtractionApplier do
       apply(entry(match: undisclosed.id, agency: { "name" => "Hunters", "domain" => "hunters.example" }))
 
       expect(undisclosed.reload.company).to eq(acme)
-      expect(MergeSuggestion.sole).to have_attributes(opportunities: [ existing, undisclosed ], reason: MergeSuggestion::REASONS[:revealed_company])
+      expect(MergeSuggestion.sole).to have_attributes(records: [ existing, undisclosed ], reason: MergeSuggestion::REASONS[:revealed_company])
     end
 
     it "never suggests the same pair twice, nor one the owner called not the same" do

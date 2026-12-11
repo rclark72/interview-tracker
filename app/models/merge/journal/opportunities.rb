@@ -1,5 +1,5 @@
-# A Merge of two Opportunities: also which Interviews were folded into one, where the Stage and the
-# locks went, and the other side's Merge suggestions, so Undo can put them back.
+# A Merge of two Opportunities: also which Interviews were folded into one, and where the Stage and
+# the locks went, so Undo can put them back.
 class Merge::Journal::Opportunities < Merge::Journal
   private
 
@@ -8,7 +8,6 @@ class Merge::Journal::Opportunities < Merge::Journal
     @data["kept_stage"] = @kept.stage
     @data["kept_locks"] = @kept.locked_field_names
     @data["other_locks"] = @other.locked_field_names
-    @data["suggestions"] = MergeSuggestion.involving(@other).map { _1.attributes.slice(*%w[id opportunity_id other_opportunity_id reason email_id state]) }
   end
 
   # Which Interviews were folded away, and where the Stage and the locks went.
@@ -23,7 +22,6 @@ class Merge::Journal::Opportunities < Merge::Journal
     restore_folded_interviews
     restore_stage
     restore_locks
-    restore_suggestions
   end
 
   def interviews(opportunity, side)
@@ -54,23 +52,5 @@ class Merge::Journal::Opportunities < Merge::Journal
     @data["other_locks"].each { @other.locked_fields.find_or_create_by!(field_name: _1) }
     @kept.locked_fields.reset
     @other.locked_fields.reset
-  end
-
-  # The other side's Merge suggestions with third Opportunities come back to it, and the pair
-  # itself is recorded as not the same.
-  def restore_suggestions
-    @data["suggestions"].each do |attributes|
-      ids = attributes.values_at("opportunity_id", "other_opportunity_id")
-      next if ids.sort == [ @kept.id, @other.id ].sort
-
-      clash = MergeSuggestion.of_pair(*ids).where.not(id: attributes["id"])
-      next if clash.exists? || Opportunity.where(id: ids).count < 2
-
-      MergeSuggestion.find_or_initialize_by(id: attributes["id"]).update!(attributes.except("id"))
-    end
-
-    suggestion = MergeSuggestion.of_pair(@kept.id, @other.id).first_or_initialize
-    suggestion.reason ||= MergeSuggestion::REASONS.fetch(@data["reason"].to_sym)
-    suggestion.update!(state: :not_same)
   end
 end

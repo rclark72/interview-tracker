@@ -72,14 +72,15 @@ class AutomaticMerge
     end
   end
 
-  # Checks each open Merge suggestion once against the rules, and merges the pairs it is sure of.
+  # Checks each open Merge suggestion of two Opportunities once against the rules, and merges the
+  # pairs it is sure of.
   def self.sweep_open_suggestions!
-    MergeSuggestion.open.order(:id).pluck(:id).each do |id|
+    MergeSuggestion.open.where(record_type: "Opportunity").order(:id).pluck(:id).each do |id|
       suggestion = MergeSuggestion.open.find_by(id:)
       next unless suggestion
 
       revealed = suggestion.reason == MergeSuggestion::REASONS[:revealed_company]
-      merge_if_sure!(suggestion.opportunity, suggestion.other_opportunity, revealed:, email: suggestion.email)
+      merge_if_sure!(suggestion.record, suggestion.other_record, revealed:, email: suggestion.email)
     end
   end
 end

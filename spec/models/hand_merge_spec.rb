@@ -166,7 +166,7 @@ RSpec.describe HandMerge do
       described_class.new(kept, other).merge!
 
       expect(pair.reload).to be_merged
-      expect(carried.reload.opportunities).to contain_exactly(kept, third)
+      expect(carried.reload.records).to contain_exactly(kept, third)
       expect(MergeSuggestion.exists?(doubled.id)).to be(false)
       expect(MergeSuggestion.open.involving(other)).to be_empty
     end
