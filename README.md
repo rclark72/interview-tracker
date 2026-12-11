@@ -104,11 +104,11 @@ scheduled Interviews; done and cancelled ones keep theirs, with no Rewrite, and 
 them all. While the LLM key is failing they wait for it. A LinkedIn URL that is already another
 person's Contact profile confirms nothing and asks "This is already {other Contact}. Merge them?"; Merge
 them opens the Contact merge with that profile settled. In a Contact merge where both have a
-Contact profile, "LinkedIn profile" is a choice (the kept side's by default), unless only one is
-confirmed (LinkedIn has a profile at its address), which is kept as the only one is; the one not
-picked is deleted, with its briefs, and remembered as not them. Rejected URLs are combined, Possible
-matches are dropped once a confirmed profile is kept (combined otherwise), a picked name or Company that differs
-searches again, and the kept profile writes fresh briefs for proposed and scheduled Interviews. An
+different confirmed Contact profile, the confirm screen asks which is theirs (the kept side's by
+default); otherwise the confirmed one is kept, or the kept side's. The one not kept is deleted,
+with its briefs, and remembered as not them. Rejected URLs are combined, Possible matches are
+dropped once a confirmed profile is kept (combined otherwise), a name or Company that changes
+(filled in from the other, or a Suggested change from the merge that is used) searches again, and the kept profile writes fresh briefs for proposed and scheduled Interviews. An
 Interview fold keeps the kept Interview's brief per person and takes the other's where it has
 none; undoing a fold or a merge of Opportunities writes fresh briefs for the Interview that splits off
 while it is proposed or scheduled. Undoing a Contact merge gives the other Contact back the Contact

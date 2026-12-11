@@ -26,8 +26,7 @@
           <%= hidden_field_tag :return_to, @return_to if @return_to %>
           <%= hidden_field_tag :profile_id, @merge.settled_profile.id if @merge.settled_profile %>
           <div class="mg-body">
-            <div class="mg-grid">
-              <div class="mg-spacer"></div>
+            <div class="mg-cols">
               <% [ @merge.kept, @merge.other ].each do |record| %>
                 <div class="panel mg-col">
                   <%= merge_identity(record, size: 34) %>
@@ -42,26 +41,66 @@
                   <%= merge_counts(record) %>
                 </div>
               <% end %>
+            </div>
 
-              <% @merge.differences.each do |difference| %>
-                <div class="mg-label"><%= field_label(difference.field) %></div>
-                <% if difference.pickable? %>
-                  <% { "kept" => difference.kept_value, "other" => difference.other_value }.each do |side, value| %>
+            <% if (stage = @merge.differences.find { _1.field == "stage" }) %>
+              <div class="mg-stage">
+                <span class="mg-label"><%= field_label("stage") %></span>
+                <span><b><%= value_display("stage", stage.value) %></b> <span class="mute">· the furthest along, always kept</span></span>
+              </div>
+            <% end %>
+
+            <% if @merge.filled.any? %>
+              <section class="mg-sec mg-filled">
+                <h3>Filled in from <%= merge_label(@merge.other) %></h3>
+                <ul>
+                  <% @merge.filled.each do |difference| %>
+                    <li><span class="mg-label"><%= field_label(difference.field) %></span> <b><%= value_display(difference.field, difference.value) %></b></li>
+                  <% end %>
+                </ul>
+              </section>
+            <% end %>
+
+            <% if @merge.suggestions.any? %>
+              <section class="mg-sec mg-suggested">
+                <h3>Kept, with the other value as a Suggested change</h3>
+                <ul>
+                  <% @merge.suggestions.each do |difference| %>
+                    <li>
+                      <span class="mg-label"><%= field_label(difference.field) %></span>
+                      <span>
+                        <b><%= value_display(difference.field, difference.value) %></b>
+                        <% if difference.locked %><span class="lock">locked</span><% end %>
+                        <span class="mute">· suggests</span> <%= value_display(difference.field, difference.left) %>
+                      </span>
+                    </li>
+                  <% end %>
+                </ul>
+              </section>
+            <% end %>
+
+            <% if (profiles = @merge.profiles_to_pick).any? %>
+              <section class="mg-sec mg-profile">
+                <h3>Which LinkedIn profile is theirs?</h3>
+                <div class="mg-tiles">
+                  <% profiles.each_with_index do |profile, index| %>
                     <label class="mg-tile">
-                      <%= radio_button_tag "picks[#{difference.field}]", side, difference.default_pick == side %>
-                      <span><%= value_display(difference.field, value) %></span>
+                      <%= radio_button_tag :profile_id, profile.id, index.zero? %>
+                      <span><%= value_display("profile", profile) %></span>
                     </label>
                   <% end %>
-                <% else %>
-                  <div class="mg-fixed">
-                    <b><%= value_display(difference.field, difference.default_pick == "kept" ? difference.kept_value : difference.other_value) %></b>
-                    <span class="mute">· <%= difference.fixed_reason %></span>
-                  </div>
-                <% end %>
-              <% end %>
-            </div>
-            <% if (same = merge_same_labels(@merge)).any? %>
-              <p class="mg-same">Same on both: <%= same.to_sentence %></p>
+                </div>
+                <p>The other is thrown away as not them.</p>
+              </section>
+            <% elsif @merge.settled_profile %>
+              <div class="mg-stage">
+                <span class="mg-label"><%= field_label("profile") %></span>
+                <span><b><%= value_display("profile", @merge.settled_profile) %></b> <span class="mute">· the one you confirmed</span></span>
+              </div>
+            <% end %>
+
+            <% if @merge.filled.none? && @merge.suggestions.none? %>
+              <p class="mg-same">No details differ: the one that carries on keeps its own.</p>
             <% end %>
           </div>
           <footer class="mg-foot">

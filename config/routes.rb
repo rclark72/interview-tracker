@@ -57,7 +57,7 @@ Rails.application.routes.draw do
       resource :notes, only: :update
       # Names the Company while it is still unknown.
       resource :company, only: :update
-      # A hand merge: pick the other one, then pick between the fields that differ.
+      # A hand merge: pick the other one, then confirm what the Merge keeps.
       resource :merge, only: %i[new create]
       # "Not a job": removes an Opportunity that was never a real one.
       resource :removal, only: :create

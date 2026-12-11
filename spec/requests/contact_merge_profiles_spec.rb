@@ -58,16 +58,16 @@ RSpec.describe "Contact merges with Contact profiles", type: :request do
     end
   end
 
-  describe "the merge picker" do
-    it "shows the settled Contact profile with no choice, and keeps it whatever is posted" do
+  describe "the confirm screen" do
+    it "shows the settled Contact profile with no question, and keeps it whatever is posted" do
       own = profile_for(contact, "fixture-2")
 
       get new_contact_merge_path(contact, other_id: avery_xu.id, profile_id: xu_profile.id, from: opportunity.id)
 
       page = Nokogiri::HTML(response.body)
-      row = page.css(".mg-label").find { _1.text == "LinkedIn profile" }
-      expect(row.next_element.text.squish).to eq("Avery Xu · linkedin.com/in/fixture-1 · the one you confirmed")
-      expect(page.css("input[name='picks[profile]']")).to be_empty
+      row = page.css(".mg-stage").find { _1.at_css(".mg-label").text == "LinkedIn profile" }
+      expect(row.text.squish).to eq("LinkedIn profile Avery Xu · linkedin.com/in/fixture-1 · the one you confirmed")
+      expect(page.css(".mg-profile")).to be_empty
       expect(page.at_css("input[name=profile_id]")["value"]).to eq(xu_profile.id.to_s)
 
       post contact_merge_path(contact), params: { other_id: avery_xu.id, profile_id: xu_profile.id, from: opportunity.id,
@@ -78,14 +78,14 @@ RSpec.describe "Contact merges with Contact profiles", type: :request do
       expect(ContactProfile.exists?(own.id)).to be(false)
     end
 
-    it "offers LinkedIn profile as a choice when both have one, the kept side's picked" do
+    it "asks which is theirs when both have a different confirmed one, the kept side's picked" do
       profile_for(contact, "fixture-2")
 
       get new_contact_merge_path(contact, other_id: avery_xu.id)
 
-      tiles = Nokogiri::HTML(response.body).css("input[name='picks[profile]']").map { [ _1["value"], _1["checked"].present?, _1.parent.text.squish ] }
-      expect(tiles).to eq([ [ "kept", true, "Avery Blake · linkedin.com/in/fixture-2" ],
-                            [ "other", false, "Avery Xu · linkedin.com/in/fixture-1" ] ])
+      tiles = Nokogiri::HTML(response.body).css(".mg-profile input[name=profile_id]").map { [ _1["checked"].present?, _1.parent.text.squish ] }
+      expect(tiles).to eq([ [ true, "Avery Blake · linkedin.com/in/fixture-2" ],
+                            [ false, "Avery Xu · linkedin.com/in/fixture-1" ] ])
     end
   end
 end

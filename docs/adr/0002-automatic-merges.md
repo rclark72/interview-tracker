@@ -21,7 +21,8 @@ second Opportunity beside the one a job board's receipt had started); the looser
 "similar title" check (one title's words all inside the other's) still only suggests, because
 "Software Engineer" and "Senior Software Engineer" can be two real openings. A field the owner
 locked keeps the owner's value, and when both sides locked a field with different values the
-tracker suggests instead of picking for them.
+tracker suggests instead of picking for them. (Since [ADR 0004](0004-every-merge-automatic-and-undoable.md)
+no merge picks: two locked values that differ leave a Suggested change, not a Merge suggestion.)
 
 ## Considered Options
 

@@ -297,14 +297,18 @@ $0.06 once per Contact.
 
 Source: [Contact profiles when a Contact changes Company or is merged](https://github.com/rclark72/interview-tracker/issues/156).
 
-- **Merge picker**: when both Contacts have a Contact profile, "LinkedIn profile" is a choice
-  beside name and Works for, defaulting to the kept side's. With only one, that one is kept. The
-  profile not picked is deleted and its URL remembered as "Not them" for the merged Contact.
-- **"This is already {other Contact}. Merge them?"**: yes opens the merge picker with the shared
-  profile settled; declining confirms nothing and leaves the Possible matches.
+- **Merge confirm screen**: when both Contacts have a confirmed Contact profile and the two
+  differ, it asks "Which LinkedIn profile is theirs?", defaulting to the kept side's. This is the
+  only pick in any merge ([ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)). With only one
+  confirmed, that one is kept; with neither, the kept side's. The profile not kept is deleted and
+  its URL remembered as "Not them" for the merged Contact.
+- **"This is already {other Contact}. Merge them?"**: yes opens the merge with the shared profile
+  settled, so the confirm screen asks nothing about it; declining confirms nothing and leaves the
+  Possible matches.
 - **Rejections** from both sides are combined. With a confirmed profile, Possible matches are
-  dropped; without one, both sides' matches are combined, minus the rejected. If the picked name or
-  Company differs from the kept side's, the search runs again.
+  dropped; without one, both sides' matches are combined, minus the rejected. When the merged
+  Contact's name or Company changes, taken from the other where the kept side had none or from a
+  Suggested change the merge left, the search runs again.
 - **Briefs**: those built from the profile not picked are deleted everywhere, done and cancelled
   Interviews included. Each proposed or scheduled Interview of the merged Contact gets a fresh brief
   from the kept profile. Where both were on one Interview, only the kept profile's brief stays.

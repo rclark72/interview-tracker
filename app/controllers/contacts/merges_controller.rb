@@ -1,6 +1,7 @@
 # A hand merge of two Contacts, from the People list on an Opportunity page, or from "This is
 # already {other Contact}. Merge them?" under a person, which opens it with that Contact profile
-# settled (profile_id; docs/contact-profiles-spec.md section 8).
+# settled (profile_id; docs/contact-profiles-spec.md section 8). The confirm screen's question
+# "Which LinkedIn profile is theirs?" settles it the same way.
 class Contacts::MergesController < MergesController
   private
 

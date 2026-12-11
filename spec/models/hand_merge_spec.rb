@@ -33,12 +33,13 @@ RSpec.describe HandMerge do
       end
     end
 
-    it "lists only the fields that differ, with both values" do
+    it "lists only the fields that differ, with both values and the one the Merge keeps" do
       differences = described_class.new(kept, other).differences
 
       expect(differences.map(&:field)).to eq(%w[stage company agency role_title role_location role_compensation])
       expect(differences.find { _1.field == "role_title" })
-        .to have_attributes(kept_value: "Staff Engineer", other_value: "Staff Software Engineer")
+        .to have_attributes(kept_value: "Staff Engineer", other_value: "Staff Software Engineer", taken: "kept")
+      expect(differences.find { _1.field == "role_compensation" }).to have_attributes(taken: "other")
     end
 
     it "keeps every Email, Interview, Participant and Stage change from both sides" do
@@ -54,30 +55,60 @@ RSpec.describe HandMerge do
       expect(Opportunity.unmerged).to eq([ kept ])
     end
 
-    it "takes the picked value for each differing field and fills blanks from the other side" do
-      described_class.new(kept, other).merge!("role_title" => "other", "agency" => "other",
-                                              "stage" => "other")
+    it "keeps its filled values, takes the other's where its own are empty, and makes each conflict a Suggested change" do
+      merge = described_class.new(kept, other).merge!
 
-      expect(kept.reload).to have_attributes(role_title: "Staff Software Engineer", role_location: "Berlin",
+      expect(kept.reload).to have_attributes(role_title: "Staff Engineer", role_location: "Berlin",
                                              role_compensation: "€120k", company: northwind, agency: harbor,
                                              stage: "screening")
-      expect(kept.stage_changes.last).to have_attributes(from_stage: "applied", to_stage: "screening", cause: "by_hand")
+      expect(kept.suggested_changes.map { [ _1.field_name, _1.proposed, _1.merge, _1.email ] })
+        .to contain_exactly([ "role_title", "Staff Software Engineer", merge, nil ])
+      expect(kept.suggested_changes.sole).to be_open
     end
 
-    it "keeps the Stage furthest along unless the owner picks" do
+    it "makes the other's Company a Suggested change that puts it on the one that carries on when used" do
+      quarry = Company.create!(name: "Quarry Labs")
+      other.update!(company: quarry)
+
+      described_class.new(kept, other).merge!
+
+      change = kept.reload.suggested_changes.find_by!(field_name: "company")
+      expect(change.proposed).to eq(quarry)
+      change.use!
+      expect(kept.reload.company).to eq(quarry)
+    end
+
+    it "keeps a Locked field's value, whichever side the owner locked it on" do
+      other.edit_by_hand!(:role_title, "Staff Software Engineer")
+      kept.edit_by_hand!(:role_compensation, nil)
+
+      described_class.new(kept, other).merge!
+
+      expect(kept.reload).to have_attributes(role_title: "Staff Software Engineer", role_compensation: nil)
+      expect(kept.suggested_changes.map { [ _1.field_name, _1.proposed_value ] })
+        .to contain_exactly([ "role_title", "Staff Engineer" ], [ "role_compensation", "€120k" ])
+      expect(kept.locked_field_names).to contain_exactly("role_title", "role_compensation")
+    end
+
+    it "keeps its own value when both sides locked the field, with the other's as a Suggested change" do
+      kept.edit_by_hand!(:role_title, "Staff Engineer")
+      other.edit_by_hand!(:role_title, "Staff Software Engineer")
+
+      described_class.new(kept, other).merge!
+
+      expect(kept.reload).to have_attributes(role_title: "Staff Engineer", locked_field_names: [ "role_title" ])
+      expect(kept.suggested_changes.sole).to have_attributes(field_name: "role_title", proposed_value: "Staff Software Engineer")
+    end
+
+    it "keeps the Stage furthest along, with no Suggested change" do
       merge = described_class.new(kept, other)
-      expect(merge.differences.first).to have_attributes(field: "stage", default_pick: "other")
+      expect(merge.differences.first).to have_attributes(field: "stage", taken: "other")
 
       merge.merge!
 
       expect(kept.reload.stage).to eq("screening")
       expect(kept.stage_changes.last).to have_attributes(from_stage: "applied", to_stage: "screening", cause: "by_hand")
-    end
-
-    it "keeps the Stage furthest along even when a pick says otherwise" do
-      described_class.new(kept, other).merge!("stage" => "kept")
-
-      expect(kept.reload.stage).to eq("screening")
+      expect(kept.suggested_changes.for_field("stage")).to be_empty
     end
 
     describe ".between" do
@@ -100,22 +131,22 @@ RSpec.describe HandMerge do
     end
 
     it "keeps the kept Stage when it is the furthest along" do
-      expect(described_class.new(other, kept).differences.first.default_pick).to eq("kept")
+      expect(described_class.new(other, kept).differences.first.taken).to eq("kept")
     end
 
     it "counts Rejected and Withdrawn as furthest along" do
       StageChanges.by_hand!(kept, "rejected")
 
-      expect(described_class.new(other, kept).differences.first.default_pick).to eq("other")
+      expect(described_class.new(other, kept).differences.first.taken).to eq("other")
     end
 
     it "counts Ghosted as just short of the Stage it came from" do
       kept.record_stage_change!("interviewing", cause: :by_hand, at: 2.days.ago)
       kept.record_stage_change!("ghosted", cause: :quiet_period, at: 1.day.ago)
 
-      expect(described_class.new(other, kept).differences.first.default_pick).to eq("other")
+      expect(described_class.new(other, kept).differences.first.taken).to eq("other")
       StageChanges.by_hand!(other, "interviewing")
-      expect(described_class.new(other, kept).differences.first.default_pick).to eq("kept")
+      expect(described_class.new(other, kept).differences.first.taken).to eq("kept")
     end
 
     it "keeps the review items about either side" do
@@ -133,17 +164,9 @@ RSpec.describe HandMerge do
       other.edit_by_hand!(:role_compensation, "€120k")
       kept.edit_by_hand!(:role_location, "Berlin")
 
-      described_class.new(kept, other).merge!("role_title" => "other")
+      described_class.new(kept, other).merge!
 
       expect(kept.reload.locked_field_names).to contain_exactly("role_title", "role_compensation", "role_location")
-    end
-
-    it "leaves the other side's lock behind when the kept side's differing value is picked" do
-      other.edit_by_hand!(:role_title, "Staff Software Engineer")
-
-      described_class.new(kept, other).merge!("role_title" => "kept")
-
-      expect(kept.reload).to have_attributes(role_title: "Staff Engineer", locked_field_names: [])
     end
 
     it "keeps the other side's lock on a field whose value is the same on both sides" do
@@ -197,9 +220,10 @@ RSpec.describe HandMerge do
       jo = contact("Jo Park").tap { _1.update!(employer: other) }
       flag = Flag.create!(record: other, email: Email.create!(email_attributes), change_kind: :created, reason: :new_company)
 
-      described_class.new(kept, other).merge!("name" => "other")
+      merge = described_class.new(kept, other).merge!
 
-      expect(kept.reload).to have_attributes(name: "Northwind Freight")
+      expect(kept.reload).to have_attributes(name: "Northwind")
+      expect(SuggestedChange.sole).to have_attributes(record: kept, field_name: "name", proposed_value: "Northwind Freight", merge:)
       expect(kept.opportunities).to contain_exactly(mine, theirs)
       expect(kept.domain_names).to contain_exactly("northwind.example", "northwindfreight.example")
       expect(jo.reload.employer).to eq(kept)
@@ -231,6 +255,7 @@ RSpec.describe HandMerge do
 
       kept.reload
       expect(kept).to have_attributes(name: "Jo Park", employer: harbor)
+      expect(SuggestedChange.sole).to have_attributes(record: kept, field_name: "name", proposed_value: "Joanna Park")
       expect(kept.addresses.map(&:address)).to contain_exactly("jo@northwind.example", "joanna@gmail.example")
       expect(kept.participants.map(&:part)).to contain_exactly("recruiter", "interviewer")
       expect(kept.interviews).to contain_exactly(screen, technical)
@@ -253,7 +278,7 @@ RSpec.describe HandMerge do
       differences = described_class.new(kept, other).differences
 
       expect(differences.map(&:field)).to eq(%w[name employer])
-      expect(differences.last).to have_attributes(kept_value: nil, other_value: harbor, default_pick: "other")
+      expect(differences.last).to have_attributes(kept_value: nil, other_value: harbor, taken: "other")
     end
   end
 

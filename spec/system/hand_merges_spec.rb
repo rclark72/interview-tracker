@@ -7,7 +7,7 @@ RSpec.describe "Hand merges", type: :system do
 
   let!(:platform) do
     Opportunity.start!(stage: "applied", company: northwind, role_title: "Platform Lead",
-                       role_location: "Berlin")
+                       role_location: "Berlin", role_level: "Staff")
   end
   let!(:duplicate) do
     Opportunity.start!(stage: "screening", company: northwind, agency: harbor,
@@ -27,38 +27,45 @@ RSpec.describe "Hand merges", type: :system do
     expect(page.evaluate_script("document.querySelector('dialog:modal') === null")).to be(true)
   end
 
-  # The compare view in the merge dialog: one labelled row per field that differs.
-  def expect_compare_for(fields)
+  # The confirm screen in the merge dialog: the fields filled in from the other, and those that
+  # become Suggested changes.
+  def expect_confirm_for(filled:, suggested:)
     within("dialog.mg-dialog[open]") do
       expect(page).to have_css("h2", text: "Merge two")
-      expect(all(".mg-label").map(&:text)).to eq(fields)
+      expect(all(".mg-filled .mg-label").map(&:text)).to eq(filled)
+      expect(all(".mg-suggested .mg-label").map(&:text)).to eq(suggested)
+      expect(page).to have_no_css("input[type=radio]")
     end
   end
 
-  it "merges from a Merge suggestion in a dialog over the board, keeping the one further along" do
+  it "merges from a Merge suggestion in a dialog over the board, keeping the one further along, then uses its Suggested change" do
     MergeSuggestion.suggest!(platform, duplicate, reason: :similar_role)
 
     visit root_path(review: "open")
     within("#review-list") { click_link "Merge…" }
 
-    expect_compare_for([ "Stage", "Agency", "Title", "Compensation" ])
+    expect_confirm_for(filled: [ "Level" ], suggested: [ "Title" ])
     within("dialog.mg-dialog[open]") do
       expect(find(".mg-col", text: /carries on/i)).to have_text("Platform Engineering Lead")
-      expect(find(".mg-fixed")).to have_text("Screening")
-      expect(page).to have_no_field("picks[stage]")
-      expect(page).to have_checked_field("Harborline Talent")
-      choose "Platform Lead"
+      expect(find(".mg-stage")).to have_text("Screening")
+      expect(find(".mg-suggested li")).to have_text("Platform Lead")
       click_button "Merge"
     end
 
     expect(page).to have_text("Merged.")
     expect(page).to have_css("#review-list", text: "Review list")
     expect(page).to have_css(".card", count: 1)
-    expect(duplicate.reload).to have_attributes(role_title: "Platform Lead", stage: "screening",
+    expect(duplicate.reload).to have_attributes(role_title: "Platform Engineering Lead", stage: "screening", role_level: "Staff",
                                                 agency: harbor, role_compensation: "€120k")
     expect(duplicate.interviews.size).to eq(1)
     expect(platform.reload.merged_into).to eq(duplicate)
     expect(MergeSuggestion.last).to be_merged
+
+    within("#review-list .ri", text: "Merged with") { click_button "Use it" }
+
+    expect(page).to have_text("Title updated from the Merge.")
+    expect(duplicate.reload.role_title).to eq("Platform Lead")
+    expect(SuggestedChange.sole).to be_used
 
     visit opportunity_path(duplicate)
     expect(page).to have_css("details.conv:has(li#email_#{email.id})", text: "Platform role at Northwind")
@@ -80,18 +87,21 @@ RSpec.describe "Hand merges", type: :system do
       click_link "Platform Engineering Lead"
     end
 
-    expect_compare_for([ "Stage", "Agency", "Title", "Compensation" ])
+    expect_confirm_for(filled: [ "Level" ], suggested: [ "Title" ])
     within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_text("Merged.")
     expect(page).to have_current_path(opportunity_path(duplicate))
     expect(duplicate.reload).to have_attributes(stage: "screening", role_title: "Platform Engineering Lead")
+    expect(page).to have_css("#field-role_title .sug", text: "The Merge brought Platform Lead")
 
     within("#timeline-heading + .tl li", text: "Merged with") { click_button "Undo" }
 
     expect(page).to have_text("Undone.")
     expect(page).to have_current_path(opportunity_path(duplicate))
     expect(page).to have_no_css(".tl li", text: "Merged with")
+    expect(page).to have_no_css("#field-role_title .sug")
+    expect(SuggestedChange.count).to eq(0)
     expect(platform.reload.merged_into).to be_nil
     expect(MergeSuggestion.sole).to be_not_same
   end
@@ -110,7 +120,7 @@ RSpec.describe "Hand merges", type: :system do
     visit root_path
     card("Platform Engineering Lead").drag_to(card("Platform Lead"))
 
-    expect_compare_for([ "Stage", "Agency", "Title", "Compensation" ])
+    expect_confirm_for(filled: [ "Level" ], suggested: [ "Title" ])
     within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_text("Merged.")
@@ -145,7 +155,7 @@ RSpec.describe "Hand merges", type: :system do
     within(".company") { click_link "Merge with another Company…" }
     within("dialog.mg-dialog[open]") { click_link "Northwind Freight GmbH" }
 
-    expect_compare_for([ "Name" ])
+    expect_confirm_for(filled: [], suggested: [ "Name" ])
     within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_css("h1", text: "Northwind Freight")
@@ -170,16 +180,14 @@ RSpec.describe "Hand merges", type: :system do
     within(".company li", text: "Jo Park") { click_link "Merge…" }
     within("dialog.mg-dialog[open]") { click_link "Joanna Park" }
 
-    expect_compare_for([ "Name" ])
-    within("dialog.mg-dialog[open]") do
-      choose "Joanna Park"
-      click_button "Merge"
-    end
+    expect_confirm_for(filled: [], suggested: [ "Name" ])
+    within("dialog.mg-dialog[open]") { click_button "Merge" }
 
     expect(page).to have_text("Merged.")
     expect_page_usable
-    within(".company") { expect(page).to have_text("Joanna Park") }
-    within(".company li", text: "Joanna Park") { click_link "Merge…" }
+    within(".company") { expect(page).to have_text("Jo Park").and have_no_text("Joanna Park") }
+    expect(SuggestedChange.sole).to have_attributes(record: jo, field_name: "name", proposed_value: "Joanna Park")
+    within(".company li", text: "Jo Park") { click_link "Merge…" }
     expect(page).to have_css("dialog.mg-dialog[open]")
     expect(jo.reload.addresses.map(&:address)).to contain_exactly("jo@northwind.example", "joanna@mail.example")
     expect(jo.participants.map(&:part)).to contain_exactly("recruiter", "hiring_manager")

@@ -348,7 +348,7 @@ class DemoLoader
   end
 
   # The owner applied, then a recruiter wrote about the same opening. The tracker merged the two
-  # on its own, and Flagged it.
+  # on its own, and Flagged it; the recruiter's Role title waits as a Suggested change.
   def shopify_automatic_merge
     shopify = company("Shopify", "shopify.com")
     noor = contact("Noor Haddad", "noor.haddad@shopify.com", employer: shopify)
