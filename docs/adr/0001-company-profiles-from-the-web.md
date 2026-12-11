@@ -28,5 +28,9 @@ mail is recognised.
 - The brand colour is not Brandfetch's, whose Brand API needs a server key and has a small free
   quota, and a hotlinked logo can't be sampled. It is the colour the Company's homepage declares
   (its theme-color tag, then its web manifest), else the colour derived from the name.
+- Two Companies whose profiles give the same website or LinkedIn page, or where one's website is
+  on the other's email domains, are merged automatically
+  ([ADR 0004](0004-every-merge-automatic-and-undoable.md)). A flagged profile merges nothing until
+  the owner confirms it.
 - Profiles are not refreshed on a schedule. Funding goes stale, so each profile shows when it was
   looked up, and the owner can look it up again.

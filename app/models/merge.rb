@@ -14,6 +14,9 @@ class Merge < ApplicationRecord
   belongs_to :kept, polymorphic: true
   belongs_to :other, polymorphic: true
   belongs_to :email, optional: true
+  # An Opportunity merge that a Company merge caused (AutomaticCompanyMerge), and those it caused.
+  belongs_to :caused_by, class_name: "Merge", optional: true
+  has_many :caused, class_name: "Merge", foreign_key: :caused_by_id, inverse_of: :caused_by, dependent: :nullify
   has_many :flags, as: :record, dependent: :destroy
   # The conflicts it left for the owner (HandMerge#suggestions); undoing it removes them.
   has_many :suggested_changes, dependent: :destroy
@@ -40,9 +43,11 @@ class Merge < ApplicationRecord
   end
 
   # Whether the pair was called not the same: the owner said so of a Merge suggestion, or a Merge
-  # of the two was undone.
+  # of the two was undone. An Opportunity merge a Company merge caused, undone only along with it,
+  # doesn't count; undone from its own Flag, it left a Merge suggestion that does.
   def self.not_same?(first, second)
-    undone.where(kept: first, other: second).or(undone.where(kept: second, other: first)).exists? ||
+    by_itself = undone.where(caused_by_id: nil)
+    by_itself.where(kept: first, other: second).or(by_itself.where(kept: second, other: first)).exists? ||
       MergeSuggestion.not_same.of_pair(first, second).exists?
   end
 
@@ -61,16 +66,27 @@ class Merge < ApplicationRecord
   end
 
   # Splits the two apart again, and answers its open Flag. Refused once the kept record has
-  # itself been merged away.
-  def undo!
+  # itself been merged away. The Opportunity merges a Company merge caused are undone first, latest
+  # first; they were made only because the Companies were one, so the Opportunities are not marked
+  # not the same (not_same: false).
+  def undo!(not_same: true)
     raise Flag::CannotUndo, "it was already undone" if undone?
     if kept.merged_into_id
       raise Flag::CannotUndo, "#{kept.display_name} has been merged into another #{kept.model_name.human.titleize} since"
     end
 
-    moved = Journal.of(self)
     transaction do
-      moved.split!
+      caused.merged.order(id: :desc).each { _1.undo!(not_same: false) }
+      undo_self!(not_same:)
+    end
+  end
+
+  private
+
+  def undo_self!(not_same:)
+    moved = Journal.of(reload)
+    transaction do
+      moved.split!(not_same:)
       suggested_changes.each(&:take_back!)
       suggested_changes.destroy_all
       update!(state: :undone)

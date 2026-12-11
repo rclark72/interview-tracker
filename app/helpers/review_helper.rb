@@ -31,10 +31,19 @@ module ReviewHelper
       when Interview then "New #{flag.record.kind.humanize} interview added"
       else "New #{flag.record_type} added: #{flag.record.name}"
       end
-    when "merged" then "Merged with #{opportunity_label(flag.record.other)}, which was the same Opportunity"
+    when "merged" then merged_flag_change(flag.record)
     when "folded" then "A proposed interview was folded into this #{flag.record.kind.humanize} interview"
     when "profile" then "Company profile for #{flag.record.name} found at #{flag.after_value}"
     end
+  end
+
+  # An Automatic merge's Flag: of two Opportunities, on the kept one's page; of two Companies, on no
+  # page, so it names both.
+  def merged_flag_change(merge)
+    return "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity" if merge.other.is_a?(Opportunity)
+
+    kind = merge.other.model_name.human.titleize
+    "#{merge_label(merge.other)} merged into #{merge_label(merge.kept)}, which was the same #{kind}"
   end
 
   def flag_reason(flag)

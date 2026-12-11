@@ -58,13 +58,14 @@ class Merge::Journal
   end
 
   # The other side's rows go back first: a Contact is valid only with a name or an address.
-  def split!
+  # not_same: whether the pair is recorded as not the same (restore_suggestions).
+  def split!(not_same: true)
     move_rows_back
     @other.update!(merged_into: nil)
     @kept.class.where(id: @data["pointers"]).update_all(merged_into_id: @other.id)
     restore_kept_fields
     restore_kind
-    restore_suggestions
+    restore_suggestions(not_same:)
     @kept.reload
     @other.reload
   end
@@ -113,8 +114,9 @@ class Merge::Journal
   end
 
   # The other side's Merge suggestions with third records come back to it, and the pair itself is
-  # recorded as not the same. Merges recorded before every kind had Merge suggestions kept none.
-  def restore_suggestions
+  # recorded as not the same, unless not_same is false. Merges recorded before every kind had Merge
+  # suggestions kept none.
+  def restore_suggestions(not_same:)
     @data.fetch("suggestions", []).each do |attributes|
       ids = attributes.values_at("record_id", "other_record_id")
       next if ids.sort == [ @kept.id, @other.id ].sort
@@ -124,6 +126,8 @@ class Merge::Journal
 
       MergeSuggestion.find_or_initialize_by(id: attributes["id"]).update!(attributes.except("id"))
     end
+
+    return unless not_same
 
     suggestion = MergeSuggestion.of_pair(@kept, @other).first_or_initialize(record: @kept, other_record: @other)
     suggestion.reason ||= MergeSuggestion::REASONS.fetch(@data["reason"].to_sym, MergeSuggestion::REASONS[:merged_by_hand])

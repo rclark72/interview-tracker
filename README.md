@@ -71,6 +71,11 @@ size, funding, links and its homepage's brand colour, from the LLM in use with w
 5 searches a lookup on Anthropic and OpenAI). Companies that existed before are looked up once when Sidekiq
 starts with the sync schedule on. Logos need a free Brandfetch client ID, saved in Settings; without
 one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profiles-from-the-web.md).
+Two Companies whose profiles give the same website or LinkedIn page, or where one's website is on
+the other's email domains, are merged automatically with a Flag, along with any Opportunities that
+merge leaves surely the same, each with its own Flag; a profile Flagged as possibly the wrong company
+merges nothing until it is confirmed. Undoing the Company merge undoes those Opportunity merges too
+([ADR 0004](docs/adr/0004-every-merge-automatic-and-undoable.md)).
 
 Contact profiles come from LinkedIn through Apify, on the owner's own Apify key saved in Settings.
 Saving it tests it for free (the account and this month's credit left), and Settings shows it

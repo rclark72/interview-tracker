@@ -54,6 +54,25 @@ class CompanyProfile < ApplicationRecord
     nil
   end
 
+  # Whether website is on one of these email domains, or one of them is on the website's host.
+  def self.website_on?(website, domains)
+    host = host_of(website)
+    return false unless host
+
+    domains.any? { |domain| host == domain || host.end_with?(".#{domain}") || domain.end_with?(".#{host}") }
+  end
+
+  # A LinkedIn page as host and path, without "www.", case or a trailing slash, or nil.
+  def self.linkedin_page_of(url)
+    host = host_of(url)
+    return unless host
+
+    path = URI.parse(url.match?(%r{\A[a-z]+://}i) ? url : "https://#{url}").path.to_s.downcase.chomp("/")
+    "#{host}#{path}" if path.present?
+  rescue URI::InvalidURIError
+    nil
+  end
+
   # The Company's profile, built if it has none yet.
   def self.of(company) = company.profile || company.build_profile
 
@@ -121,6 +140,16 @@ class CompanyProfile < ApplicationRecord
       update!(given_website:, status: :not_found, looked_up_by: nil, failure_reason: "You said it was the wrong company.")
       company.flags.where(change_kind: :profile, state: :open).destroy_all
     end
+  end
+
+  # Whether another found profile gives the same website or the same LinkedIn page, so its Company
+  # is this one (docs/adr/0004-every-merge-automatic-and-undoable.md, AutomaticCompanyMerge).
+  def same_company_as?(other)
+    return false unless other&.found?
+
+    [ [ self.class.host_of(website), self.class.host_of(other.website) ],
+      [ self.class.linkedin_page_of(linkedin_url), self.class.linkedin_page_of(other.linkedin_url) ] ]
+      .any? { |mine, theirs| mine && mine == theirs }
   end
 
   def shows_facts?

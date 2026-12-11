@@ -5,7 +5,8 @@
 # The lookup is anchored on the website the owner gave, else the Company's email domains, else its
 # name alone, because names collide. A lookup by name, or one whose website matches none of the
 # Company's email domains, is Flagged for the owner. The website never becomes an email domain.
-# See docs/adr/0001-company-profiles-from-the-web.md.
+# A found profile that isn't Flagged may show the Company is the same as another, and the two
+# merge (AutomaticCompanyMerge). See docs/adr/0001-company-profiles-from-the-web.md.
 class CompanyProfileLookup
   WEB_SEARCHES = 5
 
@@ -76,6 +77,7 @@ class CompanyProfileLookup
       if answer["found"]
         fill(profile, answer, looked_up_by: anchor.fetch(:by))
         flag(company, profile, anchor)
+        AutomaticCompanyMerge.merge_if_sure!(company)
       else
         profile.assign_attributes(CompanyProfile::FACTS.index_with { nil }.merge("sources" => []))
         profile.update!(status: :not_found, looked_up_by: anchor.fetch(:by), looked_up_at: @clock.call,
@@ -128,18 +130,11 @@ class CompanyProfileLookup
     reason =
       case anchor.fetch(:by)
       when :name then :profile_by_name
-      when :domain then :profile_website_mismatch unless matches?(profile.website, company.domain_names)
+      when :domain then :profile_website_mismatch unless CompanyProfile.website_on?(profile.website, company.domain_names)
       end
     return unless reason
 
     company.flags.create!(change_kind: :profile, reason:, after_value: profile.website || company.name)
-  end
-
-  def matches?(website, domains)
-    host = CompanyProfile.host_of(website)
-    return false unless host
-
-    domains.any? { |domain| host == domain || host.end_with?(".#{domain}") || domain.end_with?(".#{host}") }
   end
 
   def url(value)
