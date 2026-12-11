@@ -32,6 +32,17 @@ RSpec.describe LikelyDuplicates do
       expect(MergeSuggestion.open.count).to eq(1)
     end
 
+    it "suggests for a name given earlier in a transaction that saves the Company again" do
+      Company.create!(name: "Acme")
+
+      Company.transaction do
+        robotics = Company.create!(name: "Acme Robotics")
+        robotics.update!(updated_at: 1.minute.from_now)
+      end
+
+      expect(MergeSuggestion.open.count).to eq(1)
+    end
+
     it "leaves out a Company merged away" do
       acme = Company.create!(name: "Acme")
       HandMerge.new(Company.create!(name: "Globex"), acme).merge!
@@ -94,6 +105,29 @@ RSpec.describe LikelyDuplicates do
       Contact.create!(name: "Jo Park", employer: acme).create_profile!(linkedin_url: "https://www.linkedin.com/in/jp", slug: "jp", status: :not_found)
 
       expect(MergeSuggestion.count).to eq(0)
+    end
+
+    it "suggests two who come to share a Company once their Companies are merged, and drops it if the Merge is undone" do
+      sarah = Contact.create!(name: "Sarah", employer: acme)
+      chen = Contact.create!(name: "Sarah Chen", employer: Company.create!(name: "Initech"))
+
+      merge = HandMerge.new(acme, chen.employer).merge!
+
+      expect(MergeSuggestion.open.sole).to have_attributes(records: [ sarah, chen ], reason: MergeSuggestion::REASONS[:same_first_name])
+
+      merge.undo!
+
+      expect(MergeSuggestion.open).to be_empty
+    end
+
+    it "suggests two who come to share an Agency once their Agencies are merged" do
+      hays = Agency.create!(name: "Hays")
+      priya = Contact.create!(name: "Priya", employer: hays)
+      shah = Contact.create!(name: "Priya Shah", employer: Agency.create!(name: "Hays Recruitment"))
+
+      HandMerge.new(hays, shah.employer).merge!
+
+      expect(MergeSuggestion.open.sole.records).to eq([ priya, shah ])
     end
   end
 end

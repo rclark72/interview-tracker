@@ -51,15 +51,28 @@ RSpec.describe "Merge suggestions", type: :request do
     expect(merge_link(shown)).to eq(new_agency_merge_path(hays, other_id: recruitment.id))
   end
 
-  it "shows two Contacts at their Company with their addresses, the reason, Merge… and Not the same" do
-    sarah = Contact.create!(name: "Sarah", employer: acme)
-    chen = Contact.new(name: "Sarah Chen", employer: acme).tap { _1.add_address("sarah@acme.example") }.tap(&:save!)
+  it "shows two Contacts at their Company, each with their own address, the reason, Merge… and Not the same" do
+    sarah = Contact.new(name: "Sarah", employer: acme).tap { _1.add_address("sarah@acme.example") }.tap(&:save!)
+    chen = Contact.create!(name: "Sarah Chen", employer: acme)
 
     shown = item(MergeSuggestion.sole)
 
-    expect(shown.text.squish).to eq("Contacts at Acme: Sarah and Sarah Chen · sarah@acme.example " \
+    expect(shown.text.squish).to eq("Contacts at Acme: Sarah (sarah@acme.example) and Sarah Chen " \
                                     "Same first name, and one is known by first name only Merge… Not the same")
     expect(merge_link(shown)).to eq(new_contact_merge_path(sarah, other_id: chen.id))
+  end
+
+  it "shows two Contacts with the same name and different confirmed Contact profiles, with the reason" do
+    first = Contact.create!(name: "Jo Park", employer: acme)
+    second = Contact.create!(name: "Jo Park", employer: acme)
+    first.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park", slug: "jo-park", status: :found)
+    second.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park-2", slug: "jo-park-2", status: :found)
+
+    shown = item(MergeSuggestion.sole)
+
+    expect(shown.text.squish).to eq("Contacts at Acme: Jo Park and Jo Park " \
+                                    "Same name, but each has a different confirmed Contact profile Merge… Not the same")
+    expect(merge_link(shown)).to eq(new_contact_merge_path(first, other_id: second.id))
   end
 
   it "keeps two Contacts apart for good on Not the same" do

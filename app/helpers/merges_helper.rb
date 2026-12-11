@@ -16,10 +16,11 @@ module MergesHelper
 
   # The record's mark, name and the line under it, as on a Home board card.
   def merge_identity(record, size: 26)
-    name, line = case record
-    when Opportunity then [ record.display_name, record.role_title.presence || "Role not known yet" ]
-    when Company, Agency then [ record.name, record.domain_names.join(" · ").presence ]
-    when Contact then [ record.display_name, record.addresses.map(&:address).join(" · ").presence ]
+    name = record.display_name
+    line = case record
+    when Opportunity then record.role_title.presence || "Role not known yet"
+    when Company, Agency then record.domain_names.join(" · ").presence
+    when Contact then record.addresses.map(&:address).join(" · ").presence
     end
     company = record.is_a?(Opportunity) ? record.company : (record if record.is_a?(Company))
     tag.div(class: "row nowrap mg-id") do
@@ -29,13 +30,21 @@ module MergesHelper
   end
 
   # Who a Merge suggestion of two Companies, Agencies or Contacts names, as the Review list shows
-  # it: "Companies: Acme and Acme Robotics", or "Contacts at Acme: …". Two Opportunities are links
-  # to their pages instead.
+  # it: "Companies: Acme and Acme Robotics", or "Contacts at Acme: Sarah (sarah@acme.example) and
+  # Sarah Chen", each Contact with their own addresses. Two Opportunities are links to their pages
+  # instead.
   def merge_suggestion_names(suggestion)
-    record = suggestion.record
-    kind = record.model_name.human.pluralize
-    kind += " at #{record.employer.name}" if record.is_a?(Contact) && record.employer
-    "#{kind}: #{suggestion.records.map { merge_label(_1) }.to_sentence(two_words_connector: ' and ')}"
+    names = suggestion.records.map { merge_suggestion_label(_1) }
+    "#{suggestion.heading}: #{names.to_sentence(two_words_connector: ' and ')}"
+  end
+
+  # A Contact's name with their addresses beside it, or their addresses alone; any other record's
+  # name.
+  def merge_suggestion_label(record)
+    addresses = record.is_a?(Contact) ? record.addresses.map(&:address) : []
+    return addresses.join(", ") if record.name.blank?
+
+    addresses.any? ? "#{record.name} (#{addresses.join(', ')})" : record.name
   end
 
   def merge_stage(opportunity)
@@ -62,6 +71,6 @@ module MergesHelper
 
   # The picker's text for search: name, Role and any domains or addresses, lower case.
   def merge_search_text(record)
-    merge_label(record).to_s.downcase + (record.is_a?(Company) || record.is_a?(Agency) ? " #{record.domain_names.join(' ')}" : "")
+    merge_label(record).to_s.downcase + (record.is_a?(HasEmailDomains) ? " #{record.domain_names.join(' ')}" : "")
   end
 end

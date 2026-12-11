@@ -9,6 +9,6 @@ class MergeSuggestionsController < ApplicationController
     return head(:unprocessable_entity) unless params.require(:decision) == "not_same"
 
     suggestion.not_the_same!
-    back_after_review((suggestion.record if suggestion.record.is_a?(Opportunity)), notice: "Kept apart.")
+    back_after_review(suggestion.opportunities.first, notice: "Kept apart.")
   end
 end

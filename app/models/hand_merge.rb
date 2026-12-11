@@ -32,6 +32,8 @@ class HandMerge
     end
   end
 
+  # How each kind of record merges: the one list of the kinds that merge, and so of the kinds a
+  # Merge suggestion names (MergeSuggestion) and a Merge records (Merge::Journal.for).
   # fields: what the owner picks between, in the order the picker shows them; association
   # names stand for the record they point at.
   # unique_by: rows that already exist on the kept side under these columns are the same row,
@@ -40,33 +42,35 @@ class HandMerge
   # record kept or was merged away by never move: each stays with the pair it joined. Merge
   # suggestions move by their own step for every kind (MergeSuggestion.reassign).
   # keeps: what a merge keeps from both sides, in the owner's words.
-  Kind = Data.define(:fields, :unique_by, :moved_separately, :keeps)
+  # journal: what a Merge of the kind records, gives back and queues (Merge::Journal).
+  Kind = Data.define(:fields, :unique_by, :moved_separately, :keeps, :journal) do
+    def initialize(fields:, keeps:, unique_by: {}, moved_separately: [], journal: Merge::Journal)
+      super
+    end
+  end
+
+  # Companies and Agencies merge alike. ADR 0004's slice M3
+  # (https://github.com/rclark72/interview-tracker/issues/200) adds an Agency's other ways in; slice
+  # M7 first needed them for "Merge…" on a Merge suggestion of two Agencies.
+  ORGANIZATION = Kind.new(fields: %w[name], keeps: "every Opportunity, Contact and email domain")
 
   KINDS = {
     Opportunity => Kind.new(
       fields: [ "stage", "company", "agency", *Opportunity::HAND_EDITABLE_FIELDS, "notes" ],
       unique_by: { participants: %i[contact_id part], opportunity_emails: %i[email_id] },
       moved_separately: %i[locked_fields],
-      keeps: "every Email, Interview, Participant, Stage change and Follow-up"
+      keeps: "every Email, Interview, Participant, Stage change and Follow-up",
+      journal: Merge::Journal::Opportunities
     ),
-    Company => Kind.new(
-      fields: %w[name], unique_by: {}, moved_separately: [],
-      keeps: "every Opportunity, Contact and email domain"
-    ),
-    # Agencies merge as Companies do. ADR 0004's slice M3
-    # (https://github.com/rclark72/interview-tracker/issues/200) adds their other ways in; slice M7
-    # first needed them for "Merge…" on an Agencies' Merge suggestion.
-    Agency => Kind.new(
-      fields: %w[name], unique_by: {}, moved_separately: [],
-      keeps: "every Opportunity, Contact and email domain"
-    ),
+    Company => ORGANIZATION.with(journal: Merge::Journal::Companies),
+    Agency => ORGANIZATION,
     # Their Contact profiles are picked between separately (profile_difference).
     Contact => Kind.new(
       fields: %w[name employer],
       unique_by: { participants: %i[opportunity_id part], interview_contacts: %i[interview_id],
                    rejected_linkedin_urls: %i[linkedin_url], possible_matches: %i[linkedin_url] },
-      moved_separately: [],
-      keeps: "every email address, Participant and Interview"
+      keeps: "every email address, Participant and Interview",
+      journal: Merge::Journal::Contacts
     )
   }.freeze
 

@@ -32,7 +32,7 @@ class ReviewList
     @opportunity_ids ||= Set.new(
       flags.filter_map { _1.opportunity&.id } +
       suggested_changes.filter_map { _1.record_id if _1.record_type == "Opportunity" } +
-      merge_suggestions.select { _1.record_type == "Opportunity" }.flat_map { [ _1.record_id, _1.other_record_id ] }
+      merge_suggestions.flat_map { _1.opportunities.map(&:id) }
     )
   end
 

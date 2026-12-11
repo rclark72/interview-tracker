@@ -54,13 +54,12 @@
     <% items.merge_suggestions.each do |suggestion| %>
       <div class="ri" id="<%= prefix %>-<%= dom_id(suggestion) %>">
         <div class="sm mute">
-          <% if suggestion.record.is_a?(Opportunity) %>
-            <%= link_to opportunity_label(suggestion.record), suggestion.record %>
-            and <%= link_to opportunity_label(suggestion.other_record), suggestion.other_record %>
+          <% if suggestion.opportunities.any? %>
+            <%= safe_join(suggestion.opportunities.map { link_to opportunity_label(_1), _1 }, " and ") %>
           <% else %>
             <%= merge_suggestion_names(suggestion) %>
           <% end %>
-          <% if suggestion.email %> · <%= source_email_link(suggestion.email, (suggestion.records & suggestion.email.opportunities).first || (suggestion.record if suggestion.record.is_a?(Opportunity))) %><% end %>
+          <% if suggestion.email %> · <%= source_email_link(suggestion.email, (suggestion.opportunities & suggestion.email.opportunities).first || suggestion.opportunities.first) %><% end %>
         </div>
         <div><%= suggestion.reason %></div>
         <div class="row">

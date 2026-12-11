@@ -2,11 +2,10 @@
 # merge (docs/adr/0004-every-merge-automatic-and-undoable.md): two Opportunities (release one
 # spec, section 9), two Companies, two Agencies or two Contacts (LikelyDuplicates). The owner
 # merges them by hand, or says they are not the same. Each pair is suggested once, kept lower id
-# first, so a pair the owner called not the same is never suggested again, nor merged
-# automatically (Merge.not_same?).
+# first however it is given (order_pair), so a pair the owner called not the same is never
+# suggested again, nor merged automatically (Merge.not_same?).
 class MergeSuggestion < ApplicationRecord
   STATES = { open: "open", merged: "merged", not_same: "not_same" }.freeze
-  KINDS = %w[Opportunity Company Agency Contact].freeze
 
   # Why the tracker suggests one, as the Review list shows it.
   REASONS = {
@@ -26,10 +25,12 @@ class MergeSuggestion < ApplicationRecord
 
   before_validation :order_pair
   validates :reason, presence: true
-  validates :record_type, inclusion: { in: KINDS }
+  # Any kind that merges (HandMerge::KINDS).
+  validates :record_type, inclusion: { in: ->(_) { HandMerge::KINDS.keys.map(&:polymorphic_name) } }
   validates :other_record_id, uniqueness: { scope: %i[record_type record_id] }
   validate :two_different_records_of_one_kind
 
+  scope :of_opportunities, -> { where(record_type: Opportunity.polymorphic_name) }
   scope :involving, ->(record) { where(record:).or(where(other_record: record)) }
   # The pair of two records of one kind, in either order: as stored, the lower id first.
   scope :of_pair, ->(first, second) do
@@ -42,8 +43,7 @@ class MergeSuggestion < ApplicationRecord
     raise ArgumentError, "only two records of one kind are suggested" unless first.class == second.class
     return if first.id == second.id || of_pair(first, second).exists? || Merge.not_same?(first, second)
 
-    low, high = [ first, second ].sort_by(&:id)
-    create!(record: low, other_record: high, reason: REASONS.fetch(reason), email:)
+    create!(record: first, other_record: second, reason: REASONS.fetch(reason), email:)
   end
 
   # From a Merge of one record into another: the pair's own suggestion is answered, and the
@@ -57,14 +57,24 @@ class MergeSuggestion < ApplicationRecord
       if of_pair(to, third).exists?
         suggestion.destroy!
       else
-        low, high = [ to, third ].sort_by(&:id)
-        suggestion.update!(record: low, other_record: high)
+        suggestion.update!(record: to, other_record: third)
       end
     end
   end
 
   def records
     [ record, other_record ]
+  end
+
+  # The two when they are Opportunities, which the Review list links to and an answer goes back to;
+  # none for the other kinds, which have no page of their own.
+  def opportunities = record.is_a?(Opportunity) ? records : []
+
+  # What the two are, as the Review list heads them: "Companies", or "Contacts at Acme" when both
+  # work at one Company or Agency.
+  def heading
+    employers = records.map { _1.try(:employer) }.uniq
+    [ record.model_name.human.pluralize, (employers.first.name if employers.one? && employers.first) ].compact.join(" at ")
   end
 
   def not_the_same!

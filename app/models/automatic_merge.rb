@@ -75,7 +75,7 @@ class AutomaticMerge
   # Checks each open Merge suggestion of two Opportunities once against the rules, and merges the
   # pairs it is sure of.
   def self.sweep_open_suggestions!
-    MergeSuggestion.open.where(record_type: "Opportunity").order(:id).pluck(:id).each do |id|
+    MergeSuggestion.open.of_opportunities.order(:id).pluck(:id).each do |id|
       suggestion = MergeSuggestion.open.find_by(id:)
       next unless suggestion
 

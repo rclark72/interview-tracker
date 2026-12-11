@@ -53,6 +53,13 @@ module OrganizationName
 
   included do
     before_validation { self.name_key = OrganizationName.key(name) }
+
+    # A new name may be close to another of its kind's (LikelyDuplicates). Every save up to the
+    # commit counts, not only the last: saved_change_to_name_key? alone, read on commit, would miss
+    # a rename followed by another save in the same transaction.
+    after_save { @name_key_changed_before_commit = true if saved_change_to_name_key? }
+    after_rollback { @name_key_changed_before_commit = false }
+    after_commit :suggest_close_names, on: %i[create update]
   end
 
   class_methods do
@@ -77,5 +84,14 @@ module OrganizationName
     return false if name_words.empty?
 
     OrganizationName.words(text).each_cons(name_words.size).include?(name_words)
+  end
+
+  private
+
+  def suggest_close_names
+    return unless @name_key_changed_before_commit
+
+    @name_key_changed_before_commit = false
+    LikelyDuplicates.suggest_close_names(self)
   end
 end

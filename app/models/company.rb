@@ -12,9 +12,6 @@ class Company < ApplicationRecord
   # run only once one is (onboarding spec, section 8), which keeps the Demo's Companies local.
   after_create_commit :look_up_profile_later, if: -> { LlmKey.in_use.saved? }
 
-  # A new name may be close to another Company's (LikelyDuplicates).
-  after_commit -> { LikelyDuplicates.suggest_for(self) }, on: %i[create update], if: :saved_change_to_name_key?
-
   validates :name, presence: true
 
   # Merged-away Companies are kept for Undo (ADR 0004) but never found by name.

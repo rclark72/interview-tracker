@@ -19,8 +19,9 @@ class Contact < ApplicationRecord
 
   # A name or Company change is a new person to search for (contact profiles spec, section 4).
   after_update_commit -> { LinkedinSearch.reset!(self) }, if: :searched_as_changed?
-  # Someone new, or a new name or employer, may be someone already known there (LikelyDuplicates).
-  after_commit -> { LikelyDuplicates.suggest_for(self) }, on: %i[create update], if: :searched_as_changed?
+  # Someone new, or a new name or a new Company or Agency, may be someone already known there
+  # (LikelyDuplicates).
+  after_commit -> { LikelyDuplicates.suggest_contacts(self) }, on: %i[create update], if: :searched_as_changed?
 
   validates :employer_type, inclusion: { in: %w[Company Agency] }, allow_nil: true
 

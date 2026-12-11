@@ -11,23 +11,20 @@
 #   differ: the owner has already said they are two people, so they are never merged
 #   automatically, but they may still be one.
 #
-# Records merged away are left out, and a pair called not the same, or whose Merge was undone, is
-# never suggested again (MergeSuggestion.suggest!). The Automatic merges ADR 0004 makes of the sure
-# pairs come with slices M5 and M6 (https://github.com/rclark72/interview-tracker/issues/202,
+# Each kind calls its own rule when a record is made or changed (OrganizationName for Companies and
+# Agencies, Contact and ContactProfile for Contacts), and a Merge of two Companies or two Agencies
+# calls the Contact rules for the Contacts it moved, who may now be at one Company or Agency with
+# someone already known there (Merge::Journal#queue_after_merge). Records merged away are left
+# out, and a pair called not the same, or whose Merge was undone, is never suggested again
+# (MergeSuggestion.suggest!). The Automatic merges ADR 0004 makes of the sure pairs come with
+# slices M5 and M6 (https://github.com/rclark72/interview-tracker/issues/202,
 # https://github.com/rclark72/interview-tracker/issues/203).
 module LikelyDuplicates
   module_function
 
-  def suggest_for(record)
-    return if record.merged_into_id
-
-    case record
-    when Company, Agency then suggest_close_names(record)
-    when Contact then suggest_contacts(record)
-    end
-  end
-
   def suggest_close_names(organization)
+    return if organization.merged_into_id
+
     words = OrganizationName.words(organization.name_key).uniq
     return if words.empty?
 
@@ -41,7 +38,7 @@ module LikelyDuplicates
   end
 
   def suggest_contacts(contact)
-    return if contact.employer_id.nil? || contact.name.blank?
+    return if contact.merged_into_id || contact.employer_id.nil? || contact.name.blank?
 
     peers = Contact.unmerged.where(employer_type: contact.employer_type, employer_id: contact.employer_id)
                    .where.not(id: contact.id).where.not(name: [ nil, "" ]).includes(:profile)
@@ -50,6 +47,16 @@ module LikelyDuplicates
         MergeSuggestion.suggest!(contact, other, reason: :same_first_name)
       elsif different_profiles?(contact, other)
         MergeSuggestion.suggest!(contact, other, reason: :different_profiles)
+      end
+    end
+  end
+
+  # Once the Merge that brought Contacts to one Company or Agency is undone, their open suggestions with
+  # someone no longer at the same Company or Agency go: they were suggested only for being there.
+  def drop_apart(contacts)
+    contacts.each do |contact|
+      MergeSuggestion.open.involving(contact).includes(:record, :other_record).find_each do |suggestion|
+        suggestion.destroy! unless suggestion.records.map { [ _1.employer_type, _1.employer_id ] }.uniq.one?
       end
     end
   end
