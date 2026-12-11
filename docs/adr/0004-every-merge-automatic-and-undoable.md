@@ -14,6 +14,8 @@ No details are picked. The record that carries on keeps its filled values and ta
 where its own are empty. Each real conflict becomes a Suggested change, and a Locked field keeps
 the owner's value. This is the rule extraction already follows ("filled fields never overwrite").
 It also removes the special picks and the locked-conflict exception that automatic merges needed.
+The one pick left is between two Contacts' different confirmed Contact profiles: a hand merge's
+confirm screen asks which is theirs, and the other is thrown away as not them.
 
 The tracker is sure, and merges on its own, when:
 
