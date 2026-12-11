@@ -14,7 +14,8 @@ class Company < ApplicationRecord
   validates :name, presence: true
 
   # The owner corrects the name. It changes on every Opportunity at this Company. Another
-  # Company already called that is the same one, so it is merged instead.
+  # Company already called that, case, punctuation and legal suffix aside (OrganizationName), is
+  # the same one, so it is merged instead. Its own name with another suffix is a plain rename.
   def rename_by_hand!(name)
     name = name.to_s.squish
     other = Company.named(name)

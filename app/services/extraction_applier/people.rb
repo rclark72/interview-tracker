@@ -9,7 +9,8 @@ class ExtractionApplier
   # - The owner is never a Contact.
   # - A Contact whose parts the owner set by hand on that Opportunity is given no other part there.
   # - Who a Contact works for is a hint: the Company or Agency of their address's domain, else the
-  #   one the Email says they work for, when it is known (by OrganizationName). It follows the latest Email.
+  #   one the Email says they work for, when it is known (by name, as OrganizationName matches
+  #   it). It follows the latest Email.
   class People
     def initialize(opportunity, owner_addresses:)
       @opportunity = opportunity

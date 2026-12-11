@@ -1,7 +1,10 @@
 # How a Company's or Agency's name is matched: once case, punctuation and trailing legal suffixes
-# ("Inc", "LLC", "Ltd", "GmbH" and the like) are ignored, so "Acme", "Acme, Inc." and "ACME Inc"
-# are one name and the tracker avoids making the duplicate at all (ADR 0004). Every lookup by name
-# goes through here; the key is stored in name_key so a lookup is one indexed query.
+# ("Inc", "LLC", "L.L.C.", "Ltd", "GmbH" and the like) are ignored, so "Acme", "Acme, Inc." and
+# "ACME Inc" are one name and the tracker avoids making the duplicate at all (ADR 0004). A lone "&"
+# reads as "and", and one left at the end by a dropped suffix goes too ("Morgan Stanley & Co." is
+# "Morgan Stanley"). "Company" is not a legal suffix: "Bain & Company" and "Bain" stay apart, as
+# they may well be different firms. Every lookup by name goes through here; the key is stored in
+# name_key so a lookup is one indexed query (rebuild_keys! when the rule changes).
 module OrganizationName
   extend ActiveSupport::Concern
 
@@ -10,13 +13,43 @@ module OrganizationName
     bv nv ab as oy pty pte pvt
   ].freeze
 
-  # The name as it is matched: lower-case words with the punctuation between them gone and any
-  # trailing legal suffixes dropped, keeping at least one word. Nil for a blank name.
+  # The name as it is matched: its words (below) with any trailing legal suffixes dropped, never
+  # leaving nothing or a lone "The" ("The Limited" stays "the limited"). A name with no letters or
+  # digits ("—") is matched as written, case and spacing aside. Nil for a blank name.
   def self.key(name)
-    words = name.to_s.unicode_normalize(:nfkc).downcase.scan(/[[:alnum:]&]+/)
-    words.pop while words.size > 1 && LEGAL_SUFFIXES.include?(words.last)
-    words.join(" ").presence
+    words = words(name)
+    while LEGAL_SUFFIXES.include?(words.last) && name_left_without_last?(words)
+      words.pop
+      words.pop if words.last == "and" && name_left_without_last?(words) # "Morgan Stanley & Co."
+    end
+    words.join(" ").presence || name.to_s.unicode_normalize(:nfkc).squish.downcase.presence
   end
+
+  # Letters set apart by dots ("L.L.C.", "S.A.", "N.V.") are one word.
+  DOTTED = /(?<![[:alnum:]])[[:alnum:]](?:\.[[:alnum:]])+\.?(?![[:alnum:]])/
+
+  # The lower-case words of a name or text, with the punctuation between them gone.
+  def self.words(text)
+    text.to_s.unicode_normalize(:nfkc).downcase.gsub(DOTTED) { _1.delete(".") }.scan(/[[:alnum:]&]+/)
+      .map { _1 == "&" ? "and" : _1 }
+  end
+
+  # Recomputes every stored key. The key is kept in name_key, so a change to the rule above leaves
+  # the stored ones stale until this runs: a change to the rule comes with a migration that calls
+  # it. Writes that skip callbacks (insert_all, update_columns) must set name_key themselves.
+  def self.rebuild_keys!
+    [ Company, Agency ].each do |klass|
+      klass.select(:id, :name, :name_key).find_each do |record|
+        key = key(record.name)
+        record.update_columns(name_key: key) unless record.name_key == key
+      end
+    end
+  end
+
+  # Whether the words still name something once the last is dropped: more than a lone "The", so
+  # "The Limited" stays itself.
+  def self.name_left_without_last?(words) = (words[0...-1] - [ "the" ]).any?
+  private_class_method :name_left_without_last?
 
   included do
     before_validation { self.name_key = OrganizationName.key(name) }
@@ -30,18 +63,19 @@ module OrganizationName
     end
   end
 
-  # Whether this is the one called that, by the rule above.
+  # Whether this is the one called that, by the rule above. Its own key is worked out from its
+  # name rather than read from name_key, so an unsaved or just-renamed one answers too.
   def named?(name)
     key = OrganizationName.key(name)
     !key.nil? && key == OrganizationName.key(self.name)
   end
 
-  # Whether text names it as whole words, its key's words apart from case, punctuation and legal
-  # suffixes ("ACME Inc." and "acme" both name "Acme, Inc.").
+  # Whether text names it: its key's words appear one after another among the text's words
+  # ("ACME Inc." and "acme" both name "Acme, Inc."). A name of only punctuation is never named.
   def named_in?(text)
-    words = OrganizationName.key(name).to_s.split
-    return false if words.empty?
+    name_words = OrganizationName.words(OrganizationName.key(name))
+    return false if name_words.empty?
 
-    text.to_s.match?(/(?<![[:alnum:]])#{words.map { Regexp.escape(_1) }.join('[^[:alnum:]]+')}(?![[:alnum:]])/i)
+    OrganizationName.words(text).each_cons(name_words.size).include?(name_words)
   end
 end

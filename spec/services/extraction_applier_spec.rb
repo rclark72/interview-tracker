@@ -128,6 +128,15 @@ RSpec.describe ExtractionApplier do
       expect(Flag.where(reason: "new_company").count).to eq(1)
     end
 
+    it "keeps a Company whose name is only punctuation, and finds it by that name again" do
+      acme.destroy!
+
+      opportunities = 2.times.map { apply(entry(company: { "name" => "—", "domain" => nil }), to: email).sole }
+
+      expect(Company.sole).to have_attributes(name: "—")
+      expect(opportunities.map(&:company).uniq).to eq([ Company.sole ])
+    end
+
     it "finds an Agency by name with a legal suffix and punctuation aside" do
       hunters = Agency.create!(name: "Hunters Recruitment Ltd.")
 

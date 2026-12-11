@@ -65,7 +65,8 @@ class Extraction
       scope.includes(:merged_into).map(&:kept_opportunity).uniq.sort_by(&:id)
     end
 
-    # Names shorter than this are too likely to turn up as ordinary words.
+    # Names whose key (OrganizationName) is shorter than this many characters, spaces included,
+    # are too likely to turn up as ordinary words.
     SHORTEST_NAME = 3
 
     # Companies whose name the subject or the prepared text names as whole words, with case,

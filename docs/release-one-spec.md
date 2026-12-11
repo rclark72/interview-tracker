@@ -387,10 +387,15 @@ Source: [Replay and evaluation tool](https://github.com/rclark72/interview-track
 - Classification: `relevant` against `label`; missed interview Emails and passed Lookalikes are
   counted separately and listed, missed interview mail first.
 - Extraction: after each Email, the matched Opportunity is checked against `company` (case,
-  punctuation and legal suffixes such as "Inc"/"Ltd" ignored, as the tracker matches names), `role` (close title match) and `stage` (exact). Every message of a
-  labelled thread must land on the same Opportunity. Stage changes, Participants, Interviews and
-  Follow-ups are shown, not scored. Stage is read straight after the Email is applied, so a later
-  move to Ghosted doesn't change its score.
+  punctuation and legal suffixes such as "Inc"/"Ltd" ignored), `role` (close title match) and
+  `stage` (exact). Every message of a labelled thread must land on the same Opportunity. Stage
+  changes, Participants, Interviews and Follow-ups are shown, not scored. Stage is read straight
+  after the Email is applied, so a later move to Ghosted doesn't change its score.
+- `company` is compared by the tracker's own name rule (section 8, `OrganizationName`), not a copy
+  kept for scoring. The tracker treats "Acme" and "Acme, Inc." as one Company, so a label naming
+  one and an Opportunity at the other is a correct match, and a second rule would drift from the
+  one the app runs. The rule has its own specs, so a mistake in it is caught there rather than
+  hidden by the score.
 - Each run is saved in the samples folder with model, prompt version, raw answers, tokens and
   time. The Markdown report shows total cost from a price table in the app and, at the top, which
   Emails changed since the previous run or a named run.
