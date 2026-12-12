@@ -21,9 +21,16 @@ The tracker is sure, and merges on its own, when:
 
 - **Opportunities**: ADR 0002's two rules, unchanged. "Similar" titles still only get a suggestion,
   because "Software Engineer" and "Senior Software Engineer" can be two real openings.
-- **Companies**: their Company profiles give the same website or LinkedIn page, or the owner renames
-  one to the other's name. A merge that leaves two Opportunities the tracker is sure of merges those
-  too, each with its own Flag, and undoing the Company merge undoes them.
+- **Companies**: their Company profiles give the same website or LinkedIn page, one's Company
+  profile gives a website that is one of the other's email domains, or the owner renames one to the
+  other's name. A website on a subdomain, or an email domain on a subdomain of a website, proves
+  nothing: it may be another company under a parent's domain. A LinkedIn page is its company slug,
+  so its subpages are the same page. A Company profile Flagged as possibly the wrong company counts
+  only once the owner confirms it. A merge that leaves two Opportunities the tracker is sure of
+  merges those too, each with its own Flag, and undoing the Company merge undoes them; that alone
+  doesn't mark the Opportunities not the same, as the owner judged only the Companies. One whose
+  kept Opportunity has been merged away since stays merged, with its Flag, and the Companies split
+  anyway.
 - **Agencies**: the owner renames one to the other's name. Agencies have no profile.
 
 A rename to another's name merges even a pair once called not the same, or whose Merge was undone,

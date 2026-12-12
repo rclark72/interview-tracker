@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_213756) do
   create_table "agencies", force: :cascade do |t|
     t.string "name", null: false
     t.datetime "created_at", null: false
@@ -327,6 +327,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
     t.string "state", default: "merged", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "caused_by_id"
+    t.index ["caused_by_id"], name: "index_merges_on_caused_by_id"
     t.index ["email_id"], name: "index_merges_on_email_id"
     t.index ["kept_type", "kept_id"], name: "index_merges_on_kept"
     t.index ["other_type", "other_id"], name: "index_merges_on_other"
@@ -515,6 +517,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_194629) do
   add_foreign_key "mailbox_cursors", "inboxes"
   add_foreign_key "merge_suggestions", "emails"
   add_foreign_key "merges", "emails"
+  add_foreign_key "merges", "merges", column: "caused_by_id"
   add_foreign_key "opportunities", "agencies"
   add_foreign_key "opportunities", "companies"
   add_foreign_key "opportunities", "opportunities", column: "merged_into_id"

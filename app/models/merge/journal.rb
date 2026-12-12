@@ -81,10 +81,21 @@ class Merge::Journal
   # The email addresses the other side had when it was merged away. Only Contacts have any.
   def other_addresses = []
 
+  # Once split, the pair is recorded as not the same (Merge.not_same?), so it is never merged
+  # automatically again.
+  def mark_not_same!
+    suggestion = MergeSuggestion.of_pair(@kept, @other).first_or_initialize(record: @kept, other_record: @other)
+    suggestion.reason ||= MergeSuggestion::REASONS.fetch(@data["reason"].to_sym, MergeSuggestion::REASONS[:merged_by_hand])
+    suggestion.update!(state: :not_same)
+  end
+
+  # The ids of the other side's rows of association that the Merge moved to the kept one.
+  def moved_ids(association) = @data["rows"].fetch(association.to_s, [])
+
   private
 
   # Only Companies and Agencies move Contacts.
-  def moved_contacts = Contact.where(id: @data["rows"].fetch("contacts", []))
+  def moved_contacts = Contact.where(id: moved_ids(:contacts))
 
   def record_kind_before; end
   def record_kind_after; end
@@ -112,8 +123,8 @@ class Merge::Journal
     end
   end
 
-  # The other side's Merge suggestions with third records come back to it, and the pair itself is
-  # recorded as not the same. Merges recorded before every kind had Merge suggestions kept none.
+  # The other side's Merge suggestions with third records come back to it. Merges recorded before
+  # every kind had Merge suggestions kept none.
   def restore_suggestions
     @data.fetch("suggestions", []).each do |attributes|
       ids = attributes.values_at("record_id", "other_record_id")
@@ -124,10 +135,6 @@ class Merge::Journal
 
       MergeSuggestion.find_or_initialize_by(id: attributes["id"]).update!(attributes.except("id"))
     end
-
-    suggestion = MergeSuggestion.of_pair(@kept, @other).first_or_initialize(record: @kept, other_record: @other)
-    suggestion.reason ||= MergeSuggestion::REASONS.fetch(@data["reason"].to_sym, MergeSuggestion::REASONS[:merged_by_hand])
-    suggestion.update!(state: :not_same)
   end
 
   # A field the Merge took from the other side goes back, unless it has changed since.

@@ -16,16 +16,19 @@
 # (docs/adr/0004-every-merge-automatic-and-undoable.md).
 #
 # It is recorded as a Merge, like every other, and leaves a Flag; undoing either splits the two
-# apart again (Merge#undo!).
+# apart again (Merge#undo!). A Company merge (AutomaticCompanyMerge) runs these rules for the
+# Opportunities it brings together, and its Merges are recorded as caused by it.
 class AutomaticMerge
   # Merges the two when sure, returning the Merge, else nil. revealed: an Email has just revealed
-  # the Company of one of them.
-  def self.merge_if_sure!(first, second, revealed:, email: nil)
+  # the Company of one of them. caused_by: the Company merge that left the two surely the same
+  # (AutomaticCompanyMerge), which undoes this one first when it is undone.
+  def self.merge_if_sure!(first, second, revealed:, email: nil, caused_by: nil)
     return unless sure?(first, second, revealed:)
 
     hand = HandMerge.between(first, second)
     Merge.transaction do
       hand.merge_automatically!(email:, reason: revealed ? :revealed_company : :similar_role).tap do |merge|
+        merge.update!(caused_by:) if caused_by
         Flag.create!(record: merge, change_kind: :merged, reason: :automatic_merge, email:)
       end
     end

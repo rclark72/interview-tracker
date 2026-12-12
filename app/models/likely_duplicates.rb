@@ -16,9 +16,9 @@
 # calls the Contact rules for the Contacts it moved, who may now be at one Company or Agency with
 # someone already known there (Merge::Journal#queue_after_merge). Records merged away are left
 # out, and a pair called not the same, or whose Merge was undone, is never suggested again
-# (MergeSuggestion.suggest!). Two Contacts it is sure of, the same full name at one Company or
-# Agency, are merged automatically instead (AutomaticContactMerge). The Automatic merges of
-# Companies come with slice M5 (https://github.com/rclark72/interview-tracker/issues/202).
+# (MergeSuggestion.suggest!). The sure pairs ADR 0004 merges automatically are merged instead:
+# two Contacts with the same full name at one Company or Agency (AutomaticContactMerge), and
+# Companies whose Company profiles match (AutomaticCompanyMerge).
 module LikelyDuplicates
   module_function
 

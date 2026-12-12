@@ -54,6 +54,38 @@ class CompanyProfile < ApplicationRecord
     nil
   end
 
+  # Whether website is on one of these email domains: its host, without "www.", is one of them. A
+  # subdomain either way may be another company under a parent's domain, so it shows no sameness.
+  def self.website_on?(website, domains)
+    host = host_of(website)
+    host.present? && domains.include?(host)
+  end
+
+  # Whether website is near one of these email domains: on one of them, or a subdomain of one, or
+  # one of them a subdomain of it. Enough for a lookup by email domain not to be Flagged
+  # (flag_if_doubtful!), never for a Merge.
+  def self.website_near?(website, domains)
+    host = host_of(website)
+    return false unless host
+
+    domains.any? { |domain| host == domain || host.end_with?(".#{domain}") || domain.end_with?(".#{host}") }
+  end
+
+  # A LinkedIn page as host and path, without a subdomain, case, query or trailing slash, or nil. A
+  # company, school or showcase page is cut to its slug, so its subpages (/about, /jobs) are the
+  # same page.
+  def self.linkedin_page_of(url)
+    host = host_of(url)
+    return unless host
+
+    host = "linkedin.com" if host.end_with?(".linkedin.com")
+    segments = URI.parse(url.match?(%r{\A[a-z]+://}i) ? url : "https://#{url}").path.to_s.downcase.split("/").compact_blank
+    segments = segments.first(2) if host == "linkedin.com" && segments.first.in?(%w[company school showcase])
+    "#{host}/#{segments.join('/')}" if segments.any?
+  rescue URI::InvalidURIError
+    nil
+  end
+
   # The Company's profile, built if it has none yet.
   def self.of(company) = company.profile || company.build_profile
 
@@ -121,6 +153,37 @@ class CompanyProfile < ApplicationRecord
       update!(given_website:, status: :not_found, looked_up_by: nil, failure_reason: "You said it was the wrong company.")
       company.flags.where(change_kind: :profile, state: :open).destroy_all
     end
+  end
+
+  # Whether this Company profile shows other is the same Company: it gives a website on other's
+  # email domains, or the same website or LinkedIn page as other's own trusted Company profile
+  # (docs/adr/0004-every-merge-automatic-and-undoable.md, AutomaticCompanyMerge). Only a trusted
+  # one shows anything.
+  def shows_same_company?(other)
+    return false unless trusted?
+
+    self.class.website_on?(website, other.domain_names) || (other.profile&.trusted? && same_company_as?(other.profile))
+  end
+
+  # Whether another Company profile gives the same website or the same LinkedIn page.
+  def same_company_as?(other)
+    [ [ self.class.host_of(website), self.class.host_of(other.website) ],
+      [ self.class.linkedin_page_of(linkedin_url), self.class.linkedin_page_of(other.linkedin_url) ] ]
+      .any? { |mine, theirs| mine && mine == theirs }
+  end
+
+  # A found Company profile that no open Flag says may be the wrong company (flag_if_doubtful!).
+  def trusted? = found? && !company.flags.open.profile.exists?
+
+  # A lookup by name may have found a namesake; a website on none of the Company's email domains
+  # may belong to another company. Either is Flagged for the owner, and isn't trusted until they
+  # confirm it. The website the owner gave is never Flagged.
+  def flag_if_doubtful!
+    reason =
+      if looked_up_by_name? then :profile_by_name
+      elsif looked_up_by_domain? && !self.class.website_near?(website, company.domain_names) then :profile_website_mismatch
+      end
+    company.flags.create!(change_kind: :profile, reason:, after_value: website || company.name) if reason
   end
 
   def shows_facts?

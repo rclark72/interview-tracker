@@ -75,19 +75,20 @@ Rules that belong to the model:
 - A Company is recognised by its own domains, never by an ATS or a personal mail domain.
 - Reapplying after an Opportunity closes starts a new Opportunity.
 - Duplicate Opportunities, Companies, Agencies and Contacts are merged by hand, from a Merge
-  suggestion or without one. Duplicate Opportunities and Contacts are also merged automatically
-  when the tracker is sure (see [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which
-  keeps ADR 0002's rules for Opportunities; contact profiles spec, section 8, for Contacts), and so
-  are a Company or an Agency the owner renames to another's name: the renamed one goes into the one
-  already called that, which keeps its name, with a Flag, and the name as typed becomes a Suggested
-  change on it when it reads otherwise.
+  suggestion or without one. Duplicate Opportunities, Companies and Contacts are also merged
+  automatically when the tracker is sure (see [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md),
+  which keeps ADR 0002's rules for Opportunities and merges Companies whose Company profiles match;
+  contact profiles spec, section 8, for Contacts), and so are a Company or an Agency the owner
+  renames to another's name: the renamed one goes into the one already called that, which keeps its
+  name, with a Flag, and the name as typed becomes a Suggested change on it when it reads otherwise.
   A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
   Every merge, by hand or automatic, is recorded and can be undone with no time limit (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the merged-away record, which is
   kept rather than deleted, gets back what it had, anything that arrived since stays on the one
   that carried on, and the pair is never merged automatically again, unless the owner later renames
-  one of two Companies or Agencies to the other's name. Hand merges made before this
-  was recorded stay permanent.
+  one of two Companies or Agencies to the other's name. Undoing a Company merge also undoes the
+  Opportunity merges it caused, without marking those pairs, as the owner judged only the Companies.
+  Hand merges made before this was recorded stay permanent.
 - Every record links to the Emails it came from.
 
 ## 4. Secrets and Settings

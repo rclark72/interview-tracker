@@ -1,7 +1,8 @@
 # A change already made from an Email that the owner should check, because it was uncertain or
 # consequential (release one spec, section 9), or a move to Ghosted when the Quiet period ran out
-# (section 11), which has no Email, or an Automatic merge, or a folded Interview. It keeps what changed, before and after, so the owner can
-# confirm it or undo it from the Review list.
+# (section 11), which has no Email, or an Automatic merge of two Opportunities or two Companies, or
+# a folded Interview. It keeps what changed, before and after, so the owner can confirm it or undo
+# it from the Review list.
 class Flag < ApplicationRecord
   class CannotUndo < StandardError; end
 
@@ -53,8 +54,11 @@ class Flag < ApplicationRecord
     email.opportunities.find { _1.public_send(organization_key) == record_id } || record.opportunities.first
   end
 
+  # Confirming a Company profile says it is the right company, so it may now show the Company is
+  # the same as another (AutomaticCompanyMerge), once the confirm is saved.
   def confirm!
     update!(state: :confirmed)
+    AutomaticCompanyMerge.merge_if_sure!(record) if profile?
   end
 
   # Reverses the change. Every move back is a hand Stage change, which is also how a move to
