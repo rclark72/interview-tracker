@@ -1,8 +1,9 @@
 # A Merge of two Companies: nothing more to record than the rows that moved, but more to queue.
 class Merge::Journal::Companies < Merge::Journal
-  # The merged Company may now have other domains, so its Company profile is looked up again. A
-  # Company merge isn't a Company change: no Contact is searched again, but one the kept Company's
-  # LinkedIn page makes due a search is searched as usual (contact profiles spec, section 4).
+  # The merged Company may now have other domains, so its Company profile is looked up again,
+  # once an LLM key is saved, as for a new Company (Company#look_up_profile_later). A Company merge
+  # isn't a Company change: no Contact is searched again, but one the kept Company's LinkedIn page
+  # makes due a search is searched as usual (contact profiles spec, section 4).
   def queue_after_merge
     super
     @kept.look_up_profile_later

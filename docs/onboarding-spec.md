@@ -224,9 +224,12 @@ Source: [Demo data and keeping it apart from real data](https://github.com/rclar
   Opportunity and Agency stays invented (Agencies keep `.example` domains; Contacts are made-up
   names at the real domains).
 - Added to today's seeds: stored bodies for every incoming and sent Email; one Flag from an Email,
-  one move to Ghosted, one Automatic merge (with the Suggested change it left); a Suggested change
-  on a Locked field; a Merge suggestion; Follow-ups of every kind, one overdue; a handful of
-  Filtered emails; one Company known only by name, revealed by an Agency.
+  one move to Ghosted, one Automatic merge of two Opportunities (with the Suggested change it
+  left); an Automatic merge of two Companies (the owner renamed one to the other's name) and one
+  of two Contacts (a Contact known by name only who then wrote from an address), each waiting on
+  the Review list; a Suggested change on a Locked field; a Merge suggestion; Follow-ups of every
+  kind, one overdue; a handful of Filtered emails; one Company known only by name, revealed by an
+  Agency.
 - No stored Company profiles. Time zone from the browser. The one made-up Fastmail Inbox shows as
   connected. Dates are relative to when the demo was loaded.
 

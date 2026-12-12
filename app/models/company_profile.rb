@@ -132,11 +132,9 @@ class CompanyProfile < ApplicationRecord
   end
 
   # Every Company with no Company profile yet: those made before profiles existed. Only once an
-  # LLM key is saved, as lookups run only then (onboarding spec, section 8); until then the
-  # Companies show no profile, and a key's passing test looks them up (LlmKeyCatchUpJob).
+  # LLM key is saved (Company#look_up_profile_later); until then the Companies show no profile, and
+  # a key's passing test looks them up (LlmKeyCatchUpJob).
   def self.look_up_missing_later
-    return unless LlmKey.in_use.saved?
-
     Company.unmerged.where.missing(:profile).find_each(&:look_up_profile_later)
   end
 

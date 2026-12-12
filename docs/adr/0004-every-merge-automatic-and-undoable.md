@@ -13,14 +13,20 @@ time limit. Undo is what makes a wrong Company or Contact merge acceptable.
 No details are picked. The record that carries on keeps its filled values and takes the other's
 where its own are empty. Each real conflict becomes a Suggested change, and a Locked field keeps
 the owner's value. This is the rule extraction already follows ("filled fields never overwrite").
-It also removes the special picks and the locked-conflict exception that automatic merges needed.
+It also removes the special picks and the locked-conflict exception that Automatic merges needed.
 The one pick left is between two Contacts' different confirmed Contact profiles: a hand merge's
 confirm screen asks which is theirs, and the other is thrown away as not them.
 
 The tracker is sure, and merges on its own, when:
 
-- **Opportunities**: ADR 0002's two rules, unchanged. "Similar" titles still only get a suggestion,
-  because "Software Engineer" and "Senior Software Engineer" can be two real openings.
+- **Opportunities**: ADR 0002's two rules, unchanged and kept here now that ADR 0002 is gone. An
+  Email reveals the Company of one, and that Company has exactly one other live Opportunity, whose
+  Role title is similar or blank (one title's words all inside the other's). Or two live
+  Opportunities at one Company have the same Agency or none, and either the same Role title once
+  abbreviations and filler are stripped, or, as the only two live there, a blank Role title on
+  either side (an applicant tracking system's receipt often names no Role). Otherwise "similar"
+  titles still only get a suggestion, because "Software Engineer" and "Senior Software Engineer"
+  can be two real openings.
 - **Companies**: their Company profiles give the same website or LinkedIn page, one's Company
   profile gives a website that is one of the other's email domains, or the owner renames one to the
   other's name. A website on a subdomain, or an email domain on a subdomain of a website, proves
@@ -47,8 +53,8 @@ tracker avoids making the duplicate at all: Company and Agency names match once 
 existing Company's domain. A Merge is for sameness that only shows up later. A Company recorded as
 an Agency, or the other way round, is a hand correction and not a Merge.
 
-Supersedes ADR 0002, which is deleted in the change that builds this (code still cites it until
-then).
+Supersedes ADR 0002 ("Opportunities can merge automatically"), which was deleted once this was
+built; its Opportunity rules are stated above.
 
 ## Considered Options
 
@@ -66,4 +72,14 @@ then).
 - Undoing a Merge also removes the Suggested changes it created.
 - Hand merges made before this change kept no record, so they stay permanent.
 - When this ships, a one-time pass checks existing Companies, Agencies and Contacts, and the open
-  Merge suggestions, against these rules, and merges the sure ones, each with a Flag.
+  Merge suggestions, against these rules, and merges the sure ones, each with a Flag. It runs once
+  the app next starts, not in the migration: each Merge queues jobs, and setup migrates before the
+  job queue is up.
+- The one-time pass has one rule of its own: two Companies, or two Agencies, whose names are the
+  same once case, punctuation and legal suffixes are ignored are sure, and go into the older. The
+  name matching above would never have made the second; trackers made before it can hold both.
+  Afterwards, two such names can't both exist, so the rule has nothing more to find.
+- A Merge or Undo of two Companies looks the kept Company's profile up again, and so does a rename,
+  only once an LLM key is saved, like a new Company (onboarding spec, section 8). Before that
+  nothing is stored, and saving a key looks up every Company without a profile. Only the owner's
+  "Look up again" goes ahead without a key, to say that one is needed.

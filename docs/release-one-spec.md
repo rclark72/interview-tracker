@@ -77,7 +77,8 @@ Rules that belong to the model:
 - Duplicate Opportunities, Companies, Agencies and Contacts are merged by hand, from a Merge
   suggestion or without one. Duplicate Opportunities, Companies and Contacts are also merged
   automatically when the tracker is sure (see [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md),
-  which keeps ADR 0002's rules for Opportunities and merges Companies whose Company profiles match;
+  which keeps release one's strict rules for Opportunities (section 9) and merges Companies whose
+  Company profiles match;
   contact profiles spec, section 8, for Contacts), and so are a Company or an Agency the owner
   renames to another's name: the renamed one goes into the one already called that, which keeps its
   name, with a Flag, and the name as typed becomes a Suggested change on it when it reads otherwise.
@@ -88,7 +89,9 @@ Rules that belong to the model:
   that carried on, and the pair is never merged automatically again, unless the owner later renames
   one of two Companies or Agencies to the other's name. Undoing a Company merge also undoes the
   Opportunity merges it caused, without marking those pairs, as the owner judged only the Companies.
-  Hand merges made before this was recorded stay permanent.
+  Hand merges made before this was recorded stay permanent. When this shipped, a one-time pass
+  merged, each with a Flag, the duplicates already in the tracker that these rules are sure of,
+  Companies and Agencies made with one name before legal suffixes were set aside included.
 - Every record links to the Emails it came from.
 
 ## 4. Secrets and Settings
@@ -268,7 +271,7 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
   either side. A merge settles fields as every Merge does (section 12).
   Otherwise a **Merge suggestion** when two open Opportunities share a Company and have similar
   Role titles, or a newly revealed Company already has an open Opportunity. See
-  [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR 0002's rules for
+  [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which states these rules for
   Opportunities.
 - A **Merge suggestion** too, whenever a record is made or changed (by email or by hand), for two
   Companies or two Agencies whose names are close but not the same once case, punctuation and

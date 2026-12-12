@@ -243,6 +243,15 @@ RSpec.describe HandMerge do
     it "lists only the fields that differ" do
       expect(described_class.new(kept, other).differences.map(&:field)).to eq(%w[name])
     end
+
+    it "looks the kept Company's profile up again only once an LLM key is saved, as for a new Company" do
+      expect { described_class.new(kept, other).merge! }.not_to have_enqueued_job(LookUpCompanyProfileJob)
+      expect(CompanyProfile.count).to eq(0)
+
+      llm_setting
+      merge = Merge.sole
+      expect { merge.undo! }.to have_enqueued_job(LookUpCompanyProfileJob).with(kept)
+    end
   end
 
   describe "two Contacts" do

@@ -66,11 +66,7 @@ class AutomaticContactMerge
   end
 
   def self.merge!(kept, other, reason:, settled_profile: nil, email: nil)
-    Merge.transaction do
-      HandMerge.new(kept, other, settled_profile:).merge_automatically!(email:, reason:).tap do |merge|
-        Flag.create!(record: merge, change_kind: :merged, reason: :automatic_merge, email:)
-      end
-    end
+    AutomaticMerge.merge!(HandMerge.new(kept, other, settled_profile:), reason:, email:)
   end
   private_class_method :namesakes, :merge!
 end
