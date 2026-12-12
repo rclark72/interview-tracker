@@ -5,7 +5,7 @@
 # MergeSureDuplicatesJob runs it once.
 #
 # - Two Companies, or two Agencies, made with one name before names matched with legal suffixes
-#   and punctuation aside (OrganizationName) go into the oldest (AutomaticMerge.same_name!).
+#   and punctuation aside (OrganizationName) go into the oldest (AutomaticMerge.merge!).
 # - Companies whose Company profiles show they are the same one (AutomaticCompanyMerge). A Company
 #   merge brings along the Opportunities it leaves surely the same.
 # - Contacts with the same full name at one Company or Agency (AutomaticContactMerge). Two Contacts
@@ -28,7 +28,7 @@ module ExistingDuplicates
   def merge_same_names!(kind)
     kind.unmerged.group(:name_key).having("COUNT(*) > 1").pluck(:name_key).each do |name_key|
       kept, *others = kind.unmerged.where(name_key:).order(:id).to_a
-      others.each { AutomaticMerge.same_name!(kept, _1) unless Merge.not_same?(kept, _1) }
+      others.each { AutomaticMerge.merge!(kept, _1, reason: :same_name) }
     end
   end
 

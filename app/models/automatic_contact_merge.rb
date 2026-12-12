@@ -11,7 +11,7 @@
 # (ContactProfile::TakenByAnotherContact). Never for a pair called not the same (Merge.not_same?:
 # the owner said so, or a Merge of the two was undone).
 #
-# The one known first carries on. The merge is a HandMerge, recorded as a Merge like every other,
+# The one known first carries on (AutomaticMerge.merge!). The merge is a HandMerge, recorded as a Merge like every other,
 # with the Email that brought the two together when extraction did, and leaves a Flag; undoing
 # either splits the two apart again, Participants and places on Interviews included
 # (Merge#undo!). A Merge of two Companies or two Agencies that brings two such Contacts to one
@@ -27,9 +27,8 @@ class AutomaticContactMerge
       other.reload
       next unless same_name?(contact, other)
 
-      kept, gone = [ contact, other ].sort_by(&:id)
-      merge!(kept, gone, reason: :same_full_name, email:)
-      contact = kept.reload
+      merge = AutomaticMerge.merge!(contact, other, reason: :same_full_name, email:)
+      contact = merge.kept.reload if merge
     end
     contact
   end
@@ -45,8 +44,7 @@ class AutomaticContactMerge
   # Merges contact with the Contact whose Contact profile the owner has just confirmed or pasted
   # for them, that profile settled, once same_profile?. Returns the Merge.
   def self.merge_same_profile!(contact, profile)
-    kept, gone = [ contact, profile.contact ].sort_by(&:id)
-    merge!(kept, gone, reason: :same_profile, settled_profile: profile)
+    AutomaticMerge.merge!(contact, profile.contact, reason: :same_profile, settled_profile: profile)
   end
 
   # The same full name at the same Company or Agency, both still around, without two different
@@ -64,9 +62,5 @@ class AutomaticContactMerge
 
     Contact.same_employer_as(contact).where.not(name: [ nil, "" ]).order(:id).select { contact.same_name?(_1) }
   end
-
-  def self.merge!(kept, other, reason:, settled_profile: nil, email: nil)
-    AutomaticMerge.merge!(HandMerge.new(kept, other, settled_profile:), reason:, email:)
-  end
-  private_class_method :namesakes, :merge!
+  private_class_method :namesakes
 end

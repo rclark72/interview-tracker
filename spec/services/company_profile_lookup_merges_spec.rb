@@ -138,7 +138,7 @@ RSpec.describe CompanyProfileLookup, "merging Companies whose profiles match" do
   it "keeps the profile it filled, and the owner's confirm, when the Merge can't be made" do
     company_with_profile("Northwind", website: "https://northwind.com")
     by_name = Company.create!(name: "Northwind Freight")
-    allow(HandMerge).to receive(:between).and_raise(HandMerge::NotMergeable, "already merged")
+    allow(HandMerge).to receive(:new).and_raise(HandMerge::NotMergeable, "already merged")
 
     look_up(by_name)
     flag = Flag.open.sole

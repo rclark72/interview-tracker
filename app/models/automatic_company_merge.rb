@@ -5,10 +5,8 @@
 # possibly the wrong company proves nothing until the owner confirms it, which runs this again.
 # Never for a pair called not the same (Merge.not_same?).
 #
-# Each Merge is a HandMerge made automatically, with a Flag. It then cascades: Opportunities the
-# Company merge leaves surely the same, by the Opportunity rules for two at one Company
-# (AutomaticMerge.sure?), merge too, each with its own Flag and recorded as caused by the Company
-# merge, so undoing the Company merge undoes them first (Merge#undo!).
+# Each Merge is made through AutomaticMerge.merge!, with a Flag, and brings along the Opportunities
+# it leaves surely the same, each with its own Flag, undone first when the Company merge is undone.
 #
 # It runs once what showed the match (a Company profile filled, or confirmed) has been saved, so a
 # Merge that can't be made loses neither.
@@ -19,7 +17,7 @@ class AutomaticCompanyMerge
   def self.merge_if_sure!(company)
     company = company.reload
     same_companies(company).each_with_object([]) do |other, merges|
-      merge = merge!(company, other)
+      merge = AutomaticMerge.merge!(company, other, reason: :company_profile_match)
       next unless merge
 
       merges << merge
@@ -35,30 +33,6 @@ class AutomaticCompanyMerge
       next false if Merge.not_same?(company, other)
 
       company.profile&.shows_same_company?(other) || other.profile&.shows_same_company?(company)
-    end
-  end
-
-  # nil when the two can no longer merge, such as one merged away since. reason: one of
-  # MergeSuggestion::REASONS; the one-time pass also merges two Companies made with one name
-  # before legal suffixes were set aside (AutomaticMerge.same_name!).
-  def self.merge!(first, second, reason: :company_profile_match)
-    hand = HandMerge.between(*[ first.reload, second.reload ].sort_by(&:id))
-    AutomaticMerge.merge!(hand, reason:) { cascade!(_1) }
-  rescue HandMerge::NotMergeable
-    nil
-  end
-
-  # The Opportunities the Company merge brought over, each tried against those the kept Company
-  # already had, through AutomaticMerge.
-  def self.cascade!(company_merge)
-    moved = Merge::Journal.of(company_merge).moved_ids(:opportunities)
-    moved.each do |id|
-      opportunity = Opportunity.find_by(id:)
-      next unless opportunity && AutomaticMerge.live?(opportunity)
-
-      Opportunity.unmerged.where(company: company_merge.kept).where.not(id: moved).order(:id).find do |existing|
-        AutomaticMerge.merge_if_sure!(existing, opportunity, revealed: false, caused_by: company_merge)
-      end
     end
   end
 end
