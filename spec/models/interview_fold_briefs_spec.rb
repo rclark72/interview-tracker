@@ -112,14 +112,15 @@ RSpec.describe "Interviewer briefs through Interview folds" do
       clear_enqueued_jobs
     end
 
-    it "gives an Interview that splits off a fresh brief only if it is still proposed or scheduled" do
+    it "gives an Interview that splits off a fresh brief only if it is still proposed or scheduled, and a done one its own back" do
       Flag.sole.undo!
 
       restored = other.reload.interviews.index_by(&:status)
       expect(restored.keys).to contain_exactly("scheduled", "done")
       expect(restored["scheduled"].interviewer_briefs.map { [ _1.contact_profile, _1.status ] })
         .to contain_exactly([ pat_profile, "writing" ], [ sam_profile, "writing" ])
-      expect(restored["done"].interviewer_briefs).to be_empty
+      expect(restored["done"]).to eq(intro_copy)
+      expect(restored["done"].interviewer_briefs.map { [ _1.contact_profile, _1.status ] }).to eq([ [ sam_profile, "written" ] ])
       expect(WriteInterviewerBriefJob).to have_been_enqueued.twice
     end
 

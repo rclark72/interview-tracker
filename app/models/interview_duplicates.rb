@@ -14,6 +14,10 @@
 #   Interview of a matching kind that shares a Contact with it. That fold leaves a Flag, since it
 #   is a guess; undoing the Flag splits the two apart again, and they are never folded again.
 #
+# Each fold can be undone: InterviewDuplicates.split! undoes one from its Flag, and unfold! undoes
+# every fold a collapse! made (folds), for a Merge of two Opportunities that is undone
+# (Merge::Journal::Opportunities), so the folded Interviews come back as they were.
+#
 # The kept Interview takes the other's Contacts, Flags, notes and times. The other's Prep or
 # Thank-you goes when the kept one has its own of that kind, and moves to it otherwise. Interviewer
 # briefs go the same way (contact profiles spec, section 8): the kept Interview keeps its own brief
@@ -23,8 +27,30 @@ class InterviewDuplicates
     new(opportunity).collapse!
   end
 
+  # Undoes the folds a collapse! made (folds, as it gave them), the last first. One whose Flag the
+  # owner has undone since is split already. One whose kept Interview has gone since is left. The
+  # Flag of a fold undone here goes with it: the two weren't split by the owner, so nothing keeps
+  # them from being folded again (split_before?).
+  def self.unfold!(folds)
+    folds.reverse_each do |fold|
+      flag = Flag.find_by(id: fold["flag_id"]) if fold["flag_id"]
+      next if flag&.undone?
+
+      keeper = Interview.find_by(id: fold["keeper_id"])
+      next unless keeper
+
+      split!(keeper, fold["journal"])
+      flag&.destroy!
+    end
+  end
+
+  # What each fold of the last collapse! took, to undo them all (unfold!): the kept Interview's id,
+  # the fold's journal and, for a fold on a guess, its Flag's id.
+  attr_reader :folds
+
   def initialize(opportunity)
     @opportunity = opportunity
+    @folds = []
   end
 
   # Returns the Interviews folded away.
@@ -72,6 +98,7 @@ class InterviewDuplicates
     ([ other.starts_at ] + other.earlier_times).each { keeper.add_earlier_time(_1) }
     keeper.save! if keeper.changed?
     other.reload.destroy!
+    @folds << { "keeper_id" => keeper.id, "journal" => journal }
     journal
   end
 
@@ -161,8 +188,9 @@ class InterviewDuplicates
 
       keeper = keepers.first
       journal = fold!(other, into: keeper.reload)
-      Flag.create!(record: keeper, change_kind: :folded, reason: :same_interview,
-                   before_value: journal.to_json, after_value: other.id.to_s)
+      flag = Flag.create!(record: keeper, change_kind: :folded, reason: :same_interview,
+                          before_value: journal.to_json, after_value: other.id.to_s)
+      @folds.last["flag_id"] = flag.id
       other
     end
   end

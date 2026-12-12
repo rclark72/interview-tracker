@@ -5,7 +5,7 @@
 # the record that carried on, splits the two apart again: the merged-away record gets back what it
 # had, anything that arrived since stays on the kept one, and the pair is marked not the same, so
 # it is never merged automatically again unless the owner renames one to the other's name
-# (AutomaticMerge.renamed!); the Opportunity merges a Company merge caused, undone along with it,
+# (OrganizationName#rename_by_hand!); the Opportunity merges a Company merge caused, undone along with it,
 # are not marked. Either Undo answers both, and removes the Suggested changes the Merge made;
 # where the owner used one, the value it replaced comes back.
 #
@@ -16,7 +16,7 @@ class Merge < ApplicationRecord
   belongs_to :kept, polymorphic: true
   belongs_to :other, polymorphic: true
   belongs_to :email, optional: true
-  # The Company merge that caused this Opportunity merge (AutomaticCompanyMerge); and, on a Company
+  # The Company merge that caused this Opportunity merge (AutomaticMerge); and, on a Company
   # merge, the Opportunity merges it caused.
   belongs_to :caused_by, class_name: "Merge", optional: true
   has_many :caused, class_name: "Merge", foreign_key: :caused_by_id, inverse_of: :caused_by, dependent: :nullify

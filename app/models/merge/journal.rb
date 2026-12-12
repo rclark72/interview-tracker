@@ -1,8 +1,13 @@
 # What a Merge moved, kept as plain data so the Merge can be undone. Written by HandMerge around
 # every Merge: before records the other side's rows and the kept side's fields, after records
-# what the kept side's fields became. A kind of record with more to move, give back or queue once
-# the two are merged or apart again has its own subclass (HandMerge::Kind#journal); Agencies have
-# nothing more, so theirs is this one.
+# what the kept side's fields became.
+#
+# A kind of record with more to do than move rows has its own subclass (HandMerge::Kind#journal),
+# and that subclass holds both directions of it, so what a Merge of the kind does and how Undo
+# puts it back are read, changed and tested together: merge_kind! does it as the two merge,
+# unmerge_kind undoes it before the rows go back and restore_kind after, follow_on! makes the
+# Merges this one leaves surely the same, and the queue_after_ steps queue what follows once the
+# two are merged or apart again. Agencies have nothing more, so theirs is this one.
 class Merge::Journal
   FIELDS_LEFT_ALONE = %w[id stage merged_into_id created_at updated_at].freeze
   ROW_COLUMNS_LEFT_ALONE = %w[id created_at updated_at].freeze
@@ -57,8 +62,16 @@ class Merge::Journal
     self
   end
 
+  # What the kind does as the two merge, after the rows have moved (HandMerge#perform).
+  def merge_kind!(hand); end
+
+  # Once the Merge is recorded, in its transaction: the Merges it leaves surely the same, recorded
+  # as caused by it.
+  def follow_on!(merge); end
+
   # The other side's rows go back first: a Contact is valid only with a name or an address.
   def split!
+    unmerge_kind
     move_rows_back
     @other.update!(merged_into: nil)
     @kept.class.where(id: @data["pointers"]).update_all(merged_into_id: @other.id)
@@ -99,6 +112,7 @@ class Merge::Journal
 
   def record_kind_before; end
   def record_kind_after; end
+  def unmerge_kind; end
   def restore_kind; end
 
   # The other side's rows that are still on the kept one go back; rows dropped as the same as one

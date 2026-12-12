@@ -33,8 +33,8 @@ The tracker is sure, and merges on its own, when:
   other's name. A website on a subdomain, or an email domain on a subdomain of a website, proves
   nothing: it may be another company under a parent's domain. A LinkedIn page is its company slug,
   so its subpages are the same page. A Company profile Flagged as possibly the wrong company counts
-  only once the owner confirms it. A merge that leaves two Opportunities the tracker is sure of
-  merges those too, each with its own Flag, and undoing the Company merge undoes them; that alone
+  only once the owner confirms it. Any Company merge, the owner's from the picker included, that
+  leaves two Opportunities the tracker is sure of merges those too, each with its own Flag, and undoing the Company merge undoes them; that alone
   doesn't mark the Opportunities not the same, as the owner judged only the Companies. One whose
   kept Opportunity has been merged away since stays merged, with its Flag, and the Companies split
   anyway.
