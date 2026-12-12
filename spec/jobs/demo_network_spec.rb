@@ -49,7 +49,7 @@ RSpec.describe "The Demo's network use" do
     expect(requests.map { JSON.parse(_1.body)["tools"].to_a.map { |tool| tool["name"] } }).to all(include("web_search"))
     expect(requests.map { JSON.parse(_1.body)["model"] }.uniq).to eq([ Setting.current.llm_model ])
     expect(ContactProfile.all).to all(be_web_findings_waiting_for_key)
-    expect(CompanyProfile.distinct.count(:company_id)).to eq(Company.count)
+    expect(CompanyProfile.distinct.count(:company_id)).to eq(Company.unmerged.count)
     expect(Email.unprocessed).to exist
     expect(Extraction.count).to eq(0)
   end

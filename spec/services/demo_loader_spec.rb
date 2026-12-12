@@ -43,10 +43,24 @@ RSpec.describe DemoLoader do
     expect(Flag.open.where.not(email: nil).where.not(reason: :automatic_merge)).to exist
     expect(Flag.open.quiet_period.sole).to have_attributes(record: Opportunity.ghosted.sole, after_value: "ghosted")
 
-    merge = Flag.open.automatic_merge.sole
+    merge = Flag.open.automatic_merge.select { _1.record.of_opportunities? }.sole
     kept = merge.record.kept
     expect(merge.record.other.merged_into).to eq(kept)
     expect { merge.undo! }.to change { Opportunity.unmerged.count }.by(1)
+  end
+
+  it "waits on the owner for an automatic Company merge and an automatic Contact merge on the Review list" do
+    load_demo
+
+    merges = ReviewList.new.flags.select { _1.change_kind == "merged" }.map(&:record)
+    company_merge = merges.find { _1.kept.is_a?(Company) }
+    contact_merge = merges.find { _1.kept.is_a?(Contact) }
+    [ company_merge, contact_merge ].each do |merge|
+      expect(merge).to have_attributes(automatic: true, state: "merged")
+      expect(merge.other.merged_into).to eq(merge.kept)
+    end
+    expect { company_merge.undo! }.to change { Company.unmerged.count }.by(1)
+    expect { contact_merge.undo! }.to change { Contact.unmerged.count }.by(1)
   end
 
   it "Flags every move an Email made to an Offer or a final Stage, as reading the Email does" do
@@ -102,7 +116,7 @@ RSpec.describe DemoLoader do
   it "knows one Company only by name, revealed by an Agency" do
     load_demo
 
-    revealed = Company.where.missing(:domains).sole
+    revealed = Company.unmerged.where.missing(:domains).sole
     expect(revealed.opportunities.sole.agency).to be_present
   end
 

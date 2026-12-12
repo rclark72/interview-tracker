@@ -8,8 +8,8 @@ RSpec.describe "Screens with the demo loaded", type: :request do
     paths = [ root_path, filtered_emails_path, settings_path ] +
       Opportunity.unmerged.flat_map { [ opportunity_path(_1), new_opportunity_merge_path(_1) ] } +
       Interview.where.not(starts_at: nil).map { interview_path(_1, format: :ics) } +
-      Company.all.map { new_company_merge_path(_1) } +
-      Contact.all.map { new_contact_merge_path(_1) }
+      Company.unmerged.map { new_company_merge_path(_1) } +
+      Contact.unmerged.map { new_contact_merge_path(_1) }
 
     paths.each do |path|
       get path

@@ -60,11 +60,15 @@ class DemoLoader
   end
 
   # Interviewing: a technical round later this week, an onsite proposed, and a Suggested change
-  # waiting on the pay the owner Locked.
+  # waiting on the pay the owner Locked. Marcus wrote from fb.com, which started a Company called
+  # Facebook; the owner renamed it to Meta, so the tracker merged the two on its own, with a Flag.
   def meta_production_engineer
-    meta = company("Meta", "meta.com", "fb.com")
+    meta = company("Meta", "meta.com")
     priya = contact("Priya Raman", "priya.raman@meta.com", employer: meta)
-    marcus = contact("Marcus Bell", "mbell@fb.com", employer: meta)
+    facebook = company("Facebook", "fb.com")
+    marcus = contact("Marcus Bell", "mbell@fb.com", employer: facebook)
+    facebook.rename_by_hand!("Meta") or raise "renaming Facebook to Meta should merge the two"
+    marcus.reload
     next_steps = email("Next steps: technical interview", from: priya, at: now - 9.days, body: <<~TEXT)
       Great speaking with you. Marcus, the hiring manager, would like to move you to a 60 minute
       technical interview: systems design with some live troubleshooting. I'll send an invite
@@ -152,6 +156,22 @@ class DemoLoader
                    contacts: [ wei, kofi ], notes: "Moved from Monday at their request.")
     interview(opp, kind: :other, status: :done, at: (now - 1.day).change(hour: 11), minutes: 30,
                    contacts: [ wei ], notes: "Informal coffee chat with the hiring manager.")
+    kofi_writes(opp, spotify)
+  end
+
+  # Kofi, known by name only, then wrote from his own address: the same full name at the same
+  # Company, so the tracker merged the two Contacts on its own, with a Flag.
+  def kofi_writes(opportunity, spotify)
+    with_address = contact("Kofi Mensah", "kofi.mensah@spotify.com", employer: spotify)
+    mail = email("Before tomorrow's panel", from: with_address, at: now - 1.day, body: <<~TEXT)
+      Hi Rob, I'm on your panel tomorrow. We'll spend most of it on a platform design problem, so
+      bring questions about how our teams ship to the fleet.
+
+      Kofi
+    TEXT
+    opportunity.emails << mail
+    AutomaticContactMerge.merge_same_name!(with_address, email: mail)
+    with_address.reload.merged_into_id or raise "Kofi with an address should merge into Kofi known by name"
   end
 
   # Screening: the owner wrote to the hiring manager, with a phone screen in four days.
