@@ -137,6 +137,28 @@ RSpec.describe DevBranch do
       expect(File).not_to exist(b.worktree)
     end
 
+    it "adopts a worktree something else made, and leaves removing it to that" do
+      made = File.join(main_root, ".claude", "worktrees", "x")
+      system("git", "-C", main_root, "worktree", "add", "-q", "-b", "worktree-x", made, exception: true)
+
+      b = described_class.here(from: File.join(made), config_dir: config_dir, out: out)
+      expect(b.name).to eq("worktree-x")
+      expect(b.own_worktree?).to be(false)
+      expect(b.up).to eq(3100)
+      expect(notes(made)).to eq([ "from main" ])
+      expect(File.read(File.join(made, ".env"))).to include("REDIS_PORT=3101")
+
+      b.down
+      expect(File).to exist(File.join(made, ".git"))
+      expect(File).not_to exist(b.port_file)
+      expect(File).not_to exist(b.site_file)
+    end
+
+    it "only adopts a linked worktree" do
+      expect { described_class.here(from: main_root, config_dir: config_dir, out: out) }
+        .to raise_error(DevBranch::Error, /main checkout/)
+    end
+
     it "refuses to come up twice" do
       b = branch
       b.up

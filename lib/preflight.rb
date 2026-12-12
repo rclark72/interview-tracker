@@ -63,11 +63,13 @@ class Preflight
   end
 
   # check_web_port is false when bin/setup won't start the server. Redis's
-  # port is checked either way: bin/dev starts its own Redis there.
+  # port is checked either way (bin/dev starts its own Redis there) except in a
+  # linked worktree, where bin/branch picks free ports for both
+  # (check_redis_port: false).
   # ruby and ruby_version are the interpreter running bin/setup, which
   # bin/setup found on PATH, as bin/rails and bundle will.
   def initialize(root:, run: nil, env: ENV, ruby_version: RUBY_VERSION, ruby: RbConfig.ruby, port_free: nil,
-                 check_web_port: true)
+                 check_web_port: true, check_redis_port: true)
     @root = root
     @ruby = ruby
     @run = run || method(:shell)
@@ -75,6 +77,7 @@ class Preflight
     @ruby_version = ruby_version
     @port_free = port_free || method(:nothing_answering?)
     @check_web_port = check_web_port
+    @check_redis_port = check_redis_port
   end
 
   def problems
@@ -128,7 +131,7 @@ class Preflight
       found << Problem.new("redis-cli is not on PATH.", redis_install) unless command?("redis-cli")
     end
     port = Integer(@env.fetch("REDIS_PORT", "6379"))
-    unless @port_free.call(port)
+    if @check_redis_port && !@port_free.call(port)
       found << Problem.new("Something is already answering on port #{port}, Redis's port (REDIS_PORT).",
                               platform_command(:stop_redis), "Or #{another_port('REDIS_PORT', port)}")
     end

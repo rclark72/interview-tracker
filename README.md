@@ -162,7 +162,18 @@ a private Redis with foreman. Branch names with slashes or capitals become hostn
 `down` refuses to remove a worktree with uncommitted changes; `down --force` discards them. It
 keeps the git branch. Run `bin/branch` from any checkout; it always works relative to the main one.
 
-Inbox polling stays off in branches, so only main syncs on a schedule. "Sync now" in a branch
+### Worktrees made some other way
+
+A worktree that `bin/branch` did not make, such as Claude Code's (`claude --worktree`, kept in
+`.claude/worktrees/`) or a plain `git worktree add`, gets the same setup the first time you run
+`bin/dev` or `bin/setup` in it: both hand over to `bin/branch up` there, which names the
+environment after the worktree's branch, copies main's database if the worktree has none yet,
+and picks its own ports. Without a name, `bin/branch up`, `reseed` and `down` act on the
+worktree you are in; `down` then stops it and frees its ports and Caddy site but leaves the
+worktree for whatever made it to remove. Claude Code copies the gitignored files that
+`.worktreeinclude` lists into its worktrees.
+
+Inbox polling stays off in every linked worktree, so only main syncs on a schedule. "Sync now" in a branch
 writes only to that branch's database.
 
 ### One-time setup for HTTPS URLs (macOS)

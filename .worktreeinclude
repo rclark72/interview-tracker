@@ -1,0 +1,4 @@
+# Gitignored files Claude Code copies into each worktree it makes (claude --worktree).
+# Not .env or storage/: `bin/dev` (or `bin/branch up`) in the worktree writes its own
+# ports and copies main's database safely with VACUUM INTO.
+.ruby-version

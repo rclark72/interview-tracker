@@ -1,5 +1,12 @@
 #!/usr/bin/env sh
 # Starts web, Sidekiq and Redis from the Procfile.
 # PORT (default 3000) is the web port; REDIS_PORT (default 6379) the Redis port.
+#
+# In a linked git worktree (.git is a file, not a directory) it runs
+# `bin/branch up` instead, so the worktree gets its own ports, Redis and copy
+# of main's database rather than colliding with the main checkout's.
+cd "$(dirname "$0")/.." || exit 1
+if [ -f .git ]; then exec bin/branch up "$@"; fi
+
 export PORT="${PORT:-3000}"
 exec bundle exec foreman start -f Procfile "$@"

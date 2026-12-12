@@ -25,7 +25,8 @@ bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 
 bin/rails replay                  # replay the labelled sample set through the real pipeline (see README)
 bin/rails replay --prefilter-only # prefilter rules only, no LLM; exits 1 if an interview Email is stopped
-bin/branch up|reseed|down NAME    # per-branch worktree with its own DB, Redis, ports and Caddy URL
+bin/branch up|reseed|down [NAME] # per-branch worktree with its own DB, Redis, ports and Caddy URL;
+                                  # no NAME = the linked worktree you're in (bin/dev does this there)
 ```
 
 Specs need no network and no Redis: WebMock blocks every HTTP call (even localhost), Sidekiq runs
@@ -116,6 +117,9 @@ cite the spec — keep them accurate.
 
 - Active Record encryption keys live outside the repo in
   `~/.config/interview-tracker/encryption.env`, shared by every checkout (`lib/encryption_keys_file.rb`).
-- `SYNC_SCHEDULE` defaults on in the main checkout and off in `bin/branch` worktrees
+- `SYNC_SCHEDULE` defaults on in the main checkout and off in every linked worktree
   (`BranchWorktree.linked?`), so only one checkout polls the Inboxes.
+- In any linked worktree (Claude Code's included) start the app with `bin/dev`, never
+  `foreman` directly: it runs `bin/branch up`, which gives the worktree its own ports, Redis
+  and a copy of main's database instead of sharing main's 3000/6379.
 - `bin/rails db:seed` loads the Demo on an empty tracker.

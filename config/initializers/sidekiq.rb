@@ -1,6 +1,5 @@
-# Each checkout runs its own Redis. REDIS_URL wins; otherwise REDIS_PORT
-# (set per branch worktree) picks the port.
-redis_url = ENV.fetch("REDIS_URL") { "redis://127.0.0.1:#{ENV.fetch("REDIS_PORT", 6379)}/0" }
+# Each checkout runs its own Redis; BranchWorktree.redis_url says which.
+redis_url = BranchWorktree.redis_url(Rails.root, test: Rails.env.test?)
 
 Sidekiq.configure_server do |config|
   config.redis = { url: redis_url }
