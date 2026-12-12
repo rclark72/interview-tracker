@@ -122,4 +122,7 @@ cite the spec — keep them accurate.
 - In any linked worktree (Claude Code's included) start the app with `bin/dev`, never
   `foreman` directly: it runs `bin/branch up`, which gives the worktree its own ports, Redis
   and a copy of main's database instead of sharing main's 3000/6379.
+- Before leaving or removing a worktree you ran the app in, run `bin/branch down` there (no
+  name). It stops the app and frees its ports and Caddy site; the worktree itself is left for
+  Claude Code to remove.
 - `bin/rails db:seed` loads the Demo on an empty tracker.
