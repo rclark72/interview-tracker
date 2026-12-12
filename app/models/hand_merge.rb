@@ -43,11 +43,13 @@ class HandMerge
   # the confirm screen shows them; association names stand for the record they point at.
   # unique_by: rows that already exist on the kept side under these columns are the same row,
   # so the other side's copy is dropped rather than moved.
-  # moved_separately: associations moved by their own step below, not with the rest. The Merges a
-  # record kept or was merged away by never move: each stays with the pair it joined. Merge
-  # suggestions move by their own step for every kind (MergeSuggestion.reassign).
+  # moved_separately: associations moved by their kind's own step (Merge::Journal#merge_kind!),
+  # not with the rest. The Merges a record kept or was merged away by never move: each stays with
+  # the pair it joined. Merge suggestions move by their own step for every kind
+  # (MergeSuggestion.reassign).
   # keeps: what a merge keeps from both sides, in the owner's words.
-  # journal: what a Merge of the kind records, gives back and queues (Merge::Journal).
+  # journal: what a Merge of the kind does beyond moving rows, both ways, and records and queues
+  # (Merge::Journal).
   Kind = Data.define(:fields, :unique_by, :moved_separately, :keeps, :journal) do
     def initialize(fields:, keeps:, unique_by: {}, moved_separately: [], journal: Merge::Journal)
       super
@@ -177,9 +179,11 @@ class HandMerge
   private
 
   # Moves everything and records the Merge, then queues what its kind queues after a Merge
-  # (Merge::Journal#queue_after_merge). Besides moving rows, two Contacts' Contact profiles become
-  # one, and two Interviews of one Opportunity that are the same conversation become one. Each
-  # conflict becomes a Suggested change from the Merge, so undoing it removes them.
+  # (Merge::Journal#queue_after_merge). What a kind does besides moving rows, and how Undo puts it
+  # back, is its journal's (Merge::Journal#merge_kind!): two Contacts' Contact profiles become one,
+  # two Interviews of one Opportunity that are the same conversation become one, and a Company
+  # merge brings along the Opportunities it leaves surely the same. Each conflict becomes a
+  # Suggested change from the Merge, so undoing it removes them.
   def perform(origin, renamed_to: nil)
     # Settled before anything moves: the Stage furthest along reads each side's own Stage changes.
     differences
@@ -187,14 +191,13 @@ class HandMerge
     merge = kept.transaction do
       journal = Merge::Journal.before(self, reason: origin.reason)
       move_associations
-      merge_profiles if kept.is_a?(Contact)
-      InterviewDuplicates.collapse!(kept) if kept.is_a?(Opportunity)
-      move_locks if moved_separately?(:locked_fields)
+      journal.merge_kind!(self)
       MergeSuggestion.reassign(from: other, to: kept)
       take_values
       finish_other
       Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h)
            .tap { _1.suggest!(conflicts(renamed_to)) }
+           .tap { journal.follow_on!(_1) }
     end
     Merge::Journal.of(merge).queue_after_merge
     kept.reload
@@ -223,13 +226,6 @@ class HandMerge
 
   def locked?(record, field) = record.respond_to?(:locked_field?) && record.locked_field?(field)
 
-  # The two Contacts' Contact profiles become one: the settled one, or as ContactProfile.merge!
-  # picks; then their Possible matches and searches (LinkedinSearch.merged!).
-  def merge_profiles
-    ContactProfile.merge!(kept, other, picked: settled_profile)
-    LinkedinSearch.merged!(kept, other)
-  end
-
   # Each side's copy of what moved is read afresh, so neither is validated against rows it no
   # longer has.
   def move_associations
@@ -243,17 +239,6 @@ class HandMerge
       kept.association(reflection.name).reset
       other.association(reflection.name).reset
     end
-  end
-
-  # No lock is lost: the kept side keeps its own locks and takes each of the other side's, except
-  # on a field whose values differ and where the kept side's value stays.
-  def move_locks
-    kept_over_other = differences.reject(&:takes_other).map(&:field)
-    (other.locked_field_names - kept.locked_field_names - kept_over_other).each do |field|
-      kept.locked_fields.create!(field_name: field)
-    end
-    other.locked_fields.destroy_all
-    kept.locked_fields.reset
   end
 
   # Kind fields are attributes; the Stage moves as a Stage change.

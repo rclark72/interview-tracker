@@ -89,7 +89,8 @@ Rules that belong to the model:
   that carried on, and the pair is never merged automatically again, unless the owner later renames
   one of two Companies or Agencies to the other's name. Undoing a Company merge also undoes the
   Opportunity merges it caused, without marking those pairs, as the owner judged only the Companies.
-  Hand merges made before this was recorded stay permanent. When this shipped, a one-time pass
+  Every Company merge, by hand, automatic or from a rename, merges the Opportunities it leaves
+  surely the same, each with its own Flag. Hand merges made before this was recorded stay permanent. When this shipped, a one-time pass
   merged, each with a Flag, the duplicates already in the tracker that these rules are sure of,
   Companies and Agencies made with one name before legal suffixes were set aside included.
 - Every record links to the Emails it came from.

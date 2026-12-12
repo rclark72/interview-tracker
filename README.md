@@ -74,7 +74,8 @@ one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profile
 Two Companies whose Company profiles give the same website or LinkedIn page, or where one's website
 is one of the other's email domains, are merged automatically with a Flag, along with any
 Opportunities that merge leaves surely the same, each with its own Flag; a Company profile Flagged as
-possibly the wrong company merges nothing until it is confirmed. Undoing the Company merge undoes those Opportunity merges too
+possibly the wrong company merges nothing until it is confirmed. A Company merge made by hand, or by renaming one
+Company to another's name, brings those Opportunities along the same way. Undoing the Company merge undoes those Opportunity merges too
 ([ADR 0004](docs/adr/0004-every-merge-automatic-and-undoable.md)).
 
 Contact profiles come from LinkedIn through Apify, on the owner's own Apify key saved in Settings.

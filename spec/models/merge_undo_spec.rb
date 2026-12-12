@@ -48,6 +48,18 @@ RSpec.describe "Undoing a Merge" do
       expect(other.reload.interviews.map(&:id)).to eq([ proposed.id ])
       expect(Interview.count).to eq(2)
     end
+    it "leaves a fold the owner has split since from its Flag as it is" do
+      pat = Contact.create!(name: "Pat Morrow", employer: company)
+      screen = kept.interviews.create!(kind: :phone_screen, status: :scheduled, starts_at: friday, contacts: [ pat ])
+      proposed = other.interviews.create!(kind: :phone_screen, status: :proposed, contacts: [ pat ])
+      merge = HandMerge.new(kept, other).merge!
+      Flag.folded.sole.undo!
+
+      merge.undo!
+
+      expect(kept.reload.interviews).to eq([ screen ])
+      expect(other.reload.interviews.map(&:id)).to eq([ proposed.id ])
+    end
   end
 
   describe "of two Contacts when the kept one has a confirmed Contact profile" do

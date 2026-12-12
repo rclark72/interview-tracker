@@ -1,7 +1,7 @@
 # Merges two records on its own when it is sure they are the same
 # (docs/adr/0004-every-merge-automatic-and-undoable.md). This is the one way an Automatic merge is
 # made, whatever showed the two are the same: merge! owns which one carries on, the "not the same"
-# gate, the Flag and, for two Companies, the Opportunity merges that follow. The rules for being
+# gate and the Flag. The rules for being
 # sure live with what shows it: a rename (OrganizationName#rename_by_hand!), a Company profile
 # (AutomaticCompanyMerge), a Contact's name or Contact profile (AutomaticContactMerge), the one-time
 # pass (ExistingDuplicates), and, here, two Opportunities.
@@ -20,12 +20,12 @@
 # The merge is a HandMerge, which settles every field the same way whoever merges: a conflict, two
 # Locked fields with different values included, becomes a Suggested change. It is recorded as a
 # Merge, like every other, and leaves a Flag; undoing either splits the two apart again
-# (Merge#undo!). A Company merge then runs the Opportunity rules for the Opportunities it brings
-# together, and those Merges are recorded as caused by it, so undoing it undoes them first.
+# (Merge#undo!). Every Company merge, this one or the owner's, then runs the Opportunity rules for
+# the Opportunities it brings together (Merge::Journal::Companies#follow_on!).
 class AutomaticMerge
   # Merges the two when sure, returning the Merge, else nil. revealed: an Email has just revealed
   # the Company of one of them. caused_by: the Company merge that left the two surely the same
-  # (cascade!), which undoes this one first when it is undone.
+  # (Merge::Journal::Companies#follow_on!), which undoes this one first when it is undone.
   def self.merge_if_sure!(first, second, revealed:, email: nil, caused_by: nil)
     return unless sure?(first, second, revealed:)
 
@@ -39,7 +39,8 @@ class AutomaticMerge
   # keeps its name while renamed_to, the name the owner typed, may become a Suggested change; else
   # the older. settled_profile: of two Contacts, the Contact profile a paste settled
   # (AutomaticContactMerge). email: the Email that showed the two are the same. caused_by: the
-  # Company merge that left two Opportunities surely the same. Returns the Merge, or nil when the
+  # Company merge that left two Opportunities surely the same (Merge::Journal::Companies#follow_on!).
+  # Returns the Merge, or nil when the
   # pair was called not the same or can no longer merge, such as one merged away since.
   def self.merge!(first, second, reason:, email: nil, caused_by: nil, renamed_to: nil, settled_profile: nil)
     return if reason != :renamed && Merge.not_same?(first, second)
@@ -50,7 +51,6 @@ class AutomaticMerge
         merge.update!(caused_by:) if caused_by
         Flag.create!(record: merge, change_kind: :merged, email:,
                      reason: reason == :renamed ? :renamed_to_taken_name : :automatic_merge)
-        cascade!(merge) if merge.kept.is_a?(Company)
       end
     end
   rescue HandMerge::NotMergeable
@@ -102,18 +102,5 @@ class AutomaticMerge
     HandMerge.new(*[ first, second ].sort_by(&:id), settled_profile:)
   end
 
-  # The Opportunities a Company merge brought over, each tried against those the kept Company
-  # already had, by the rules above.
-  def self.cascade!(company_merge)
-    moved = Merge::Journal.of(company_merge).moved_ids(:opportunities)
-    moved.each do |id|
-      opportunity = Opportunity.find_by(id:)
-      next unless opportunity && live?(opportunity)
-
-      Opportunity.unmerged.where(company: company_merge.kept).where.not(id: moved).order(:id).find do |existing|
-        merge_if_sure!(existing, opportunity, revealed: false, caused_by: company_merge)
-      end
-    end
-  end
-  private_class_method :carrying_on, :cascade!
+  private_class_method :carrying_on
 end

@@ -239,6 +239,25 @@ RSpec.describe Merge do
     end
   end
 
+  describe "a hand merge of two Companies" do
+    it "merges the Opportunities it leaves surely the same, each with a Flag, and undoing it undoes them" do
+      quarry_opportunity = Opportunity.start!(stage: "screening", company: quarry, role_title: "Staff Engineer")
+      other = Company.create!(name: "QL Robotics")
+      other_opportunity = Opportunity.start!(stage: "applied", company: other, role_title: "Staff Engineer")
+
+      merge = HandMerge.new(quarry, other).merge!
+
+      expect(other_opportunity.reload.merged_into).to eq(quarry_opportunity)
+      expect(Merge.find_by(other: other_opportunity)).to have_attributes(caused_by: merge, automatic: true)
+      expect(Flag.open.merged.map(&:record)).to eq([ Merge.find_by(other: other_opportunity) ])
+
+      merge.undo!
+
+      expect(other_opportunity.reload).to have_attributes(merged_into: nil, company: other)
+      expect(Flag.open).to be_empty
+    end
+  end
+
   describe "renaming a Company or an Agency to another's name" do
     it "merges the renamed Company into the one already called that, with a Flag, and undoing the Flag splits them" do
       quarry_opportunity = Opportunity.start!(company: quarry, role_title: "Staff Engineer")
