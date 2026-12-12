@@ -54,9 +54,7 @@ class HandMerge
     end
   end
 
-  # Companies and Agencies merge alike. ADR 0004's slice M3
-  # (https://github.com/rclark72/interview-tracker/issues/200) adds an Agency's other ways in; slice
-  # M7 first needed them for "Merge…" on a Merge suggestion of two Agencies.
+  # Companies and Agencies merge alike.
   ORGANIZATION = Kind.new(fields: %w[name], keeps: "every Opportunity, Contact and email domain")
 
   KINDS = {
@@ -160,9 +158,12 @@ class HandMerge
   def merge! = perform(BY_HAND)
 
   # The same, made by the tracker on its own (AutomaticMerge). email: the Email that showed the
-  # two are the same; reason: one of MergeSuggestion::REASONS.
-  def merge_automatically!(email:, reason:)
-    perform(Origin.new(automatic: true, email:, reason:))
+  # two are the same; reason: one of MergeSuggestion::REASONS. renamed_to: the name the owner gave
+  # the other, a Company or an Agency, which is the kept one's (OrganizationName#rename_by_hand!).
+  # The kept one keeps its name, and the name typed stands for the other's old one, which the owner
+  # has just replaced: it becomes the Suggested change, unless it reads exactly as the kept name.
+  def merge_automatically!(email:, reason:, renamed_to: nil)
+    perform(Origin.new(automatic: true, email:, reason:), renamed_to:)
   end
 
   # The associations whose rows move from the other record to the kept one with the rest.
@@ -178,7 +179,7 @@ class HandMerge
   # (Merge::Journal#queue_after_merge). Besides moving rows, two Contacts' Contact profiles become
   # one, and two Interviews of one Opportunity that are the same conversation become one. Each
   # conflict becomes a Suggested change from the Merge, so undoing it removes them.
-  def perform(origin)
+  def perform(origin, renamed_to: nil)
     # Settled before anything moves: the Stage furthest along reads each side's own Stage changes.
     differences
     stage_difference
@@ -192,11 +193,20 @@ class HandMerge
       take_values
       finish_other
       Merge.create!(kept:, other:, automatic: origin.automatic, email: origin.email, journal: journal.after!.to_h)
-           .tap { _1.suggest!(suggestions) }
+           .tap { _1.suggest!(conflicts(renamed_to)) }
     end
     Merge::Journal.of(merge).queue_after_merge
     kept.reload
     merge
+  end
+
+  # The conflicts that become Suggested changes: after a rename, the name typed in place of the
+  # other's name (merge_automatically!).
+  def conflicts(renamed_to)
+    return suggestions if renamed_to.nil?
+
+    typed = Difference.new(field: "name", kept_value: kept.name, other_value: renamed_to, takes_other: false)
+    suggestions.reject { _1.field == "name" } + (typed.kept_value == typed.other_value ? [] : [ typed ])
   end
 
   # Which side's value a field keeps: a Locked field's, the kept side's when both locked it;

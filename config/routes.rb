@@ -84,7 +84,7 @@ Rails.application.routes.draw do
     # "Look up again" (create) and "Wrong company" (update) on the Company profile.
     resource :profile, only: %i[create update], module: :companies
   end
-  resources :agencies, only: [] do
+  resources :agencies, only: :update do
     resource :merge, only: %i[new create], module: :agencies
   end
   # Rewrite on an Interviewer brief: writes it again in the background.

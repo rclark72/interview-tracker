@@ -25,6 +25,11 @@ The tracker is sure, and merges on its own, when:
   one to the other's name. A merge that leaves two Opportunities the tracker is sure of merges those
   too, each with its own Flag, and undoing the Company merge undoes them.
 - **Agencies**: the owner renames one to the other's name. Agencies have no profile.
+
+A rename to another's name merges even a pair once called not the same, or whose Merge was undone,
+because the rename is the owner's newer word. The one already called that keeps its name: the
+renamed one's old name leaves no Suggested change, as the owner has just replaced it, and the name
+as typed becomes one when it reads otherwise (another case or legal suffix).
 - **Contacts**: they have the same confirmed Contact profile, or the same full name (two or more
   words) at the same Company or Agency. Never when both have a confirmed Contact profile and the two
   differ, because the owner has already said they are two people.

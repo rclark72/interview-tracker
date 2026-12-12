@@ -1,12 +1,15 @@
-# Merges two Opportunities on its own when it is sure they are the same
-# (docs/adr/0002-automatic-merges.md). It is sure only when:
+# Merges two records on its own when it is sure they are the same
+# (docs/adr/0004-every-merge-automatic-and-undoable.md). It is sure of two Companies or two Agencies
+# when the owner renames one to the other's name (renamed!). It is sure of two Opportunities, by
+# ADR 0002's rules (docs/adr/0002-automatic-merges.md), only when:
 # - an Email revealed the Company of one, that Company has no other live Opportunity than the two,
 #   and their Role titles are similar or either is blank; or
 # - the two are at one Company, with the same Agency or none, and either the same Role title, or
 #   no other live Opportunity there and no Role title on one of them (a blank title can't be told
 #   apart, and an applicant tracking system's receipt often names none).
 # Never for a pair called not the same (Merge.not_same?: the owner said so, or a Merge of the two
-# was undone). Anything less sure stays a Merge suggestion.
+# was undone), except when the owner renames one to the other's name: that rename is the owner's
+# newer word (renamed!). Anything less sure stays a Merge suggestion.
 #
 # The merge is a HandMerge, which settles every field the same way whoever merges: a conflict, two
 # Locked fields with different values included, becomes a Suggested change
@@ -24,6 +27,19 @@ class AutomaticMerge
     Merge.transaction do
       hand.merge_automatically!(email:, reason: revealed ? :revealed_company : :similar_role).tap do |merge|
         Flag.create!(record: merge, change_kind: :merged, reason: :automatic_merge, email:)
+      end
+    end
+  end
+
+  # The owner renamed a Company or an Agency to name, which another of its kind already has
+  # (OrganizationName#rename_by_hand!), so the two are the same: the renamed one goes into the
+  # other, which keeps its name. The old name leaves no Suggested change, as the owner has just
+  # replaced it; the name as typed does, when it reads otherwise than the kept one's. A pair once
+  # called not the same merges too, as the owner's rename is newer than that word. Returns the Merge.
+  def self.renamed!(renamed, namesake, name:)
+    Merge.transaction do
+      HandMerge.new(namesake, renamed).merge_automatically!(email: nil, reason: :renamed, renamed_to: name).tap do |merge|
+        Flag.create!(record: merge, change_kind: :merged, reason: :renamed_to_taken_name)
       end
     end
   end

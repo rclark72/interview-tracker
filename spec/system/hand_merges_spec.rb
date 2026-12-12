@@ -171,6 +171,53 @@ RSpec.describe "Hand merges", type: :system do
     expect(freight.reload.merged_into).to be_nil
   end
 
+  it "merges two Agencies from the Company panel" do
+    talent = Agency.create!(name: "Harborline Talent Partners")
+    other = Opportunity.start!(stage: "applied", agency: talent, role_title: "Data Engineer")
+
+    visit opportunity_path(duplicate)
+    within(".company") { click_link "Merge with another Agency…" }
+    within("dialog.mg-dialog[open]") { click_link "Harborline Talent Partners" }
+
+    expect_confirm_for(filled: [], suggested: [ "Name" ])
+    within("dialog.mg-dialog[open]") { click_button "Merge" }
+
+    expect(page).to have_text("Merged.")
+    expect_page_usable
+    expect(other.reload.agency).to eq(harbor)
+    expect(talent.reload.merged_into).to eq(harbor)
+
+    within(".tl li", text: "Merged with Harborline Talent Partners") { click_button "Undo" }
+
+    expect(page).to have_text("Undone.")
+    expect(other.reload.agency).to eq(talent)
+    expect(talent.reload.merged_into).to be_nil
+  end
+
+  it "merges an Agency renamed to another Agency's name into that one, and undoes it from the history" do
+    talent = Agency.create!(name: "Harbor Line")
+    other = Opportunity.start!(stage: "applied", company: northwind, agency: talent, role_title: "Data Engineer")
+
+    visit opportunity_path(other)
+    within("#agency-name") do
+      click_button "Harbor Line"
+      fill_in "Agency name", with: "Harborline Talent, Inc."
+      click_button "Save"
+    end
+
+    within("#agency-name") { expect(page).to have_button("Harborline Talent").and have_button("use it") }
+    expect(other.reload.agency).to eq(harbor)
+    expect(SuggestedChange.sole).to have_attributes(record: harbor, field_name: "name", proposed: "Harborline Talent, Inc.")
+
+    within(".tl li", text: "Merged with Harbor Line") { click_button "Undo" }
+
+    expect(page).to have_text("Undone.")
+    within("#agency-name") { expect(page).to have_button("Harbor Line") }
+    expect(other.reload.agency).to eq(talent)
+    expect(Flag.sole).to be_undone
+    expect(SuggestedChange.count).to eq(0)
+  end
+
   it "merges two Contacts from the People list" do
     jo = Contact.new(name: "Jo Park").tap { _1.add_address("jo@northwind.example") }.tap(&:save!)
     joanna = Contact.new(name: "Joanna Park").tap { _1.add_address("joanna@mail.example") }.tap(&:save!)

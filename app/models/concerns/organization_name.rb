@@ -70,6 +70,20 @@ module OrganizationName
     end
   end
 
+  # The owner corrects the name. Another of its kind already called that, by the rule above, is
+  # the same one, so this one is merged into it on its own, with a Flag
+  # (docs/adr/0004-every-merge-automatic-and-undoable.md, AutomaticMerge.renamed!). That one keeps
+  # its name, and the name as typed, when it reads otherwise, becomes a Suggested change on it. Its
+  # own name with another suffix is a plain rename. Returns the Merge, or nil for a plain rename.
+  def rename_by_hand!(name)
+    name = name.to_s.squish
+    namesake = self.class.named(name)
+    return AutomaticMerge.renamed!(self, namesake, name:) if namesake && namesake != self
+
+    update!(name:)
+    nil
+  end
+
   # Whether this is the one called that, by the rule above. Its own key is worked out from its
   # name rather than read from name_key, so an unsaved or just-renamed one answers too.
   def named?(name)
