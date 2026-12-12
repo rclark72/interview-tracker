@@ -74,7 +74,8 @@ everything:
    answer into records. Changes apply immediately; uncertain or consequential ones raise a `Flag`
    the owner confirms or undoes from the Review list. Filled fields never overwrite: a field with
    a value, or a `LockedField` (owner-edited), gets a `SuggestedChange` instead. Stages only move
-   forward (or to Rejected/Withdrawn). Duplicates become an `AutomaticMerge` (ADR 0002) or a
+   forward (or to Rejected/Withdrawn). Duplicates become an automatic Merge (`AutomaticMerge`,
+   `AutomaticCompanyMerge`, `AutomaticContactMerge`; ADR 0004), each undoable from its Flag, or a
    `MergeSuggestion`.
 
 `EmailProcessing` is the single path shared by the jobs and by Replay (`app/services/replay*`,
