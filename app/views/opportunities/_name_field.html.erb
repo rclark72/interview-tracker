@@ -1,0 +1,25 @@
+<%# A Company's or an Agency's name on the Company panel, which the owner clicks to correct
+    (RenamesByHand); a name another of its kind already has merges the two
+    (OrganizationName#rename_by_hand!). The block shows what waits under the name, such as its
+    Suggested changes. record: the Company or Agency, nil for a Company not known yet; shown: the
+    name as shown; prefix: text before it. %>
+<% record = local_assigns[:record] %>
+<div id="<%= id %>" class="name-field<%= " #{local_assigns[:css]}" if local_assigns[:css] %>" data-controller="field">
+  <div data-field-target="show"><%= local_assigns[:prefix] %>
+    <button type="button" class="val" data-action="field#edit" title="<%= title %>"><%= shown %></button>
+  </div>
+  <%= yield %>
+  <%= form_with url:, method: :patch,
+        class: "edit", html: { hidden: true }, data: { field_target: "form", action: "keydown.esc->field#cancel" } do %>
+    <%= label_tag "value_#{id.underscore}", label, class: "visually-hidden" %>
+    <%= text_field_tag :value, record&.name, id: "value_#{id.underscore}", required: true,
+          placeholder: local_assigns[:placeholder] %>
+    <% if record && record.opportunities.size > 1 %>
+      <span class="sm mute">Renames it on all <%= record.opportunities.size %> of its Opportunities.</span>
+    <% end %>
+    <div class="row">
+      <button>Save</button>
+      <button type="button" data-action="field#cancel">Cancel</button>
+    </div>
+  <% end %>
+</div>

@@ -89,22 +89,24 @@ RSpec.describe LikelyDuplicates do
 
     it "suggests two with the same full name at one Company whose confirmed Contact profiles differ" do
       first = Contact.create!(name: "Jo Park", employer: acme)
-      second = Contact.create!(name: "Jo Park", employer: acme)
+      second = Contact.create!(name: "Jo Park", employer: Company.create!(name: "Globex"))
       first.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park", slug: "jo-park", status: :found)
+      second.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park-2", slug: "jo-park-2", status: :found)
       expect(MergeSuggestion.count).to eq(0)
 
-      second.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park-2", slug: "jo-park-2", status: :found)
+      second.update!(employer: acme)
 
       expect(MergeSuggestion.open.sole).to have_attributes(records: [ first, second ], reason: MergeSuggestion::REASONS[:different_profiles])
     end
 
-    it "leaves the same full name alone while one of the two has no confirmed Contact profile" do
+    it "suggests nothing for the same full name while one of the two has no confirmed Contact profile: they merge instead" do
       first = Contact.create!(name: "Jo Park", employer: acme)
-      Contact.create!(name: "Jo Park", employer: acme)
       first.create_profile!(linkedin_url: "https://www.linkedin.com/in/jo-park", slug: "jo-park", status: :found)
+      Contact.create!(name: "Jo Park", employer: acme)
       Contact.create!(name: "Jo Park", employer: acme).create_profile!(linkedin_url: "https://www.linkedin.com/in/jp", slug: "jp", status: :not_found)
 
       expect(MergeSuggestion.count).to eq(0)
+      expect(Merge.where(kept: first).count).to eq(2)
     end
 
     it "suggests two who come to share a Company once their Companies are merged, and drops it if the Merge is undone" do

@@ -198,8 +198,8 @@ img.pm-av { object-fit: cover; }
 .fl dd { margin: 0; }
 .fl form.edit { display: grid; gap: 6px; }
 .fl form.edit[hidden] { display: none; }
-#company-name form.edit { display: grid; gap: 6px; }
-#company-name form.edit[hidden] { display: none; }
+.name-field form.edit { display: grid; gap: 6px; }
+.name-field form.edit[hidden] { display: none; }
 button.val { border: 0; background: none; min-height: 0; padding: 1px 3px; margin: 0 -3px; text-align: left; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; }
 button.val:hover { background: var(--bg); }
 .empty { color: var(--mute); font-style: italic; }

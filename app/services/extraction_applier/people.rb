@@ -11,10 +11,14 @@ class ExtractionApplier
   # - Who a Contact works for is a hint: the Company or Agency of their address's domain, else the
   #   one the Email says they work for, when it is known (by name, as OrganizationName matches
   #   it). It follows the latest Email.
+  # - A Contact surely the same person as another, the same full name at one Company or Agency, is
+  #   merged into the one known first, with the Email recorded on the Merge and its Flag
+  #   (AutomaticContactMerge). The Contact that carries on is returned.
   class People
-    def initialize(opportunity, owner_addresses:)
+    def initialize(opportunity, owner_addresses:, email: nil)
       @opportunity = opportunity
       @owner_addresses = owner_addresses
+      @email = email
     end
 
     # A person the Email names with their part. Returns the Contact, or nil for the owner or a
@@ -28,7 +32,7 @@ class ExtractionApplier
       unless Participant.locked?(contact:, opportunity: @opportunity)
         Participant.find_or_create_by!(contact:, opportunity: @opportunity, part:)
       end
-      contact
+      merge_same_name(contact)
     end
 
     # A person in an Interview, from the invite's attendees or the Email's text. Made an
@@ -42,10 +46,14 @@ class ExtractionApplier
       unless Participant.exists?(contact:, opportunity: @opportunity)
         Participant.create!(contact:, opportunity: @opportunity, part: :interviewer)
       end
-      contact
+      merge_same_name(contact)
     end
 
     private
+
+    # Merged here, with the Email, rather than once the Contact's change is committed
+    # (LikelyDuplicates.suggest_contacts), which knows no Email.
+    def merge_same_name(contact) = AutomaticContactMerge.merge_same_name!(contact, email: @email)
 
     def contact_for(name:, address:)
       name = name.to_s.squish.presence

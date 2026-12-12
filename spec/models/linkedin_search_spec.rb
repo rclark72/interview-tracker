@@ -262,7 +262,7 @@ RSpec.describe LinkedinSearch do
   end
 
   describe "a Contact merge" do
-    let(:other) { Contact.create!(name: "Avery Blake", employer: company) }
+    let(:other) { Contact.create!(name: "Avery J. Blake", employer: company) }
 
     it "keeps the other Contact's search when the kept one has none, so its Possible matches show" do
       contact # on no Interview, so never searched

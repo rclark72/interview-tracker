@@ -16,9 +16,9 @@
 # calls the Contact rules for the Contacts it moved, who may now be at one Company or Agency with
 # someone already known there (Merge::Journal#queue_after_merge). Records merged away are left
 # out, and a pair called not the same, or whose Merge was undone, is never suggested again
-# (MergeSuggestion.suggest!). The sure pairs ADR 0004 merges automatically are found elsewhere:
-# Companies by their Company profiles (AutomaticCompanyMerge), and Contacts with slice M6
-# (https://github.com/rclark72/interview-tracker/issues/203).
+# (MergeSuggestion.suggest!). The sure pairs ADR 0004 merges automatically are merged instead:
+# two Contacts with the same full name at one Company or Agency (AutomaticContactMerge), and
+# Companies whose Company profiles match (AutomaticCompanyMerge).
 module LikelyDuplicates
   module_function
 
@@ -37,12 +37,15 @@ module LikelyDuplicates
     end
   end
 
+  # Two Contacts it is sure of are merged instead, before anything is suggested
+  # (AutomaticContactMerge).
   def suggest_contacts(contact)
-    return if contact.merged_into_id || contact.employer_id.nil? || contact.name.blank?
+    return if contact.merged_into_id
 
-    peers = Contact.unmerged.where(employer_type: contact.employer_type, employer_id: contact.employer_id)
-                   .where.not(id: contact.id).where.not(name: [ nil, "" ]).includes(:profile)
-    peers.find_each do |other|
+    contact = AutomaticContactMerge.merge_same_name!(contact)
+    return if contact.merged_into_id || contact.name.blank?
+
+    Contact.same_employer_as(contact).where.not(name: [ nil, "" ]).includes(:profile).find_each do |other|
       if same_first_name_only?(contact, other)
         MergeSuggestion.suggest!(contact, other, reason: :same_first_name)
       elsif different_profiles?(contact, other)
@@ -70,8 +73,7 @@ module LikelyDuplicates
 
   # The same full name, two words or more, and each has their own confirmed Contact profile.
   def different_profiles?(contact, other)
-    contact.full_name? && contact.name.squish.casecmp?(other.name.squish) &&
-      [ contact, other ].all? { _1.profile&.confirmed? } && contact.profile.linkedin_url != other.profile.linkedin_url
+    contact.same_name?(other) && [ contact, other ].all? { _1.profile&.confirmed? } && contact.profile.linkedin_url != other.profile.linkedin_url
   end
 
   def first_word(contact) = contact.name.squish.split.first.downcase

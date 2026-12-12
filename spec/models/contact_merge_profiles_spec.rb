@@ -9,7 +9,8 @@ RSpec.describe "Contact merges with Contact profiles" do
   let(:company) { company_on_linkedin("Northwind Freight", "fixture-company-1") }
   let(:opportunity) { Opportunity.start!(stage: "interviewing", company:) }
   let!(:kept) { Contact.create!(name: "Avery Blake", employer: company) }
-  let!(:other) { Contact.create!(name: "Avery Blake", employer: company) }
+  # A different full name, or the two would merge automatically as they are made (AutomaticContactMerge).
+  let!(:other) { Contact.create!(name: "Avery J. Blake", employer: company) }
 
   before do
     apify_setting

@@ -10,6 +10,7 @@ module ReviewHelper
     "profile_by_name" => "looked up by name only",
     "profile_website_mismatch" => "website isn't one of its email domains",
     "automatic_merge" => "merged automatically",
+    "renamed_to_taken_name" => "renamed to another's name",
     "same_interview" => "looked like the same Interview"
   }.freeze
 
@@ -37,13 +38,13 @@ module ReviewHelper
     end
   end
 
-  # An Automatic merge's Flag. One about an Opportunity (Merge#opportunity) shows on that
-  # Opportunity's page, so it names only the other; any other shows on no page, so it names both.
+  # Two Opportunities by their labels; two Contacts by the one merged away; two Companies or Agencies
+  # by name, the one merged away first.
   def merged_flag_change(merge)
-    kind = merge.kept.model_name.human.titleize
-    return "Merged with #{merge_label(merge.other)}, which was the same #{kind}" if merge.opportunity
+    return "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity" if merge.of_opportunities?
+    return "Merged with #{merged_with_label(merge)}, who was the same Contact" if merge.kept.is_a?(Contact)
 
-    "#{merge_label(merge.other)} merged into #{merge_label(merge.kept)}, which was the same #{kind}"
+    "Merged #{merge_label(merge.other)} into #{merge_label(merge.kept)}"
   end
 
   def flag_reason(flag)

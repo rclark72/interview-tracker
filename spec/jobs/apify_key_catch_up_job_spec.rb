@@ -36,7 +36,7 @@ RSpec.describe ApifyKeyCatchUpJob do
     apify_setting
     contact = person("Avery Blake")
     clear_enqueued_jobs
-    pasted = ContactProfile.paste!(contact, "linkedin.com/in/fixture-1")
+    pasted = ContactProfile.paste!(contact, "linkedin.com/in/fixture-1").profile
     stub_apify_failure(:no_credits)
     perform_enqueued_jobs
 
@@ -73,7 +73,7 @@ RSpec.describe ApifyKeyCatchUpJob do
   it "never searches for a Contact merged away, whose search stayed with them" do
     kept = person("Blair Chen")
     searched(kept)
-    gone = person("Blair Chen")
+    gone = person("Blair J. Chen")
     gone_search = searched(gone)
     HandMerge.new(kept, gone).merge!
     apify_setting

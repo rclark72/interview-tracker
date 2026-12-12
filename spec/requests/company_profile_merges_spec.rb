@@ -16,7 +16,7 @@ RSpec.describe "Company profile merges", type: :request do
   it "shows the Company merge's Flag on the Review list, and the Opportunity merge it caused" do
     get root_path(review: "open")
 
-    expect(response.body).to include("Northwind Freight merged into Northwind, which was the same Company")
+    expect(response.body).to include("Merged Northwind Freight into Northwind")
     expect(response.body).to include("Merged with Northwind · Staff Engineer, which was the same Opportunity")
     expect(response.body.scan("merged automatically").size).to eq(2)
   end
