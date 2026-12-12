@@ -1,7 +1,7 @@
 # Merges two records on its own when it is sure they are the same
 # (docs/adr/0004-every-merge-automatic-and-undoable.md). It is sure of two Companies or two Agencies
 # when the owner renames one to the other's name (renamed!). It is sure of two Opportunities, by
-# ADR 0002's rules (docs/adr/0002-automatic-merges.md), only when:
+# the strict rules ADR 0004 keeps from release one (release one spec, section 9), only when:
 # - an Email revealed the Company of one, that Company has no other live Opportunity than the two,
 #   and their Role titles are similar or either is blank; or
 # - the two are at one Company, with the same Agency or none, and either the same Role title, or

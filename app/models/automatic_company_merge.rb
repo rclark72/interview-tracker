@@ -6,7 +6,7 @@
 # Never for a pair called not the same (Merge.not_same?).
 #
 # Each Merge is a HandMerge made automatically, with a Flag. It then cascades: Opportunities the
-# Company merge leaves surely the same, by ADR 0002's rules for two at one Company
+# Company merge leaves surely the same, by the Opportunity rules for two at one Company
 # (AutomaticMerge.sure?), merge too, each with its own Flag and recorded as caused by the Company
 # merge, so undoing the Company merge undoes them first (Merge#undo!).
 #
