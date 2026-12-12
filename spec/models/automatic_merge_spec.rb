@@ -21,8 +21,8 @@ RSpec.describe AutomaticMerge do
       expect(described_class.sure?(opportunity, opportunity(title: "Software Engineer"), revealed: false)).to be(false)
     end
 
-    it "is not sure when the Agencies differ" do
-      expect(described_class.sure?(opportunity, opportunity(agency: harbor), revealed: false)).to be(false)
+    it "is sure whatever the Agencies, as the Company's own mail rarely names the recruiter" do
+      expect(described_class.sure?(opportunity, opportunity(agency: harbor), revealed: false)).to be(true)
     end
 
     it "is not sure across Companies, or of one that has closed or been merged away" do

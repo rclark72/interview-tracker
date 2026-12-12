@@ -105,6 +105,18 @@ RSpec.describe MergeSureDuplicatesJob do
     expect(merge_flags.sole.record).to eq(Merge.sole)
   end
 
+  it "merges the only two live Opportunities at a Company when one has no Role title, whatever their Agencies" do
+    providi = Company.create!(name: "Providi")
+    through_agency = Opportunity.start!(stage: "interviewing", company: providi, agency: Agency.create!(name: "Mainsail Partners"),
+                                        role_title: "Staff Software Engineer")
+    receipt = Opportunity.start!(stage: "prospect", company: providi, role_title: nil)
+
+    run
+
+    expect(receipt.reload.merged_into).to eq(through_agency)
+    expect(merge_flags.sole.record).to eq(Merge.sole)
+  end
+
   it "leaves apart a pair the owner called not the same" do
     acme = Company.create!(name: "Acme")
     acme_inc = Company.create!(name: "Acme Inc")
