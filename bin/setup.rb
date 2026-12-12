@@ -2,12 +2,16 @@
 # Preflight comes first and needs nothing but Ruby itself, so a wrong Ruby or a
 # missing Redis is reported before bundle install fails less helpfully.
 require_relative "../lib/preflight"
+require_relative "../lib/branch_worktree"
 
 APP_ROOT = File.expand_path("..", __dir__)
 skip_server = ARGV.include?("--skip-server")
 reset = ARGV.include?("--reset")
+# A linked git worktree gets its own ports and a copy of main's database from
+# bin/branch, so main's ports being busy is no problem there.
+linked = BranchWorktree.linked?(APP_ROOT)
 
-problems = Preflight.new(root: APP_ROOT, check_web_port: !skip_server).report
+problems = Preflight.new(root: APP_ROOT, check_web_port: !skip_server && !linked, check_redis_port: !linked).report
 abort problems if problems
 
 require "fileutils"
@@ -35,7 +39,11 @@ FileUtils.chdir APP_ROOT do
   end
 
   puts "\n== Preparing database =="
-  system! "bin/rails db:prepare"
+  if linked
+    system!("bin/branch", "up", "--no-start")
+  else
+    system! "bin/rails db:prepare"
+  end
   system! "bin/rails db:reset" if reset
 
   puts "\n== Removing old logs and tempfiles =="
@@ -44,6 +52,7 @@ FileUtils.chdir APP_ROOT do
   unless skip_server
     puts "\n== Starting development server =="
     $stdout.flush # before bin/dev's output
+    exec("bin/branch", "up") if linked
     exit DevServer.new(command: "bin/dev", port: Integer(ENV.fetch("PORT", "3000"))).run
   end
 end

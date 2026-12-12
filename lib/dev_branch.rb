@@ -1,10 +1,16 @@
 require "fileutils"
 require "open3"
 require "socket"
+require_relative "branch_worktree"
 
 # One development environment per git branch: a worktree beside the main
 # checkout, a copy of main's database, a web and Redis port pair, and a Caddy
 # site at https://<slug>.localhost. bin/branch is the command line for it.
+#
+# It can also adopt a linked worktree something else made (Claude Code's
+# .claude/worktrees, a plain `git worktree add`): see DevBranch.here. Such a
+# worktree gets the same ports, database and site, but `down` leaves the
+# worktree itself to whatever made it.
 #
 # State outside the worktree lives in ~/.config/interview-tracker:
 #   ports/<slug>   the web port (Redis uses web + 1)
@@ -35,11 +41,27 @@ class DevBranch
     out[/\Aworktree (.+)$/, 1]
   end
 
+  # The linked worktree `from` is in, whoever made it, named after the branch
+  # it has checked out.
+  def self.here(from: Dir.pwd, **options)
+    root, status = Open3.capture2("git", "-C", from, "rev-parse", "--show-toplevel")
+    raise Error, "not inside a git repository" unless status.success?
+
+    root = root.strip
+    raise Error, "#{root} is the main checkout; name a branch" unless BranchWorktree.linked?(root)
+
+    head = Open3.capture2("git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD").first.strip
+    raise Error, "#{root} has no branch checked out; check one out first" if head.empty? || head == "HEAD"
+
+    new(head, main_root: main_root(from: root), worktree: root, **options)
+  end
+
   attr_reader :name, :slug, :main_root, :config_dir
 
-  def initialize(name, main_root:, config_dir: File.expand_path("~/.config/interview-tracker"),
+  def initialize(name, main_root:, worktree: nil, config_dir: File.expand_path("~/.config/interview-tracker"),
                  caddyfile: ENV["CADDYFILE"], out: $stdout)
     @name = name
+    @worktree = worktree
     @slug = self.class.slug(name)
     @main_root = main_root
     @config_dir = config_dir
@@ -47,7 +69,10 @@ class DevBranch
     @out = out
   end
 
-  def worktree = File.expand_path("../#{File.basename(main_root)}-wt/#{slug}", main_root)
+  def worktree = @worktree || own_worktree
+  def own_worktree = File.expand_path("../#{File.basename(main_root)}-wt/#{slug}", main_root)
+  # bin/branch made this worktree, so `down` removes it.
+  def own_worktree? = File.expand_path(worktree) == own_worktree
   def hostname = "#{slug}.localhost"
   def ports_dir = File.join(config_dir, "ports")
   def caddy_dir = File.join(config_dir, "caddy")
@@ -65,8 +90,8 @@ class DevBranch
       check_worktree_branch
     else
       add_worktree
-      seed_database
     end
+    seed_database unless File.exist?(File.join(worktree, DATABASE))
     port = claim_port
     File.write(File.join(worktree, ".env"), env_file(port))
     write_site(port)
@@ -77,7 +102,9 @@ class DevBranch
 
   def down(force: false)
     stop
-    if File.directory?(worktree)
+    if !own_worktree?
+      say "Kept #{worktree}: bin/branch did not make it, so remove it the way it was made."
+    elsif File.directory?(worktree)
       args = [ "worktree", "remove", worktree ]
       args << "--force" if force
       unless git(*args)

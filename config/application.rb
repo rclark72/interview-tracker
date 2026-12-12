@@ -47,11 +47,11 @@ module InterviewTracker
 
     config.active_job.queue_adapter = :sidekiq
 
-    # In a branch worktree, read the ports bin/branch wrote to .env.
+    # In a linked worktree, read the ports bin/branch wrote to .env.
     BranchWorktree.load_env(config.root)
 
     # The 15-minute sync runs only when SYNC_SCHEDULE is on. It defaults to on
-    # in the main checkout and off in branch worktrees made by bin/branch, so
+    # in the main checkout and off in every linked worktree, so
     # only one checkout polls the inboxes (see SyncSchedule).
     config.x.sync_schedule = SyncSchedule.enabled?(root: config.root)
 
