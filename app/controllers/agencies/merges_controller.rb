@@ -1,6 +1,5 @@
-# A hand merge of two Agencies, from "Merge…" on their Merge suggestion. ADR 0004's slice M3
-# (https://github.com/rclark72/interview-tracker/issues/200) adds a way in from the Opportunity
-# page, as for Companies.
+# A hand merge of two Agencies, from the Company panel on an Opportunity page or from "Merge…" on
+# their Merge suggestion, as for Companies.
 class Agencies::MergesController < MergesController
   private
 

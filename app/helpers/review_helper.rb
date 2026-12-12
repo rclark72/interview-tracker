@@ -10,6 +10,7 @@ module ReviewHelper
     "profile_by_name" => "looked up by name only",
     "profile_website_mismatch" => "website isn't one of its email domains",
     "automatic_merge" => "merged automatically",
+    "renamed_to_taken_name" => "renamed to another's name",
     "same_interview" => "looked like the same Interview"
   }.freeze
 
@@ -31,16 +32,19 @@ module ReviewHelper
       when Interview then "New #{flag.record.kind.humanize} interview added"
       else "New #{flag.record_type} added: #{flag.record.name}"
       end
-    when "merged"
-      merge = flag.record
-      if merge.kept.is_a?(Contact)
-        "Merged with #{merged_with_label(merge)}, who was the same Contact"
-      else
-        "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity"
-      end
+    when "merged" then merged_flag_change(flag.record)
     when "folded" then "A proposed interview was folded into this #{flag.record.kind.humanize} interview"
     when "profile" then "Company profile for #{flag.record.name} found at #{flag.after_value}"
     end
+  end
+
+  # Two Opportunities by their labels; two Contacts by the one merged away; two Companies or Agencies
+  # by name, the one merged away first.
+  def merged_flag_change(merge)
+    return "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity" if merge.of_opportunities?
+    return "Merged with #{merged_with_label(merge)}, who was the same Contact" if merge.kept.is_a?(Contact)
+
+    "Merged #{merge_label(merge.other)} into #{merge_label(merge.kept)}"
   end
 
   def flag_reason(flag)

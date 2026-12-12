@@ -4,7 +4,8 @@
 # AutomaticMerge also leaves a Flag. Undoing it, from its Flag or from the history on the page of
 # the record that carried on, splits the two apart again: the merged-away record gets back what it
 # had, anything that arrived since stays on the kept one, and the pair is marked not the same, so
-# it is never merged automatically again. Either Undo answers both, and removes the Suggested
+# it is never merged automatically again unless the owner renames one to the other's name
+# (AutomaticMerge.renamed!). Either Undo answers both, and removes the Suggested
 # changes the Merge made; where the owner used one, the value it replaced comes back.
 #
 # Hand merges made before every Merge was recorded have none, so they stay permanent.
@@ -45,6 +46,9 @@ class Merge < ApplicationRecord
     undone.where(kept: first, other: second).or(undone.where(kept: second, other: first)).exists? ||
       MergeSuggestion.not_same.of_pair(first, second).exists?
   end
+
+  # Whether the two merged were Opportunities, rather than Companies, Agencies or Contacts.
+  def of_opportunities? = kept_type == "Opportunity"
 
   # The Opportunity the Merge is about, for its Flag (release one spec, section 12): the one that
   # carried on, wherever it went since; for two Contacts, the latest Opportunity not merged away

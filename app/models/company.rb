@@ -18,20 +18,14 @@ class Company < ApplicationRecord
   # Merged-away Companies are kept for Undo (ADR 0004) but never found by name.
   def self.named(name) = unmerged.scoping { super }
 
-  # The owner corrects the name. It changes on every Opportunity at this Company. Another
-  # Company already called that, case, punctuation and legal suffix aside (OrganizationName), is
-  # the same one, so it is merged instead. Its own name with another suffix is a plain rename.
+  # The owner corrects the name (OrganizationName#rename_by_hand!). It changes on every
+  # Opportunity at this Company, or the Company merges into another already called that. With an
+  # email domain a renamed Company is still the same one; by name alone it may not be, so its
+  # Company profile is looked up again.
   def rename_by_hand!(name)
-    name = name.to_s.squish
-    other = Company.named(name)
-    if other && other != self
-      errors.add(:name, "is taken by another Company: merge with it instead")
-      raise ActiveRecord::RecordInvalid, self
+    super.tap do |merge|
+      look_up_profile_later if merge.nil? && domains.empty? && saved_change_to_name?
     end
-
-    update!(name:)
-    # With an email domain the Company is still the same one; by name alone it may not be.
-    look_up_profile_later if domains.empty? && saved_change_to_name?
   end
 
   def display_name = name

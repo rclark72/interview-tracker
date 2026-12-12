@@ -2,32 +2,24 @@
 <div class="row nowrap">
   <%= brand_mark(opportunity.display_name, size: 40, company:) %>
   <div>
-    <div id="company-name" data-controller="field">
-      <div data-field-target="show">
-        <button type="button" class="val" data-action="field#edit"
-                title="<%= company ? "Click to rename this Company" : "Click to name the Company" %>"><b><%= company&.name || "Company not known yet" %></b></button>
-      </div>
+    <%= render layout: "opportunities/name_field",
+          locals: { id: "company-name", record: company, label: "Company name",
+                    url: company ? company_path(company) : opportunity_company_path(opportunity),
+                    title: company ? "Click to rename this Company" : "Click to name the Company",
+                    shown: tag.b(company&.name || "Company not known yet"),
+                    placeholder: ("The Company #{opportunity.agency.name} is hiring for" if opportunity.agency) } do %>
       <%= render "suggested_changes/under_field", record: opportunity, field: "company" %>
       <% if company %><%= render "suggested_changes/under_field", record: company, field: "name" %><% end %>
-      <%= form_with url: company ? company_path(company) : opportunity_company_path(opportunity), method: :patch,
-            class: "edit", html: { hidden: true }, data: { field_target: "form", action: "keydown.esc->field#cancel" } do %>
-        <%= label_tag "value_company_name", "Company name", class: "visually-hidden" %>
-        <%= text_field_tag :value, company&.name, id: "value_company_name", required: true,
-              placeholder: opportunity.agency ? "The Company #{opportunity.agency.name} is hiring for" : nil %>
-        <% if company && company.opportunities.size > 1 %>
-          <span class="sm mute">Renames it on all <%= company.opportunities.size %> of its Opportunities.</span>
-        <% end %>
-        <div class="row">
-          <button>Save</button>
-          <button type="button" data-action="field#cancel">Cancel</button>
-        </div>
+    <% end %>
+    <% if company&.domain_names&.any? %><div class="sm mute"><%= company.domain_names.join(" · ") %></div><% end %>
+    <% if (agency = opportunity.agency) %>
+      <%= render layout: "opportunities/name_field",
+            locals: { id: "agency-name", css: "sm mute", record: agency, label: "Agency name", url: agency_path(agency),
+                      title: "Click to rename this Agency", prefix: "via", shown: agency.name } do %>
+        <%= render "suggested_changes/under_field", record: agency, field: "name" %>
       <% end %>
-    </div>
-    <div class="sm mute">
-      <%= [ *company&.domain_names, ("via #{opportunity.agency.name}" if opportunity.agency) ].compact.join(" · ") %>
-    </div>
+    <% end %>
     <%= render "suggested_changes/under_field", record: opportunity, field: "agency" %>
-    <% if opportunity.agency %><%= render "suggested_changes/under_field", record: opportunity.agency, field: "name" %><% end %>
   </div>
 </div>
 <% if company %><%= render "opportunities/profile", company: %><% end %>
@@ -88,4 +80,7 @@
 
 <% if company %>
   <p><%= link_to "Merge with another Company…", new_company_merge_path(company, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></p>
+<% end %>
+<% if agency %>
+  <p><%= link_to "Merge with another Agency…", new_agency_merge_path(agency, from: opportunity.id), class: "sm", data: { turbo_frame: "merge_dialog" } %></p>
 <% end %>

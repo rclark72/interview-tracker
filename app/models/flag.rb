@@ -9,9 +9,8 @@ class Flag < ApplicationRecord
 
   # created: the Email started the record. matched: the Email was linked to an Opportunity.
   # field: a field was filled. stage: the Stage moved. profile: a Company profile was looked up
-  # that may be the wrong company. merged: two Opportunities or two Contacts were merged
-  # automatically. folded: a proposed Interview was folded into another one, as the same
-  # conversation.
+  # that may be the wrong company. merged: two records were merged automatically. folded: a
+  # proposed Interview was folded into another one, as the same conversation.
   CHANGE_KINDS = {
     created: "created", matched: "matched", field: "field", stage: "stage", profile: "profile", merged: "merged",
     folded: "folded"
@@ -27,6 +26,7 @@ class Flag < ApplicationRecord
     profile_by_name: "profile_by_name",
     profile_website_mismatch: "profile_website_mismatch",
     automatic_merge: "automatic_merge",
+    renamed_to_taken_name: "renamed_to_taken_name",
     same_interview: "same_interview"
   }.freeze
 
