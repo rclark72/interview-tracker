@@ -38,9 +38,11 @@ module ReviewHelper
     end
   end
 
-  # Two Opportunities by their labels; two Companies or Agencies by name, the one merged away first.
+  # Two Opportunities by their labels; two Contacts by the one merged away; two Companies or Agencies
+  # by name, the one merged away first.
   def merged_flag_change(merge)
     return "Merged with #{opportunity_label(merge.other)}, which was the same Opportunity" if merge.of_opportunities?
+    return "Merged with #{merged_with_label(merge)}, who was the same Contact" if merge.kept.is_a?(Contact)
 
     "Merged #{merge_label(merge.other)} into #{merge_label(merge.kept)}"
   end

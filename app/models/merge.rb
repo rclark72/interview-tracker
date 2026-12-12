@@ -50,9 +50,15 @@ class Merge < ApplicationRecord
   # Whether the two merged were Opportunities, rather than Companies, Agencies or Contacts.
   def of_opportunities? = kept_type == "Opportunity"
 
-  # The Opportunity the Merge is about, for its Flag: the one that carried on, wherever it went
-  # since. Merges of Companies, Agencies and Contacts are about none.
-  def opportunity = (kept.kept_opportunity if of_opportunities?)
+  # The Opportunity the Merge is about, for its Flag (release one spec, section 12): the one that
+  # carried on, wherever it went since; for two Contacts, the latest Opportunity not merged away
+  # that the one that carried on takes part in. Merges of Companies and Agencies are about none.
+  def opportunity
+    case kept
+    when Opportunity then kept.kept_opportunity
+    when Contact then kept.latest_opportunity
+    end
+  end
 
   # The email addresses the merged-away record had: a Contact gave theirs to the kept one.
   def other_addresses = Journal.of(self).other_addresses

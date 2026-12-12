@@ -107,7 +107,7 @@ class ExtractionApplier
   end
 
   def apply_people(opportunity, entry, claim_invites:)
-    people = People.new(opportunity, owner_addresses:)
+    people = People.new(opportunity, owner_addresses:, email: @email)
     entry["participants"].each do |participant|
       people.participant!(name: participant["name"], address: participant["email"], part: participant["part"],
                           works_for: participant["works_for"])

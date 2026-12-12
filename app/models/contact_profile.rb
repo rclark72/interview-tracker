@@ -37,9 +37,12 @@ class ContactProfile < ApplicationRecord
   validates :linkedin_url, uniqueness: true
   validates :contact_id, uniqueness: true
 
-  # A paste or This is them naming a URL that is already another Contact's Contact profile: two
-  # Contacts never share one, so nothing is confirmed and the owner is asked "This is already
-  # {other Contact}. Merge them?" (section 8). profile: the other Contact's.
+  # A paste or This is them naming a URL that is already the Contact profile of another Contact
+  # it can't be merged with on its own (AutomaticContactMerge.same_profile?): the two were called
+  # not the same (a Merge of the two undone, or a Merge suggestion answered Not the same), or the
+  # Contact it was pasted for has a different confirmed Contact profile. Two Contacts never share
+  # one, so nothing is confirmed and the owner is asked "This is already {other Contact}. Merge
+  # them?" (section 8). profile: the other Contact's.
   class TakenByAnotherContact < Refused
     attr_reader :profile
 
@@ -53,14 +56,30 @@ class ContactProfile < ApplicationRecord
     def merge_params = { "other_id" => profile.contact_id, "profile_id" => profile.id }
   end
 
+  # What a paste did: the Contact profile confirmed, and the Automatic merge it made when the URL
+  # was already another Contact's Contact profile (nil otherwise).
+  Pasted = Data.define(:profile, :merge) do
+    def merged? = !merge.nil?
+  end
+
   # Confirms the pasted URL as contact's Contact profile and starts the lookup. A paste counts as
   # confirmed, even of a URL once said to be not them. A new URL clears the facts the old one
-  # brought, so they never show under it. Raises Refused for anything but a LinkedIn profile
-  # address, and TakenByAnotherContact for one already another Contact's.
+  # brought, so they never show under it. A URL that is already another Contact's Contact profile
+  # means the two are one person: they are merged automatically with that profile settled
+  # (AutomaticContactMerge). Returns Pasted. Raises Refused for anything but a LinkedIn profile
+  # address, or for a Contact merged away since, and TakenByAnotherContact for a Contact profile
+  # another Contact has when the two can't be merged automatically.
   def self.paste!(contact, pasted)
     url = normalize_url(pasted) or raise Refused, NOT_A_PROFILE
+    raise Refused, "#{contact.display_name} has been merged into #{contact.merged_into.display_name}." if contact.merged_into_id
+
     other = where(linkedin_url: url).where.not(contact:).first
-    raise TakenByAnotherContact, other if other
+    if other
+      raise TakenByAnotherContact, other unless AutomaticContactMerge.same_profile?(contact, other)
+
+      merge = AutomaticContactMerge.merge_same_profile!(contact, other)
+      return Pasted.new(profile: other.reload, merge:)
+    end
 
     profile = contact.profile || contact.build_profile
     transaction do
@@ -68,7 +87,7 @@ class ContactProfile < ApplicationRecord
       profile.assign_url(url)
       profile.save!
     end
-    profile.tap(&:look_up_later)
+    Pasted.new(profile: profile.tap(&:look_up_later), merge: nil)
   end
 
   # Two Contacts' Contact profiles become one in a Contact merge (section 8): picked, or else the

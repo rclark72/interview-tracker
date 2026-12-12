@@ -1,8 +1,10 @@
 require "rails_helper"
 
-# Contact profiles spec, sections 4 and 8: "This is already {other Contact}. Merge them?" when a
-# paste or This is them names another Contact's Contact profile, and "LinkedIn profile" in the
-# Contact merge picker. The one request spec that checks this feature's exact text and links.
+# Contact profiles spec, sections 4 and 8: a paste or This is them naming another Contact's Contact
+# profile merges the two automatically (its text is checked in
+# spec/requests/automatic_contact_merges_spec.rb), or asks "This is already {other Contact}. Merge
+# them?" of a pair called not the same; and "LinkedIn profile" in the Contact merge picker. The one
+# request spec that checks this feature's exact text and links.
 RSpec.describe "Contact merges with Contact profiles", type: :request do
   include ActiveJob::TestHelper
 
@@ -30,22 +32,26 @@ RSpec.describe "Contact merges with Contact profiles", type: :request do
     Nokogiri::HTML(response.body).css(".ir-person").find { _1.text.include?(contact.name) }
   end
 
-  describe "This is already {other Contact}. Merge them?" do
-    it "confirms nothing when a pasted URL is already another Contact's Contact profile, and offers the merge" do
+  describe "a paste of another Contact's Contact profile" do
+    it "merges the two on their own, with a Flag" do
       post contact_profile_path(contact), params: { linkedin_url: "linkedin.com/in/fixture-1/" }, headers: from_page
 
       expect(response).to redirect_to(opportunity_path(opportunity))
-      expect(contact.reload.profile).to be_nil
+      expect(contact.reload.merged_into).to eq(avery_xu)
+      expect(avery_xu.reload.profile).to eq(xu_profile)
+      expect(Flag.sole).to have_attributes(record: Merge.sole, change_kind: "merged", reason: "automatic_merge")
       expect(LookUpContactProfileJob).not_to have_been_enqueued
-      expect(flash[:linkedin_paste]).to include("contact_id" => contact.id,
-                                                "merge" => { "other_id" => avery_xu.id, "profile_id" => xu_profile.id })
     end
 
-    it "asks on the Interview row, with Yes opening the merge picker and No leaving the Possible matches" do
+    it "still asks \"This is already {other Contact}. Merge them?\" of two once merged and undone, " \
+       "with Yes opening the merge picker and No leaving the Possible matches" do
+      HandMerge.new(avery_xu, contact).merge!.undo!
       contact.create_linkedin_search!(status: :found, first_name: "Avery", last_name: "Blake")
       contact.possible_matches.create!(linkedin_url: url, slug: "fixture-1")
       post contact_profile_path(contact), params: { linkedin_url: url }, headers: from_page
 
+      expect(contact.reload.profile).to be_nil
+      expect(contact.merged_into).to be_nil
       shown = person
       offer = shown.at_css(".lp-merge")
       expect(offer.at_css("p").text.squish).to eq("This is already Avery Xu. Merge them?")

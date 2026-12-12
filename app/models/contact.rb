@@ -28,6 +28,14 @@ class Contact < ApplicationRecord
 
   scope :at_company, -> { where(employer_type: "Company") }
 
+  # The others not merged away who work for the same Company or Agency as contact; none while
+  # contact works for neither.
+  def self.same_employer_as(contact)
+    return none if contact.employer_id.nil?
+
+    unmerged.where(employer_type: contact.employer_type, employer_id: contact.employer_id).where.not(id: contact.id)
+  end
+
   # Those taking part in any of opportunities: in any part, or on any of its Interviews, past ones
   # included.
   def self.taking_part_in(opportunities)
@@ -78,6 +86,17 @@ class Contact < ApplicationRecord
 
   # Whether their name has a last name too: two words or more.
   def full_name? = name_parts.size == 2
+
+  # Whether other works for the same Company or Agency, as both are known now.
+  def same_employer?(other)
+    employer_id.present? && [ employer_type, employer_id ] == [ other.employer_type, other.employer_id ]
+  end
+
+  # Whether other has the same full name, two words or more, case and spacing aside.
+  def same_name?(other) = full_name? && name.squish.casecmp?(other.name.to_s.squish)
+
+  # The latest Opportunity not merged away that they take part in, or nil.
+  def latest_opportunity = opportunities.unmerged.order(:id).last
 
   # Their Company's LinkedIn page, the search's company filter; nil at an Agency or while the
   # Company profile knows none.

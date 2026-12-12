@@ -9,7 +9,8 @@
     whether an Apify key is saved; once it is removed only a profile already in shows, with its
     briefs but no Look up again and no lookup state (section 9). key_failing: whether the Apify key
     is failing, said at the top of the profile fold. A paste of another Contact's Contact profile
-    offers to merge the two (section 8). %>
+    merges the two automatically, or offers to merge them when they can't be merged on their own
+    (ContactProfile::TakenByAnotherContact; section 8). %>
 <% interview = local_assigns[:interview] %>
 <% paste_refusal = flash[:linkedin_paste] if flash[:linkedin_paste].is_a?(Hash) && flash[:linkedin_paste]["contact_id"] == contact.id %>
 <% look_up_again = capture do %>
@@ -35,7 +36,7 @@
   <%= render "opportunities/possible_matches", contact:, pasted: paste_refusal&.dig("pasted") %>
 <% end %>
 <% if (merge = paste_refusal&.dig("merge")) %>
-  <%# Already another Contact's Contact profile (section 8): Merge them opens the merge picker with
+  <%# Already the Contact profile of another Contact it can't be merged with on its own (section 8): Merge them opens the merge picker with
       that profile settled (ContactProfile::TakenByAnotherContact#merge_params); Not now confirms
       nothing, only puts the question away, and leaves the Possible matches. %>
   <div class="sm lp-refused lp-merge" data-controller="dismiss">

@@ -100,8 +100,9 @@ class HandMerge
   end
 
   # settled_profile: one of two Contacts' Contact profiles that the owner said is the merged
-  # Contact's, on the confirm screen or from "This is already {other Contact}. Merge them?"
-  # (contact profiles spec, section 8). Only two Contacts have one.
+  # Contact's, on the confirm screen or from "This is already {other Contact}. Merge them?", or
+  # that a paste naming it merged the two automatically (AutomaticContactMerge; contact profiles
+  # spec, section 8). Only two Contacts have one.
   def initialize(kept, other, settled_profile: nil)
     raise NotMergeable, "only two records of one kind merge" unless kept.class == other.class && KINDS.key?(kept.class)
     raise NotMergeable, "a record cannot merge with itself" if kept == other

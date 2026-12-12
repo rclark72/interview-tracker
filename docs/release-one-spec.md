@@ -75,11 +75,12 @@ Rules that belong to the model:
 - A Company is recognised by its own domains, never by an ATS or a personal mail domain.
 - Reapplying after an Opportunity closes starts a new Opportunity.
 - Duplicate Opportunities, Companies, Agencies and Contacts are merged by hand, from a Merge
-  suggestion or without one. Duplicate Opportunities are also merged automatically when the
-  tracker is sure (see [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which keeps ADR
-  0002's rules for them), and so are a Company or an Agency the owner renames to another's name:
-  the renamed one goes into the one already called that, which keeps its name, with a Flag, and
-  the name as typed becomes a Suggested change on it when it reads otherwise.
+  suggestion or without one. Duplicate Opportunities and Contacts are also merged automatically
+  when the tracker is sure (see [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md), which
+  keeps ADR 0002's rules for Opportunities; contact profiles spec, section 8, for Contacts), and so
+  are a Company or an Agency the owner renames to another's name: the renamed one goes into the one
+  already called that, which keeps its name, with a Flag, and the name as typed becomes a Suggested
+  change on it when it reads otherwise.
   A merge keeps every Email, Interview, Participant, Stage change and Follow-up from both sides.
   Every merge, by hand or automatic, is recorded and can be undone with no time limit (see
   [ADR 0004](adr/0004-every-merge-automatic-and-undoable.md)): the merged-away record, which is
@@ -391,7 +392,9 @@ prototype is `prototypes/tracker-ui/index.html` on branch `claude/project-thread
   newest of each shows. Undoing a Merge removes the Suggested changes it left, and puts back the
   value of one the owner used unless the field has changed since.
 - Review list drawer: Flags (Confirm / Undo), Suggested changes (Use it / Keep mine), Merge
-  suggestions (Merge… / Not the same), each linking to its Opportunity and source Email. A Merge
+  suggestions (Merge… / Not the same), each linking to its Opportunity and source Email. The Flag
+  of an Automatic merge of two Contacts links to, and shows on the page of, the latest Opportunity
+  not merged away that the Contact who carried on takes part in; on none, it links nowhere. A Merge
   suggestion of two Companies, Agencies or Contacts names them instead ("Companies: Acme and Acme
   Robotics", "Contacts at Acme: Sarah (sarah@acme.example) and Sarah Chen"), and Merge… opens that
   kind's merge. An Opportunity's page shows, among its review items, the Merge suggestions about
