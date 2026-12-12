@@ -261,6 +261,22 @@ RSpec.describe Merge do
       expect(merge.reload).to be_undone
     end
 
+    it "merges the Opportunities the Company merge leaves surely the same, and undoing the rename's Flag splits them too" do
+      quarry_opportunity = Opportunity.start!(stage: "screening", company: quarry, role_title: "Staff Engineer")
+      renamed = Company.create!(name: "Quarry")
+      renamed_opportunity = Opportunity.start!(stage: "applied", company: renamed, role_title: "Staff Engineer")
+
+      merge = renamed.rename_by_hand!("Quarry Labs")
+
+      expect(renamed_opportunity.reload.merged_into).to eq(quarry_opportunity)
+      expect(Merge.find_by(other: renamed_opportunity)).to have_attributes(caused_by: merge, automatic: true)
+      expect(Flag.open.merged.count).to eq(2)
+
+      Flag.find_by(record: merge).undo!
+
+      expect(renamed_opportunity.reload).to have_attributes(merged_into: nil, company: renamed)
+    end
+
     it "merges the renamed Agency into the one already called that, with a Flag, and undoing the Merge answers the Flag" do
       talentfront = Agency.create!(name: "Talentfront")
       renamed = Agency.create!(name: "Talent Front")
