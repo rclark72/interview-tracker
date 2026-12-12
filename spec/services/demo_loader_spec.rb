@@ -49,7 +49,7 @@ RSpec.describe DemoLoader do
     expect { merge.undo! }.to change { Opportunity.unmerged.count }.by(1)
   end
 
-  it "waits on the owner for an automatic Company merge and an automatic Contact merge on the Review list" do
+  it "waits on the owner for an Automatic merge of two Companies and one of two Contacts on the Review list" do
     load_demo
 
     merges = ReviewList.new.flags.select { _1.change_kind == "merged" }.map(&:record)

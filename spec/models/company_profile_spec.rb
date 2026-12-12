@@ -53,6 +53,17 @@ RSpec.describe CompanyProfile do
     expect(lookups.map { _1["arguments"].first["_aj_globalid"] }).to eq([ by_name.to_global_id.to_s ])
   end
 
+  it "is not looked up again for a renamed Company before an LLM key is saved, and the owner's Look up again says why" do
+    Setting.current.update!(anthropic_api_key: nil)
+    company = Company.create!(name: "Northwind")
+
+    company.rename_by_hand!("Northwind Freight")
+    expect(company.reload.profile).to be_nil
+
+    expect(company.look_up_profile_later(by_owner: true)).to be_failed
+    expect(lookups).to be_empty
+  end
+
   it "is looked up again for the Company kept by a hand merge" do
     kept = company_with_domain("Northwind", "northwind.com")
     other = company_with_domain("Northwind Freight", "northwindfreight.com")

@@ -6,7 +6,7 @@ class Companies::ProfilesController < ApplicationController
 
   def create
     company = Company.find(params[:company_id])
-    profile = company.look_up_profile_later
+    profile = company.look_up_profile_later(by_owner: true)
     redirect_back_or_to root_path, notice: looking_up_notice(profile, "Looking up #{company.name}. It takes a minute or so.")
   end
 
@@ -15,7 +15,7 @@ class Companies::ProfilesController < ApplicationController
     profile = CompanyProfile.of(company)
     profile.wrong_company!(given_website: params[:website])
     if profile.given_website
-      profile = company.look_up_profile_later
+      profile = company.look_up_profile_later(by_owner: true)
       redirect_back_or_to root_path, notice: looking_up_notice(profile, "Looking up #{company.name} at #{profile.given_website}.")
     else
       redirect_back_or_to root_path, notice: "Company profile cleared."

@@ -13,7 +13,7 @@ time limit. Undo is what makes a wrong Company or Contact merge acceptable.
 No details are picked. The record that carries on keeps its filled values and takes the other's
 where its own are empty. Each real conflict becomes a Suggested change, and a Locked field keeps
 the owner's value. This is the rule extraction already follows ("filled fields never overwrite").
-It also removes the special picks and the locked-conflict exception that automatic merges needed.
+It also removes the special picks and the locked-conflict exception that Automatic merges needed.
 The one pick left is between two Contacts' different confirmed Contact profiles: a hand merge's
 confirm screen asks which is theirs, and the other is thrown away as not them.
 
@@ -72,6 +72,14 @@ built; its Opportunity rules are stated above.
 - Undoing a Merge also removes the Suggested changes it created.
 - Hand merges made before this change kept no record, so they stay permanent.
 - When this ships, a one-time pass checks existing Companies, Agencies and Contacts, and the open
-  Merge suggestions, against these rules, and merges the sure ones, each with a Flag. Companies and
-  Agencies made with one name before legal suffixes and punctuation were set aside count as sure:
-  the name rule above would never have made the second.
+  Merge suggestions, against these rules, and merges the sure ones, each with a Flag. It runs once
+  the app next starts, not in the migration: each Merge queues jobs, and setup migrates before the
+  job queue is up.
+- The one-time pass has one rule of its own: two Companies, or two Agencies, whose names are the
+  same once case, punctuation and legal suffixes are ignored are sure, and go into the older. The
+  name matching above would never have made the second; trackers made before it can hold both.
+  Afterwards, two such names can't both exist, so the rule has nothing more to find.
+- A Merge or Undo of two Companies looks the kept Company's profile up again, and so does a rename,
+  only once an LLM key is saved, like a new Company (onboarding spec, section 8). Before that
+  nothing is stored, and saving a key looks up every Company without a profile. Only the owner's
+  "Look up again" goes ahead without a key, to say that one is needed.

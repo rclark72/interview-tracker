@@ -39,16 +39,11 @@ class AutomaticCompanyMerge
   end
 
   # nil when the two can no longer merge, such as one merged away since. reason: one of
-  # MergeSuggestion::REASONS; the one-time pass (ExistingDuplicates) also merges two Companies
-  # made with one name before legal suffixes were set aside.
+  # MergeSuggestion::REASONS; the one-time pass also merges two Companies made with one name
+  # before legal suffixes were set aside (AutomaticMerge.same_name!).
   def self.merge!(first, second, reason: :company_profile_match)
-    Merge.transaction(requires_new: true) do
-      HandMerge.between(*[ first.reload, second.reload ].sort_by(&:id))
-               .merge_automatically!(email: nil, reason:).tap do |merge|
-        Flag.create!(record: merge, change_kind: :merged, reason: :automatic_merge)
-        cascade!(merge)
-      end
-    end
+    hand = HandMerge.between(*[ first.reload, second.reload ].sort_by(&:id))
+    AutomaticMerge.merge!(hand, reason:) { cascade!(_1) }
   rescue HandMerge::NotMergeable
     nil
   end

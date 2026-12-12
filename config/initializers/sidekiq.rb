@@ -19,6 +19,9 @@ Sidekiq.configure_server do |config|
     # Companies made before Company profiles existed are looked up once. Like the poll, not in
     # branch worktrees, which would pay for the same lookups again.
     CompanyProfile.look_up_missing_later if Rails.configuration.x.sync_schedule
+    # The one-time pass over the duplicates already in the tracker, once a migration marked it due
+    # (MergeSureDuplicatesJob). Every checkout runs it on its own tracker.
+    MergeSureDuplicatesJob.queue_if_due
   end
   config.on(:shutdown) { schedule&.shutdown }
 end

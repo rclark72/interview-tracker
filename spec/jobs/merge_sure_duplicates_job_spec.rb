@@ -1,18 +1,48 @@
 require "rails_helper"
-require Rails.root.join("db/migrate/20261212013440_merge_sure_duplicates_once")
 
-# When every Merge became automatic when sure and undoable, a one-time pass checked the
-# Companies, Agencies and Contacts already in the tracker, and the open Merge suggestions, against
-# the new rules, and merged the sure ones, each with a Flag
-# (docs/adr/0004-every-merge-automatic-and-undoable.md).
-RSpec.describe MergeSureDuplicatesOnce do
+# The one-time pass, when every Merge became automatic when sure and undoable: the Companies,
+# Agencies and Contacts already in the tracker, and the open Merge suggestions, are checked once
+# against the new rules, and the sure ones merged, each with a Flag
+# (docs/adr/0004-every-merge-automatic-and-undoable.md). The migration that shipped it marked it
+# due (AddSureDuplicatesDueToSettings); it runs once the app starts.
+RSpec.describe MergeSureDuplicatesJob do
   include ActiveJob::TestHelper
 
-  def migrate
-    ActiveRecord::Migration.suppress_messages { described_class.new.migrate(:up) }
-  end
+  before { Setting.current.update!(sure_duplicates_due: true) }
+
+  def run = described_class.perform_now
 
   def merge_flags = Flag.open.where(change_kind: :merged, reason: :automatic_merge)
+
+  it "is queued when the app starts only while it is due" do
+    expect { described_class.queue_if_due }.to have_enqueued_job(described_class)
+
+    Setting.current.update!(sure_duplicates_due: false)
+    expect { described_class.queue_if_due }.not_to have_enqueued_job(described_class)
+  end
+
+  it "runs once: what it merged is done, and later namesakes wait for the usual rules" do
+    Company.create!(name: "Acme")
+    Company.create!(name: "Acme, Inc.")
+
+    run
+    expect(Setting.current).not_to be_sure_duplicates_due
+    expect(Merge.count).to eq(1)
+
+    Agency.create!(name: "Hays")
+    Agency.create!(name: "HAYS Ltd")
+    run
+    expect(Merge.count).to eq(1)
+  end
+
+  it "stays due when it fails, so Sidekiq's retry runs it again" do
+    Company.create!(name: "Acme")
+    Company.create!(name: "Acme, Inc.")
+    allow(ExistingDuplicates).to receive(:merge_sure_ones!).and_raise(ActiveRecord::StatementInvalid)
+
+    expect { run }.to raise_error(ActiveRecord::StatementInvalid)
+    expect(Setting.current).to be_sure_duplicates_due
+  end
 
   it "merges Companies, and Agencies, made with the same name before legal suffixes were set aside, into the oldest" do
     acme = Company.create!(name: "Acme")
@@ -20,7 +50,7 @@ RSpec.describe MergeSureDuplicatesOnce do
     hays = Agency.create!(name: "Hays")
     hays_ltd = Agency.create!(name: "HAYS Ltd")
 
-    migrate
+    run
 
     expect(acme_inc.reload.merged_into).to eq(acme)
     expect(hays_ltd.reload.merged_into).to eq(hays)
@@ -36,7 +66,7 @@ RSpec.describe MergeSureDuplicatesOnce do
     applied = Opportunity.start!(stage: "applied", company: northwind, role_title: "Platform Engineer")
     outreach = Opportunity.start!(stage: "prospect", company: freight, role_title: "Platform Engineer")
 
-    migrate
+    run
 
     company_merge = Merge.find_by!(kept: northwind, other: freight)
     expect(outreach.reload.merged_into).to eq(applied)
@@ -51,7 +81,7 @@ RSpec.describe MergeSureDuplicatesOnce do
     contact_made_before("Sam Lee", acme, "sam@acme.example", profile: "sam-lee")
     other_sam = contact_made_before("Sam Lee", acme, "slee@acme.example", profile: "sam-lee-2")
 
-    migrate
+    run
 
     expect(second.reload.merged_into).to eq(jo)
     expect(Merge.sole).to have_attributes(kept: jo, other: second, automatic: true)
@@ -67,7 +97,7 @@ RSpec.describe MergeSureDuplicatesOnce do
     sure = MergeSuggestion.create!(record: applied, other_record: outreach, reason: MergeSuggestion::REASONS[:similar_role])
     unsure = MergeSuggestion.create!(record: applied, other_record: similar, reason: MergeSuggestion::REASONS[:similar_role])
 
-    migrate
+    run
 
     expect(outreach.reload.merged_into).to eq(applied)
     expect(sure.reload).to be_merged
@@ -80,7 +110,7 @@ RSpec.describe MergeSureDuplicatesOnce do
     acme_inc = Company.create!(name: "Acme Inc")
     MergeSuggestion.create!(record: acme, other_record: acme_inc, reason: MergeSuggestion::REASONS[:close_names], state: :not_same)
 
-    migrate
+    run
 
     expect(acme_inc.reload.merged_into).to be_nil
     expect(Merge.count).to eq(0)
@@ -93,7 +123,7 @@ RSpec.describe MergeSureDuplicatesOnce do
     merged_away.update!(merged_into: kept)
     gone = Company.create!(name: "Acme Ltd").tap { _1.update!(merged_into: acme) }
 
-    migrate
+    run
 
     expect(merged_away.reload.merged_into).to eq(kept)
     expect(gone.reload.merged_into).to eq(acme)

@@ -9,9 +9,8 @@ class Company < ApplicationRecord
   has_many :flags, as: :record, dependent: :destroy
   has_one :profile, class_name: "CompanyProfile", dependent: :destroy
 
-  # A new Company gets its Company profile looked up once it is saved, if an LLM key is: lookups
-  # run only once one is (onboarding spec, section 8), which keeps the Demo's Companies local.
-  after_create_commit :look_up_profile_later, if: -> { LlmKey.in_use.saved? }
+  # A new Company gets its Company profile looked up once it is saved (look_up_profile_later).
+  after_create_commit :look_up_profile_later
 
   validates :name, presence: true
 
@@ -40,10 +39,17 @@ class Company < ApplicationRecord
   # Its Company profile's LinkedIn page, with no trailing slash; nil while it knows none.
   def linkedin_page = profile&.linkedin_url.presence&.chomp("/")
 
-  # Held back, with no LLM call, while the key in use can't make it (CompanyProfile.held_back!),
-  # so the owner hears why at once. The job checks again when it runs, as the key may have changed
-  # meanwhile. Returns the profile; looking_up? tells whether a lookup was queued.
-  def look_up_profile_later
+  # Lookups run only once an LLM key is saved (onboarding spec, section 8), which keeps the Demo's
+  # Companies local: before that nothing is stored, and saving a key looks up every Company with
+  # none (CompanyProfile.look_up_missing_later), so a Company made, renamed or merged meanwhile
+  # isn't missed. When the owner asks (by_owner: Look up again), it is held back instead, so they
+  # hear why. Held back too, with no LLM call, while the key in use can't make it
+  # (CompanyProfile.held_back!). The job checks again when it runs, as the key may have changed
+  # meanwhile. Returns the profile, nil when nothing is stored; looking_up? tells whether a lookup
+  # was queued.
+  def look_up_profile_later(by_owner: false)
+    return unless by_owner || LlmKey.in_use.saved?
+
     CompanyProfile.held_back!(self) || CompanyProfile.looking_up!(self).tap { LookUpCompanyProfileJob.perform_later(self) }
   end
 end

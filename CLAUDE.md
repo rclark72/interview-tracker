@@ -74,7 +74,7 @@ everything:
    answer into records. Changes apply immediately; uncertain or consequential ones raise a `Flag`
    the owner confirms or undoes from the Review list. Filled fields never overwrite: a field with
    a value, or a `LockedField` (owner-edited), gets a `SuggestedChange` instead. Stages only move
-   forward (or to Rejected/Withdrawn). Duplicates become an automatic Merge (`AutomaticMerge`,
+   forward (or to Rejected/Withdrawn). Duplicates become an Automatic merge (`AutomaticMerge`,
    `AutomaticCompanyMerge`, `AutomaticContactMerge`; ADR 0004), each undoable from its Flag, or a
    `MergeSuggestion`.
 
