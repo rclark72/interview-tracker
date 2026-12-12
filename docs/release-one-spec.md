@@ -266,8 +266,8 @@ Source: [Extraction contract and matching emails to Opportunities](https://githu
   phone screen, whatever form it takes (call, video, recorded or AI-platform interview), and an
   Email naming Interviewing whose only Interviews are phone screens names Screening instead.
 - An **Automatic merge** when a newly revealed Company has exactly one other live Opportunity
-  with a similar or blank Role title, or when two live Opportunities at one Company have the same
-  Agency or none and either the same Role title or, as the only two live there, a blank one on
+  with a similar or blank Role title, or when two live Opportunities at one Company, whatever their
+  Agencies, have either the same Role title or, as the only two live there, a blank one on
   either side. A merge settles fields as every Merge does (section 12).
   Otherwise a **Merge suggestion** when two open Opportunities share a Company and have similar
   Role titles, or a newly revealed Company already has an open Opportunity. See

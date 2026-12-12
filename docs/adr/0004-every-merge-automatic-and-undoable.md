@@ -19,10 +19,11 @@ confirm screen asks which is theirs, and the other is thrown away as not them.
 
 The tracker is sure, and merges on its own, when:
 
-- **Opportunities**: ADR 0002's two rules, unchanged and kept here now that ADR 0002 is gone. An
+- **Opportunities**: ADR 0002's two rules, kept here now that ADR 0002 is gone, except that the
+  Agency no longer matters (a Company's own mail rarely names the recruiter). An
   Email reveals the Company of one, and that Company has exactly one other live Opportunity, whose
   Role title is similar or blank (one title's words all inside the other's). Or two live
-  Opportunities at one Company have the same Agency or none, and either the same Role title once
+  Opportunities at one Company, whatever their Agencies, have either the same Role title once
   abbreviations and filler are stripped, or, as the only two live there, a blank Role title on
   either side (an applicant tracking system's receipt often names no Role). Otherwise "similar"
   titles still only get a suggestion, because "Software Engineer" and "Senior Software Engineer"

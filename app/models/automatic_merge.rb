@@ -5,9 +5,10 @@
 # the strict rules ADR 0004 keeps from release one (release one spec, section 9), only when:
 # - an Email revealed the Company of one, that Company has no other live Opportunity than the two,
 #   and their Role titles are similar or either is blank; or
-# - the two are at one Company, with the same Agency or none, and either the same Role title, or
-#   no other live Opportunity there and no Role title on one of them (a blank title can't be told
-#   apart, and an applicant tracking system's receipt often names none).
+# - the two are at one Company, whatever their Agencies, and either the same Role title, or no
+#   other live Opportunity there and no Role title on one of them (a blank title can't be told
+#   apart, and an applicant tracking system's receipt often names none). The Agency is left out
+#   because the Company's own mail rarely names the recruiter who brought the owner in.
 # Never for a pair called not the same (Merge.not_same?: the owner said so, or a Merge of the two
 # was undone), except when the owner renames one to the other's name: that rename is the owner's
 # newer word (renamed!). Anything less sure stays a Merge suggestion.
@@ -72,8 +73,7 @@ class AutomaticMerge
     if revealed
       only_pair?(first) && (blank_title || RoleTitle.similar?(first.role_title, second.role_title))
     else
-      first.agency_id == second.agency_id &&
-        (RoleTitle.same?(first.role_title, second.role_title) || (blank_title && only_pair?(first)))
+      RoleTitle.same?(first.role_title, second.role_title) || (blank_title && only_pair?(first))
     end
   end
 
