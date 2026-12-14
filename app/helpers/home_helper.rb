@@ -38,6 +38,16 @@ module HomeHelper
     "#{interview.kind.humanize} · #{interview.starts_at.strftime('%a %-d %b, %-I:%M %p')}"
   end
 
+  def follow_up_overdue?(follow_up)
+    follow_up.due_on.present? && follow_up.due_on < Date.current
+  end
+
+  # A card's next Follow-up: what the owner owes, and when, or that it is overdue.
+  def follow_up_label(follow_up)
+    due = follow_up_overdue?(follow_up) ? "overdue" : follow_up.due_on&.strftime("%a %-d %b")
+    [ "You: #{follow_up.what}", due ].compact.join(" · ")
+  end
+
   def week_day_label(day)
     label = day.date.strftime("%a %-d")
     day.today? ? "#{label} · today" : label
