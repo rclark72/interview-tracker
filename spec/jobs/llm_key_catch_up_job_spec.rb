@@ -29,9 +29,8 @@ RSpec.describe LlmKeyCatchUpJob do
     expect(CompanyProfile.not_found.count).to eq(1)
   end
 
-  it "looks up every Company without a profile once the key in use can search, the skipped ones too" do
+  it "looks up every Company without a profile once the key in use can search" do
     refused = company_with_profile("Refused", :failed, key_failure: "wrong_key")
-    skipped = company_with_profile("Skipped", :skipped, failure_reason: "Company profile needs billing on your Gemini key.")
     company_with_profile("Unknown", :not_found)
     company_with_profile("Found", :found, summary: "Ships freight.")
     missing = Company.create!(name: "No profile")
@@ -40,7 +39,7 @@ RSpec.describe LlmKeyCatchUpJob do
 
     described_class.perform_now
 
-    expect(looked_up).to contain_exactly(refused, skipped, missing)
+    expect(looked_up).to contain_exactly(refused, missing)
     expect(missing.reload.profile).to be_looking_up
   end
 
@@ -66,22 +65,16 @@ RSpec.describe LlmKeyCatchUpJob do
 
     def findings_looked_up = queued(LookUpWebFindingsJob).map { GlobalID::Locator.locate(_1["arguments"].first["_aj_globalid"]) }
 
-    it "looks up the findings that waited for the key, and once it can search the skipped ones too" do
+    it "looks up the findings that waited for the key" do
       waiting = found_profile("fixture-1", :waiting_for_key)
-      skipped = found_profile("fixture-2", :skipped)
       found_profile("fixture-3", :found)
       found_profile("fixture-4", :failed)
       llm_setting
 
       described_class.perform_now
+
       expect(findings_looked_up).to contain_exactly(waiting)
       expect(waiting.reload).to be_web_findings_looking_up
-
-      clear_enqueued_jobs
-      LlmKey.in_use.tested!(test_result(:works))
-      clear_enqueued_jobs
-      described_class.perform_now
-      expect(findings_looked_up).to contain_exactly(skipped)
     end
   end
 

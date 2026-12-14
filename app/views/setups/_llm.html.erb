@@ -1,18 +1,9 @@
-<%# The LLM key step: provider choices with their model and two-month cost, the help, then the
-    key and Save and test. Locals: setting. %>
+<%# The LLM key step: the model in use and its two-month cost, the help, then the key and Save and
+    test. Anthropic only (docs/adr/0005-anthropic-only-for-now.md). Locals: setting. %>
 <% provider = setting.llm_provider %>
 <% name = Setting::LLM_PROVIDERS.fetch(provider) %>
-<fieldset class="setup-choice">
-  <legend>Provider</legend>
-  <% SetupsHelper::LLM_HELP.each do |choice, help| %>
-    <%= button_to setup_llm_path, method: :patch, params: { provider: choice }, form_class: "inline",
-          class: class_names("setup-opt", on: choice == provider), aria: { pressed: choice == provider } do %>
-      <b><%= Setting::LLM_PROVIDERS.fetch(choice) %></b>
-      <span class="mute sm"><%= Setting::LLM_MODELS.dig(Setting.setup_model_for(choice), :name) %>, <%= help[:cost] %> for two months</span>
-    <% end %>
-  <% end %>
-</fieldset>
 <% help = SetupsHelper::LLM_HELP.fetch(provider) %>
+<p class="mute sm"><%= Setting::LLM_MODELS.dig(setting.llm_model, :name) %>, <%= help[:cost] %> for two months</p>
 <%= render "setups/help", steps: help[:steps], after: help[:after] %>
 <%= form_with url: setup_llm_path, method: :patch, id: "setup-llm-form" do |form| %>
   <div class="field">

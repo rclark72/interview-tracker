@@ -1,5 +1,5 @@
 module Settings
-  # Saves the LLM API keys and the model in use. A blank key field keeps the saved key. Each key
+  # Saves the LLM API key. A blank key field keeps the saved key. Each key
   # typed is tested straight away (LlmKeyTest), and kept even when its test fails. Each test's
   # result sets that key's status (LlmKey#test!).
   class LlmsController < SettingsController
@@ -30,7 +30,7 @@ module Settings
     end
 
     def llm_params
-      params.fetch(:setting, {}).permit(:llm_model, *Setting::KEY_COLUMNS.values).compact_blank
+      params.fetch(:setting, {}).permit(*Setting::KEY_COLUMNS.values).compact_blank
     end
 
     def typed_providers

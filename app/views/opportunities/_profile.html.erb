@@ -3,8 +3,6 @@
 <section class="profile" id="company-profile" aria-label="Company profile">
   <% if profile.nil? && !LlmKey.in_use.saved? %>
     <p class="sm mute">No profile yet. Save an LLM key in Settings to look it up.</p>
-  <% elsif profile&.skipped? && !profile.shows_facts? %>
-    <%= render "opportunities/profile_skipped", profile: %>
   <% elsif profile.nil? || (profile.looking_up? && !profile.shows_facts?) %>
     <p class="sm mute">Looking up <%= company.name %>. Reload in a minute or so.</p>
   <% elsif !profile.shows_facts? %>
@@ -34,7 +32,6 @@
       <% end %>
     </dl>
     <% if profile.looking_up? %><p class="sm mute">Looking it up again…</p><% end %>
-    <% if profile.skipped? %><%= render "opportunities/profile_skipped", profile: %><% end %>
   <% end %>
 
   <% if profile&.looked_up_at %>

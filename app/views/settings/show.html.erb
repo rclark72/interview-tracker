@@ -111,8 +111,8 @@
 
 <section class="settings-section">
   <h2>LLM</h2>
-  <p class="mute">One API key per provider. Emails that pass the prefilter wait until the model
-    in use has a key. Saved keys are never shown again; type a new one to replace it.</p>
+  <p class="mute">Claude Haiku 5.5 reads your mail, on your Anthropic key. Emails that pass the
+    prefilter wait until a key is saved. Saved keys are never shown again; type a new one to replace it.</p>
 
   <% zone_errors, other_errors = @setting.errors.partition { _1.attribute == :time_zone } %>
   <% quiet_errors, llm_errors = other_errors.partition { Setting::QUIET_DAYS_COLUMNS.value?(_1.attribute) } %>
@@ -139,13 +139,6 @@
         <%= render "settings/llm_key_test", result: %>
       <% end %>
     <% end %>
-
-    <div class="field">
-      <%= form.label :llm_model, "Model in use" %>
-      <%= form.select :llm_model, Setting::LLM_MODELS.map { |id, model|
-            [ "#{model[:name]} (#{Setting::LLM_PROVIDERS[model[:provider]]}#{', no key' unless LlmKey.new(@setting, model[:provider]).saved?})", id ]
-          } %>
-    </div>
     <div class="row"><%= form.submit "Save" %></div>
   <% end %>
 </section>

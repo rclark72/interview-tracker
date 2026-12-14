@@ -1,36 +1,25 @@
-# The app's single row of settings: one LLM API key per provider, kept encrypted, with its status
+# The app's single row of settings: the LLM API key (Anthropic's), kept encrypted, with its status
 # (read and written through LlmKey), the Apify key, kept encrypted with its status (ApifyKey), the
 # model in use, the Quiet period of each Stage past Prospect, and the time zone pages show times
 # in. Saved keys are never shown again, only replaced.
 class Setting < ApplicationRecord
   include SetupProgress
 
-  LLM_PROVIDERS = { "anthropic" => "Anthropic", "openai" => "OpenAI", "gemini" => "Gemini" }.freeze
-  # The candidates from the LLM research. The pick is made with the replay tool, whose cost comes
-  # from each one's price: USD per million tokens in and out, standard tier, as researched on
-  # 2026-12-08 (issue #2). Claude Haiku 5.5 (prompts up to 100k tokens) and GPT-6 Luna really do
-  # cost the same; both were confirmed on the providers' own pages on 2026-12-08. The Gemini ones
-  # are unconfirmed: the research's copies of Google's price page disagreed, so recheck them.
+  # Anthropic only, for now (docs/adr/0005-anthropic-only-for-now.md). Still keyed by provider, so
+  # another can come back by adding entries.
+  LLM_PROVIDERS = { "anthropic" => "Anthropic" }.freeze
+  # The model in use, with its price for the replay tool's cost: USD per million tokens in and out,
+  # standard tier (prompts up to 100k tokens), confirmed on Anthropic's pages on 2026-12-08 (issue #2).
   LLM_MODELS = {
-    "claude-haiku-5-5" => { provider: "anthropic", name: "Claude Haiku 5.5", price: { input: 0.10, output: 0.50 } },
-    "gpt-6-luna" => { provider: "openai", name: "GPT-6 Luna", price: { input: 0.10, output: 0.50 } },
-    "gemini-3.5-flash-lite" => { provider: "gemini", name: "Gemini 3.5 Flash-Lite", price: { input: 0.30, output: 2.50 } },
-    "gemini-3.1-flash-lite" => { provider: "gemini", name: "Gemini 3.1 Flash-Lite", price: { input: 0.25, output: 1.50 } }
+    "claude-haiku-5-5" => { provider: "anthropic", name: "Claude Haiku 5.5", price: { input: 0.10, output: 0.50 } }
   }.freeze
   # The stronger model of each provider (contact profiles spec, section 7): fixed, with the same key
   # and no setting of its own, for Interviewer briefs and web findings; extraction stays on the model
-  # in use. Not one of LLM_MODELS, so it can't be picked. Only the ids: nothing shows its name or
-  # prices it, while the spec's table keeps the prices. Checked on 2026-12-09 against each
-  # provider's model page and ruby_llm 2.2.3's registry (lib/ruby_llm/models.json), which knows all
-  # three ids:
+  # in use. Not one of LLM_MODELS, so it can't be picked. Only the id: nothing shows its name or
+  # prices it, while the spec's table keeps the price. Checked on 2026-12-09 against Anthropic's model
+  # page and ruby_llm 2.2.3's registry (lib/ruby_llm/models.json):
   # - claude-sonnet-5-5, $2 / $10: https://platform.claude.com/docs/en/models/sonnet-5-5/overview
-  # - gpt-6.2-sol, $2 / $10: https://developers.openai.com/api/docs/models/gpt-6.2-sol
-  # - gemini-3.6-flash: https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash. Google's price
-  #   is $0.75 / $3.75 until 2026-12-31 and $1.50 / $7.50 from 2027-01-01
-  #   (https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing); ruby_llm has
-  #   the first, the spec's table both.
-  # The ids are those the spec's table names.
-  STRONGER_MODELS = { "anthropic" => "claude-sonnet-5-5", "openai" => "gpt-6.2-sol", "gemini" => "gemini-3.6-flash" }.freeze
+  STRONGER_MODELS = { "anthropic" => "claude-sonnet-5-5" }.freeze
   KEY_COLUMNS = LLM_PROVIDERS.keys.index_with { |provider| :"#{provider}_api_key" }.freeze
   # Every API key column, kept encrypted: the LLM keys and the Apify key.
   API_KEY_COLUMNS = [ *KEY_COLUMNS.values, :apify_api_key ].freeze
@@ -46,9 +35,6 @@ class Setting < ApplicationRecord
     LLM_PROVIDERS.each_key { LlmKey.new(self, _1).reset_if_replaced }
     ApifyKey.new(self).reset_if_replaced
   end
-  # What waited for the LLM key catches up when the model in use switches to a provider whose key
-  # works (LlmKey#catch_up_due?). A passing test catches up on its own (KeyStatus#passed_test!).
-  after_update_commit :catch_up_llm_key
 
   validates :llm_model, inclusion: { in: LLM_MODELS.keys }
   validates(*QUIET_DAYS_COLUMNS.values, numericality: { only_integer: true, greater_than: 0 })
@@ -84,11 +70,5 @@ class Setting < ApplicationRecord
     public_send(column)
   rescue ActiveRecord::Encryption::Errors::Base
     nil
-  end
-
-  private
-
-  def catch_up_llm_key
-    LlmKeyCatchUpJob.perform_later if LlmKey.in_use(self).catch_up_due?
   end
 end

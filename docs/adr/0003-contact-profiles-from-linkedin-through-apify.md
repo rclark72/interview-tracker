@@ -39,7 +39,7 @@ Apify key.
 - Apify sees the names and Companies that are searched and the profiles that are looked up. The
   LLM provider sees each Contact's name, title and current and past Companies when it searches the
   web for them, right after their profile arrives, and the profiles and the web findings when it
-  writes a brief. A key that can't search (a free Gemini key) looks no one up on the web.
+  writes a brief.
 - Web findings stay professional. A source counts only if it names both the person and their
   current or past Company. Personal social media, family, home, health and politics are always left
   out.

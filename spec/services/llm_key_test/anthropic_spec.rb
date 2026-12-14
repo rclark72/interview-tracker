@@ -28,7 +28,7 @@ RSpec.describe LlmKeyTest, "with an Anthropic key" do
     # is not enabled". The page doesn't give the exact message; this is its own phrase.
     [ "search turned off", { status: 200 }, search_off, :search_failed ],
     # https://platform.claude.com/docs/en/api/errors: a 400 when usage reaches a spend limit you set.
-    # It mentions billing, but only a free Gemini key reads as can't search.
+    # It mentions billing, but is still only a failed search.
     [ "a 400 that mentions billing on the search", { status: 200 },
       { status: 400, error: { type: "invalid_request_error", message: "#{placeholder} Spend limit reached; check billing." } },
       :search_failed ],
@@ -54,17 +54,6 @@ RSpec.describe LlmKeyTest, "with an Anthropic key" do
       .with { |request| web_search_request?("anthropic", request) && search_tool(request)["max_uses"] == 1 }
     expect(WebMock).to have_requested(:post, LlmSpecHelpers::ANTHROPIC_URL)
       .with { |request| !web_search_request?("anthropic", request) && JSON.parse(request.body).dig("output_config", "format", "schema") }
-  end
-
-  it "tests a provider's key with its first model when another provider's model is in use" do
-    setting = Setting.current
-    setting.update!(llm_model: "gpt-6-luna", anthropic_api_key: "sk-ant-test")
-    stub_key_test_call("anthropic", { status: 200 }, search: false)
-    stub_key_test_call("anthropic", { status: 200 }, search: true)
-
-    expect(described_class.call("anthropic", setting:).outcome).to eq(:works)
-    expect(WebMock).to have_requested(:post, LlmSpecHelpers::ANTHROPIC_URL)
-      .with { |request| JSON.parse(request.body)["model"] == "claude-haiku-5-5" }.twice
   end
 
   it "reports a saved key it can't decrypt as unreadable, without calling Anthropic" do

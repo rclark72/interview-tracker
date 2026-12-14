@@ -19,7 +19,7 @@ RSpec.describe "Settings", type: :request do
 
     get settings_path
 
-    expect(response.body).to include("Add an Inbox", "Gmail", "Fastmail", "Anthropic API key", "Model in use")
+    expect(response.body).to include("Add an Inbox", "Gmail", "Fastmail", "Anthropic API key", "Claude Haiku 5.5")
   end
 
   it "adds any number of Inboxes, several from one provider, and never shows a saved secret again" do
@@ -31,7 +31,7 @@ RSpec.describe "Settings", type: :request do
     fastmail = Inbox.fastmail.sole
     post test_settings_inbox_path(fastmail), params: { inbox: { app_password: "fm-secret" } }
     expect(flash[:key_test]).to include("outcome" => "connected", "subject" => "fastmail")
-    patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-secret", llm_model: "claude-haiku-5-5" } }
+    patch settings_llm_path, params: { setting: { anthropic_api_key: "sk-ant-secret" } }
 
     expect(Inbox.gmail.order(:id).pluck(:address)).to eq(%w[owner@gmail.example work@gmail.example])
     expect(Inbox.gmail.first).to have_attributes(app_password: "abcdefghijklmnop", status: "connected")
@@ -49,13 +49,13 @@ RSpec.describe "Settings", type: :request do
 
   it "keeps a saved secret when its field is left blank" do
     inbox = Inbox.create!(provider: :gmail, address: "owner@gmail.example", app_password: "keep-me")
-    Setting.create!(gemini_api_key: "gem-key")
+    Setting.create!(anthropic_api_key: "sk-ant-key")
 
     patch settings_inbox_path(inbox), params: { inbox: { address: "owner@gmail.example", app_password: "" } }
-    patch settings_llm_path, params: { setting: { gemini_api_key: "", anthropic_api_key: "", llm_model: "gemini-3.5-flash-lite" } }
+    patch settings_llm_path, params: { setting: { anthropic_api_key: "" } }
 
     expect(inbox.reload.app_password).to eq("keep-me")
-    expect(Setting.current).to have_attributes(gemini_api_key: "gem-key", llm_model: "gemini-3.5-flash-lite")
+    expect(Setting.current).to have_attributes(anthropic_api_key: "sk-ant-key")
     expect(LlmKey.in_use).to be_saved
   end
 

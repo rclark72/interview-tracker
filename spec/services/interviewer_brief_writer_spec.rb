@@ -92,30 +92,6 @@ RSpec.describe InterviewerBriefWriter do
     expect(anthropic_request_body.to_json).to include("Senior Technical Recruiter")
   end
 
-  # One small spec per provider (section 12): the stronger model is asked for, with the saved key.
-  describe "the stronger model" do
-    it "asks GPT-6.2 Sol" do
-      key_test_setting("openai")
-      stub_request(:post, LlmSpecHelpers::OPENAI_URL).to_return(llm_answer("openai", { who_they_are: [ "Head of Dispatch." ] }))
-
-      brief = write(avery)
-
-      expect(brief.reload).to have_attributes(status: "written", model: "gpt-6.2-sol")
-      expect(WebMock).to have_requested(:post, LlmSpecHelpers::OPENAI_URL).with { JSON.parse(_1.body)["model"] == "gpt-6.2-sol" }
-    end
-
-    it "asks Gemini 3.6 Flash" do
-      key_test_setting("gemini")
-      url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent"
-      stub_request(:post, url).to_return(llm_answer("gemini", { who_they_are: [ "Head of Dispatch." ] }))
-
-      brief = write(avery)
-
-      expect(brief.reload).to have_attributes(status: "written", model: "gemini-3.6-flash")
-      expect(WebMock).to have_requested(:post, url)
-    end
-  end
-
   it "replaces what an earlier brief said" do
     owner_profile!
     stub_anthropic(recorded_answer("anthropic_avery_blake_brief"))

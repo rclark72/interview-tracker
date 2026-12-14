@@ -2,13 +2,7 @@
 # with the sources and when it was looked up (docs/adr/0001-company-profiles-from-the-web.md).
 # The owner can't edit it, only say it is the wrong company and give the right website.
 class CompanyProfile < ApplicationRecord
-  # skipped: not looked up, because the LLM key in use is known not to search the web (a Gemini
-  # key without billing). Looked up once the key can search. Only a Gemini key is ever found
-  # unable to search (LlmClient::Failed.kind_of), so the reason reads "...your Gemini key" as the
-  # onboarding spec words it; the provider is named rather than written in, as the key test's
-  # can't-search copy is for every provider.
-  STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed", skipped: "skipped" }.freeze
-  SKIPPED_REASON = "Company profile needs billing on your %<provider>s key.".freeze
+  STATUSES = { looking_up: "looking_up", found: "found", not_found: "not_found", failed: "failed" }.freeze
   # Failed because of the LLM key, with the key's fix text headline (LlmKey#failure_headline).
   KEY_FAILURE_REASON = "Looked up once the %<provider>s key is fixed. %<headline>s".freeze
   # Not looked up, because no key is saved for the model in use.
@@ -96,24 +90,15 @@ class CompanyProfile < ApplicationRecord
     end
   end
 
-  # Not looked up, because provider's key, the one in use, can't search. What the profile showed stays.
-  def self.skipped!(company, provider)
-    of(company).tap do |profile|
-      profile.update!(status: :skipped, key_failure: nil,
-                      failure_reason: format(SKIPPED_REASON, provider: Setting::LLM_PROVIDERS.fetch(provider)))
-    end
-  end
-
   # Holds a lookup back, with no LLM call, while the LLM key in use can't make it (LlmKey#refusal,
   # onboarding spec section 7): failed while no key is saved, for the owner to look it up again
-  # once one is; failed because of the key while it is failing, to be tried again once it passes;
-  # skipped while it is known not to search. refusal is the key's (LlmKey#refusal), or that of a
+  # once one is; failed because of the key while it is failing, to be tried again once it passes.
+  # refusal is the key's (LlmKey#refusal), or that of a
   # call it refused (LlmClient::Failed#refusal). Returns the profile when held back, else nil.
   def self.held_back!(company, key = LlmKey.in_use, refusal = key.refusal(:lookup))
     case refusal
     when :not_saved then failed!(company, format(NOT_SAVED_REASON, provider: key.name))
     when :failing then key_failed!(company, key)
-    when :cant_search then skipped!(company, key.provider)
     end
   end
 

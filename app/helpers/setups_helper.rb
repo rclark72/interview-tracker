@@ -1,5 +1,5 @@
 # The setup checklist's copy (onboarding spec, section 4): each step's purpose line and summary,
-# and the "Where do I find this?" help per provider. Wording is the prototype's
+# and the "Where do I find this?" help for the LLM key and each Inbox provider. Wording is the prototype's
 # (claude/project-thread-3qgtab at 9f8e53f, Prototype::FirstRunsController LLM_HELP and
 # INBOX_HELP, app/views/prototype/first_runs/_intro.html.erb) with #113's changes.
 module SetupsHelper
@@ -8,15 +8,14 @@ module SetupsHelper
     "time_zone" => "Every date and time in the tracker is shown in this zone.",
     "mail" => "Before you connect anything, here is what happens to your mail and what it costs you.",
     "llm" => "An LLM reads each email that gets past the filter and spots interviews, offers and deadlines. " \
-             "You pay the provider directly, on your own key.",
+             "You pay Anthropic directly, on your own key.",
     "inbox" => "The Inbox your job search happens in. It's read with an app password, never your real password.",
     "logos" => "Brandfetch's free Logo API puts each Company's logo on its cards."
   }.freeze
 
   # Each help step is [text, link text, link]. Sources for the links: #113, and the research in
-  # docs/research/onboarding-keys.md. The model and its
-  # two-month cost is #113's measured figure (#107), also shown in the mail step's table; the
-  # model is Setting.setup_model_for the provider.
+  # docs/research/onboarding-keys.md. The two-month cost of the model in use is #113's measured
+  # figure (#107), also shown in the mail step's table.
   LLM_HELP = {
     "anthropic" => {
       cost: "about $1.60",
@@ -26,25 +25,6 @@ module SetupsHelper
         [ "Open API keys and click Create key. Pick a single workspace as its scope, not Organization.", "Open API keys", "https://platform.claude.com/keys/api-keys" ],
         [ "Copy the key now. It is shown only once." ]
       ]
-    },
-    "openai" => {
-      cost: "about $1.60",
-      steps: [
-        [ "Sign in at", "platform.openai.com", "https://platform.openai.com/" ],
-        [ "Add payment details and buy the $5 minimum. Auto-reload is on by default; turn it off if you like.", "Open Billing", "https://platform.openai.com/account/billing/overview" ],
-        [ "Create a new secret key.", "Open API keys", "https://platform.openai.com/api-keys" ],
-        [ "Copy the key now. It is shown only once." ]
-      ]
-    },
-    "gemini" => {
-      cost: "about $3",
-      steps: [
-        [ "Sign in to Google AI Studio and click Create API key.", "Open AI Studio keys", "https://aistudio.google.com/apikey" ],
-        [ "Reading your mail works on the free tier. Company profiles search the web, which needs billing: prepay $5 on the key's project." ],
-        [ "Copy the key." ]
-      ],
-      # https://ai.google.dev/terms: unpaid use may be read by human reviewers (#113).
-      after: "On the free tier, Google may use and have reviewers read the emails sent through this key; billing stops that."
     }
   }.freeze
 

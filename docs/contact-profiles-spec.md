@@ -225,16 +225,12 @@ Source: [What goes in an interviewer brief](https://github.com/rclark72/intervie
 
 - Run **once per Contact profile lookup**, right after the profile arrives, not per brief. The
   stronger model (section 7), with at most 3 web searches, anchored on the name and current Company
-  from the confirmed profile. Anthropic caps the searches on the tool (`max_uses`) and OpenAI on
-  the response (`max_tool_calls`); Gemini's Google Search takes no cap, so there the instructions
-  alone ask for at most 3.
+  from the confirmed profile. Anthropic caps the searches on the tool (`max_uses`).
 - A finding is kept only if its source names both the person and their current or past Company.
   Professional work only: talks, articles, blog posts, podcasts, open-source work, patents and press
   quotes. Never personal social media, family, home, health or politics.
 - Each finding is a short line with its source URL, stored with the Contact profile (JSON), replaced
   on Look up again, deleted on "Not them", and reused by every brief for that person.
-- A key that can't search (Settings' `*_key_can_search`, for example a free Gemini key): no web
-  findings, and no warning anywhere but Settings.
 - Shown only through the brief's linked bullets, not separately on the profile (**spec's call**).
 
 ## 7. Interviewer briefs
@@ -263,17 +259,16 @@ the Company profile's summary, the Interview's kind and notes, and the Owner pro
 Conversations. Structured output through `LlmClient#call` with a schema, stored as JSON with the
 model used and when it was written.
 
-**The stronger model**: a fixed model per provider, with the same key and no new setting. Briefs
+**The stronger model**: a fixed model per provider, with the same key and no new setting. Anthropic
+is the only provider for now (`docs/adr/0005-anthropic-only-for-now.md`). Briefs
 and web findings use it; extraction stays on the model in Settings. Check the exact ids again when
 building:
 
 | Provider | Model | Price (in / out per million tokens) |
 |---|---|---|
 | Anthropic | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2 / $10 |
-| OpenAI | GPT-6.2 Sol (`gpt-6.2-sol`) | $2 / $10 |
-| Google | Gemini 3.6 Flash (`gemini-3.6-flash`) | $1.50 / $7.50 ($0.75 / $3.75 until 2026-12-31) |
 
-The ids were checked on 2026-12-09 against each provider's model page and ruby_llm's registry;
+The id was checked on 2026-12-09 against Anthropic's model page and ruby_llm's registry;
 the sources are beside `Setting::STRONGER_MODELS`.
 
 Cost: about 4K tokens in and 600 out, about $0.015 a brief on Sonnet 5.5; web findings add $0.03 to
@@ -426,8 +421,8 @@ Source: [Faking Apify in tests](https://github.com/rclark72/interview-tracker/is
   (`linkedin.com/in/fixture-…`, or `/company/fixture-…` and `/school/fixture-…` for the pages a
   record links to), and on any `licdn.com` URL.
 - **Briefs and web findings** use hand-written recorded answers in `spec/fixtures/files/llm/`, in
-  Anthropic's shape, sources on `example.com`. Content specs run on Anthropic only; one small spec
-  per provider checks the stronger model is asked for and the web search is capped at 3.
+  Anthropic's shape, sources on `example.com`. One small spec checks the stronger model is asked
+  for and the web search is capped at 3.
 - **`spec/jobs/demo_network_spec.rb`** adds the Apify jobs (searches, lookups, Owner profile,
   catch-up) and requires zero requests to `api.apify.com`, even with an Apify key saved.
 

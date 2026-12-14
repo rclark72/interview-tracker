@@ -66,7 +66,7 @@ amended by later tickets.
 | **Flag** | the change made (record, before and after), reason, source Email, state (open, confirmed, undone) | for the Review list |
 | **Merge suggestion** | two Opportunities, two Companies, two Agencies or two Contacts, reason, state (open, merged, not the same) | for the Review list |
 | **Merge** | the record that carried on and the one merged away, by hand or automatic, source Email, what moved, state (merged, undone) | for Undo |
-| Setting | Quiet period per Stage, LLM keys per provider (encrypted), model in use | singleton |
+| Setting | Quiet period per Stage, LLM key (encrypted), model in use | singleton |
 
 Rules that belong to the model:
 
@@ -107,7 +107,8 @@ Source: [Where inbox passwords and API keys live](https://github.com/rclark72/in
 - Specs use fixed test-only encryption keys committed in the test config and never load
   `encryption.env`.
 - Settings page: per Inbox, the address, the app password and a "Test connection" button. For the
-  LLM, one API key per provider (Anthropic, OpenAI, Gemini) and a picker for the model in use.
+  LLM, the Anthropic API key; Claude Haiku 5.5 is the model in use, with no picker (Anthropic only
+  for now, `docs/adr/0005-anthropic-only-for-now.md`).
   Quiet periods per Stage (section 11). Saved secrets are never shown again, only replaced.
 - The app always boots. With nothing set up, a banner links to Settings. An Inbox with no password
   is skipped. A refused IMAP login marks the Inbox failing and shows a banner; a failing Inbox is
@@ -187,9 +188,9 @@ Sources: [Extraction contract and matching emails to Opportunities](https://gith
 
 ### Adapter
 
-- `ruby_llm` with `with_schema` structured output, so the provider and model are switchable at
-  call time from Settings. Candidates: Claude Haiku 5.5, OpenAI GPT-6 Luna, Gemini 3.5
-  Flash-Lite (paid tier only; the free tier trains on data). Reasoning effort set low.
+- `ruby_llm` with `with_schema` structured output; the model comes from Settings at call time.
+  Claude Haiku 5.5, on Anthropic only for now (`docs/adr/0005-anthropic-only-for-now.md`; OpenAI
+  GPT-6 Luna and Gemini 3.5 Flash-Lite were candidates). Reasoning effort set low.
 - Every call stores the model, prompt version, raw answer, tokens and time.
 - The pick of model and prompt is made by running the replay tool (section 13) once it exists.
 

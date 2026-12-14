@@ -3,11 +3,7 @@
 module LlmKeyTestsHelper
   LLM_KEY_LINKS = {
     "anthropic" => { keys: [ "Open API keys", "https://platform.claude.com/keys/api-keys" ],
-                     billing: [ "Open Billing", "https://platform.claude.com/settings/billing" ] },
-    "openai" => { keys: [ "Open API keys", "https://platform.openai.com/api-keys" ],
-                  billing: [ "Open Billing", "https://platform.openai.com/account/billing/overview" ] },
-    "gemini" => { keys: [ "Open API keys", "https://aistudio.google.com/apikey" ],
-                  billing: [ "Set up billing on Google AI Studio", "https://aistudio.google.com/usage" ] }
+                     billing: [ "Open Billing", "https://platform.claude.com/settings/billing" ] }
   }.freeze
 
   # The key tests just run, by provider, read back from flash (Settings::LlmsController).

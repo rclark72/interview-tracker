@@ -1,11 +1,10 @@
 # Catches up once the LLM key in use passes again (onboarding spec, section 7): the Emails that
 # waited while it was failing are extracted, and the Company profile lookups it was refused are
 # tried again. A lookup that found nothing reliable is left alone. Once the key is known to
-# search, every Company without a profile is looked up too, the skipped ones included. Web findings
-# about Contacts catch up the same way (contact profiles spec, section 6): those that waited for the
-# key, and once it is known to search, the skipped ones; then the Interviewer briefs that waited
-# (section 7; InterviewerBriefs.catch_up).
-# It is queued once for each test the key in use passes (LlmKey#catch_up_due?), not as soon as
+# search, every Company without a profile is looked up too. Web findings about Contacts that waited
+# for the key catch up the same way (contact profiles spec, section 6); then the Interviewer briefs
+# that waited (section 7; InterviewerBriefs.catch_up).
+# It is queued once for each test the key in use passes (KeyStatus#passed_test!), not as soon as
 # a key is saved, so a new key that turns out to have no credits catches up on nothing. The key is
 # checked again when it runs: one that failed again since catches up on nothing either. In the
 # Demo only the Company profile lookups run, so saving a key looks up every demo Company once
@@ -20,27 +19,18 @@ class LlmKeyCatchUpJob < ApplicationJob
 
     ExtractUnprocessedEmailsJob.perform_later
     companies_to_look_up(key).find_each(&:look_up_profile_later)
-    web_findings_to_look_up(key).find_each(&:look_up_web_findings_later) if Demo.allows?(:look_up_on_the_web)
+    ContactProfile.found.web_findings_waiting_for_key.find_each(&:look_up_web_findings_later) if Demo.allows?(:look_up_on_the_web)
     InterviewerBriefs.catch_up
   end
 
   private
-
-  def web_findings_to_look_up(key)
-    waiting = ContactProfile.found.web_findings_waiting_for_key
-    return waiting unless key.searches?
-
-    waiting.or(ContactProfile.found.web_findings_skipped)
-  end
 
   # Only Companies not merged away: one merged away keeps its Company profile as it was, for Undo.
   def companies_to_look_up(key)
     refused = Company.where(id: CompanyProfile.failed_because_of_key.select(:company_id))
     return refused.unmerged unless key.searches?
 
-    refused
-      .or(Company.where(id: CompanyProfile.skipped.select(:company_id)))
-      .or(Company.where.not(id: CompanyProfile.select(:company_id)))
+    refused.or(Company.where.not(id: CompanyProfile.select(:company_id)))
       .unmerged
   end
 end

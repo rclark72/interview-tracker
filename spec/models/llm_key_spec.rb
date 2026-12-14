@@ -11,11 +11,10 @@ RSpec.describe LlmKey do
   it "is the key of the model in use, saved or not, read without decrypting it" do
     expect(LlmKey.in_use).to have_attributes(provider: "anthropic", name: "Anthropic", saved?: false, works?: false)
 
-    Setting.current.update!(openai_api_key: "sk-openai-secret", llm_model: "gpt-6-luna")
+    Setting.current.update!(anthropic_api_key: "sk-ant-secret")
 
-    expect(LlmKey.in_use).to have_attributes(provider: "openai", saved?: true, works?: true)
-    expect(key("anthropic")).not_to be_saved
-    expect { LlmKey.new(Setting.current, "mistral") }.to raise_error(KeyError)
+    expect(LlmKey.in_use).to have_attributes(provider: "anthropic", saved?: true, works?: true)
+    expect { LlmKey.new(Setting.current, "openai") }.to raise_error(KeyError)
   end
 
   describe "what it can be used for" do
@@ -37,16 +36,7 @@ RSpec.describe LlmKey do
 
       expect(LlmKey.in_use.refusal(:extraction)).to eq(:failing)
       expect(LlmKey.in_use.refusal(:lookup)).to eq(:failing)
-    end
-
-    it "refuses only lookups while the key is known not to search" do
-      llm_setting
-      key.cant_search!
-
-      expect(LlmKey.in_use).to be_allows(:extraction)
-      expect(LlmKey.in_use.refusal(:lookup)).to eq(:cant_search)
-    end
-  end
+    end  end
 
   describe "status" do
     it "is working, and not known to search or not, once a key is saved" do
@@ -55,15 +45,12 @@ RSpec.describe LlmKey do
       expect(LlmKey.in_use).to have_attributes(failing?: false, failure: nil, failure_headline: nil, can_search: :unknown)
     end
 
-    it "is failing, with why and its headline, once a call fails because of the key, and only for that provider's key" do
-      llm_setting.update!(openai_api_key: "sk-openai-spec")
+    it "is failing, with why and its headline, once a call fails because of the key" do
+      llm_setting
 
       key.failing!(:no_credits)
 
       expect(LlmKey.in_use).to have_attributes(failing?: true, failure: :no_credits, failure_headline: "This key has no credits.")
-      expect(key("openai")).not_to be_failing
-      Setting.current.update!(llm_model: "gpt-6-luna")
-      expect(LlmKey.in_use).not_to be_failing
     end
 
     it "only fails for a wrong key or no credits" do
@@ -74,7 +61,7 @@ RSpec.describe LlmKey do
 
     it "is working again once a new key is saved, with searching unknown again" do
       llm_setting
-      key.tested!(test_result(:cant_search))
+      key.tested!(test_result(:works))
       key.failing!(:wrong_key)
 
       Setting.current.update!(anthropic_api_key: "sk-ant-new")
@@ -82,11 +69,11 @@ RSpec.describe LlmKey do
       expect(LlmKey.in_use).to have_attributes(failing?: false, can_search: :unknown)
     end
 
-    it "keeps the status when the model in use or another provider's key changes" do
+    it "keeps the status when other settings change" do
       llm_setting
       key.failing!(:wrong_key)
 
-      Setting.current.update!(openai_api_key: "sk-openai-spec", llm_model: "claude-haiku-5-5")
+      Setting.current.update!(screening_quiet_days: 21)
 
       expect(LlmKey.in_use.failure).to eq(:wrong_key)
     end
@@ -107,14 +94,6 @@ RSpec.describe LlmKey do
       expect(LlmKey.refused!(refusal(:no_credits))).to be(true)
       expect(LlmKey.in_use.failure).to eq(:no_credits)
     end
-
-    it "marks the key unable to search when a search was refused for want of billing" do
-      key_test_setting("gemini")
-
-      expect(LlmKey.refused!(refusal(:cant_search, key: LlmSpecHelpers::KEY_TESTS.dig("gemini", :key), provider: "gemini"))).to be(true)
-      expect(LlmKey.in_use).to have_attributes(failing?: false, can_search: :no)
-    end
-
     it "doesn't blame a key saved since the call was made" do
       llm_setting(key: "sk-ant-new")
 
@@ -137,10 +116,6 @@ RSpec.describe LlmKey do
 
       key.tested!(test_result(:works))
       expect(LlmKey.in_use).to have_attributes(failing?: false, can_search: :yes)
-
-      key.failing!(:no_credits)
-      key.tested!(test_result(:cant_search))
-      expect(LlmKey.in_use).to have_attributes(failing?: false, can_search: :no)
     end
 
     it "counts a key that reads mail but whose search failed for another reason as working, searching still unknown" do
@@ -184,36 +159,15 @@ RSpec.describe LlmKey do
       Setting.current.update!(anthropic_api_key: "sk-ant-topped-up")
       expect(caught_up).to eq(0)
 
-      %i[works cant_search search_failed].each { key.tested!(test_result(_1)) }
-      expect(caught_up).to eq(3)
+      %i[works search_failed].each { key.tested!(test_result(_1)) }
+      expect(caught_up).to eq(2)
     end
 
-    it "happens when the model in use switches to another provider whose saved key isn't failing" do
+    it "doesn't happen on a test that didn't pass, or other changes" do
       setting = llm_setting
-      setting.update!(openai_api_key: "sk-openai-spec")
-      LlmKey.new(setting, "anthropic").failing!(:no_credits)
-
-      setting.update!(llm_model: "gpt-6-luna")
-      expect(caught_up).to eq(1)
-
-      setting.update!(llm_model: "claude-haiku-5-5")
-      setting.update!(llm_model: "gemini-3.5-flash-lite")
-      expect(caught_up).to eq(1)
-    end
-
-    it "leaves a key typed along with the switch to its own test" do
-      llm_setting.update!(llm_model: "gpt-6-luna", openai_api_key: "sk-openai-spec")
-
-      expect(caught_up).to eq(0)
-    end
-
-    it "doesn't happen on a test that didn't pass, another provider's key's test, or other changes" do
-      setting = llm_setting
-      setting.update!(openai_api_key: "sk-openai-spec")
 
       %i[wrong_key no_credits rate_limited no_network failed key_unreadable].each { key.tested!(test_result(_1)) }
       setting.update!(screening_quiet_days: 21)
-      key("openai").tested!(test_result(:works, provider: "openai"))
 
       expect(caught_up).to eq(0)
     end

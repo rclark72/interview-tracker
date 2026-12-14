@@ -129,14 +129,13 @@ RSpec.describe "Setup checklist", type: :request do
     text = open_step.text.squish
     expect(text).to include(
       "Your mail is only read.", "A filter on this computer sets aside about 4 in 10 emails",
-      "The rest go to the LLM you pick next", "That provider sees those emails.",
+      "The rest go to Anthropic's Claude", "Anthropic sees those emails.",
       "Logos, if you add them, load from Brandfetch, which sees which Companies you open."
     )
     table = open_step.at_css("table")
     expect(table.at_css("caption").text).to eq("What reading two months of mail cost on a real inbox of 2,500 emails")
     expect(table.css("tr").map { _1.css("th, td").map { |cell| cell.text.squish } }).to eq([
-      [ "Claude Haiku 5.5 or GPT-6 Luna", "about $1.60" ],
-      [ "Gemini Flash-Lite", "about $3" ],
+      [ "Claude Haiku 5.5", "about $1.60" ],
       [ "After that", "about 40¢ per 1,000 new emails, plus about 2¢ per new Company" ]
     ])
     expect(button(open_step, "Got it")).to be_present

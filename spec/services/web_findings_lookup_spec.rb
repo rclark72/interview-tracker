@@ -79,8 +79,7 @@ RSpec.describe WebFindingsLookup do
     expect(profile.reload.web_findings).to be_nil
   end
 
-  # One small spec per provider (section 12): the stronger model is asked for, with the saved key,
-  # and the web search is capped at 3.
+  # The stronger model is asked for (section 12), with the saved key, and the web search is capped at 3.
   describe "the stronger model and the cap of 3 searches" do
     it "asks Claude Sonnet 5.5, capping the search tool at 3 uses, anchored on the name and current Company" do
       stub_anthropic(anthropic_body({ findings: [] }))
@@ -91,34 +90,5 @@ RSpec.describe WebFindingsLookup do
       expect(body["model"]).to eq("claude-sonnet-5-5")
       expect(body["tools"]).to include(hash_including("name" => "web_search", "max_uses" => 3))
       expect(body.to_json).to include("Avery Blake", "Northwind Freight", "Harbor Logistics")
-    end
-
-    it "asks GPT-6.2 Sol, capping the response at 3 tool calls" do
-      key_test_setting("openai")
-      stub_request(:post, LlmSpecHelpers::OPENAI_URL).to_return(llm_answer("openai", { findings: [] }))
-
-      look_up
-
-      expect(WebMock).to have_requested(:post, LlmSpecHelpers::OPENAI_URL).with { |request|
-        body = JSON.parse(request.body)
-        body["model"] == "gpt-6.2-sol" && body["max_tool_calls"] == 3 && web_search_request?("openai", request)
-      }
-    end
-
-    # Gemini's Google Search takes no cap (https://ai.google.dev/gemini-api/docs/google-search), so
-    # the system instruction asking for at most 3 searches is the cap itself, the one thing in the
-    # request that limits them; this asserts it is sent there, with the stronger model and the tool.
-    it "asks Gemini 3.6 Flash with Google Search, its system instruction capping it at 3 searches" do
-      key_test_setting("gemini")
-      url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent"
-      stub_request(:post, url).to_return(llm_answer("gemini", { findings: [] }))
-
-      look_up
-
-      expect(WebMock).to have_requested(:post, url).with { |request|
-        instruction = JSON.parse(request.body).dig("systemInstruction", "parts").to_a.sum("") { _1["text"].to_s }
-        web_search_request?("gemini", request) && instruction.include?("at most 3 web searches")
-      }
-    end
-  end
+    end  end
 end
