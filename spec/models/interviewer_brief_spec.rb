@@ -52,15 +52,6 @@ RSpec.describe InterviewerBrief do
     expect(brief_request.with { _1.body.include?("conf.example.com/2026/talks/dispatch-at-scale") }).to have_been_made.twice
   end
 
-  it "is written without web findings while the LLM key can't search" do
-    Setting.current.update!(anthropic_key_can_search: "no")
-
-    profile_arrives
-
-    expect(profile.reload).to be_web_findings_skipped
-    expect(described_class.where(contact_profile: profile).map(&:interview)).to contain_exactly(proposed, scheduled)
-  end
-
   it "is written when the Contact is put on a proposed or scheduled Interview later" do
     profile_arrives
     later = Interview.create!(opportunity:, kind: :onsite, status: :proposed)

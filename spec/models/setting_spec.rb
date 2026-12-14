@@ -1,15 +1,15 @@
 require "rails_helper"
 
 RSpec.describe Setting do
-  it "keeps each provider's API key encrypted" do
+  it "keeps the LLM API key encrypted" do
     setting = Setting.current
     expect(setting).to have_attributes(new_record?: true, llm_model: "claude-haiku-5-5", llm_provider: "anthropic")
 
-    setting.update!(openai_api_key: " sk-openai-secret \n", llm_model: "gpt-6-luna")
+    setting.update!(anthropic_api_key: " sk-ant-secret \n")
 
-    expect(Setting.current.reload).to have_attributes(openai_api_key: "sk-openai-secret", llm_provider: "openai")
-    expect(Setting.current.llm_key).to eq("sk-openai-secret")
-    expect(Setting.connection.select_value("SELECT openai_api_key FROM settings")).not_to include("sk-openai")
+    expect(Setting.current.reload).to have_attributes(anthropic_api_key: "sk-ant-secret")
+    expect(Setting.current.llm_key).to eq("sk-ant-secret")
+    expect(Setting.connection.select_value("SELECT anthropic_api_key FROM settings")).not_to include("sk-ant")
   end
 
   describe "Quiet periods" do
@@ -46,13 +46,12 @@ RSpec.describe Setting do
   end
 
   it "copies itself, unsaved, with another model in use, counting a key it can't decrypt as not saved" do
-    Setting.current.update!(openai_api_key: "sk-openai-secret", anthropic_api_key: "sk-ant-secret")
+    Setting.current.update!(anthropic_api_key: "sk-ant-secret")
+
+    expect(Setting.current.reload.with_model("claude-haiku-5-5"))
+      .to have_attributes(new_record?: true, llm_model: "claude-haiku-5-5", anthropic_api_key: "sk-ant-secret")
+
     Setting.connection.execute("UPDATE settings SET anthropic_api_key = 'not encrypted with these keys'")
-
-    copy = Setting.current.reload.with_model("gpt-6-luna")
-
-    expect(copy).to have_attributes(new_record?: true, llm_model: "gpt-6-luna", openai_api_key: "sk-openai-secret",
-                                    anthropic_api_key: nil)
-    expect(Setting.current.reload.llm_model).to eq("claude-haiku-5-5")
+    expect(Setting.current.reload.with_model("claude-haiku-5-5").anthropic_api_key).to be_nil
   end
 end

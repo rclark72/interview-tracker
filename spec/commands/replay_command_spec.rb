@@ -92,12 +92,12 @@ RSpec.describe "bin/rails replay" do
     after { Setting.delete_all }
 
     it "uses the model in use and its key" do
-      Setting.create!(llm_model: "gpt-6-luna")
+      Setting.create!(llm_model: "claude-haiku-5-5")
 
-      output, status = replay(@dir)
+      output, status = replay(@dir, "--fresh")
 
       expect(status.exitstatus).to eq(0), output
-      expect(output).to include("# Replay with gpt-6-luna", "LLM calls: 0 new, 0 reused, 3 failed", "no OpenAI key is saved")
+      expect(output).to include("# Replay with claude-haiku-5-5", "LLM calls: 0 new, 0 reused, 3 failed", "no Anthropic key is saved")
     end
   end
 end

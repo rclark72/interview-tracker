@@ -55,9 +55,10 @@ polls at once, wherever the app runs, and says so if setup hasn't finished.
 
 ## Settings
 
-Open `/settings` to save each Inbox's address and app password, test the connection, save an API
-key per LLM provider with the model in use (each key is tested when saved: one tiny call and one web
-search, with the fix named if it fails; Test again retries it), and set each Stage's Quiet period in days (Applied 30,
+Open `/settings` to save each Inbox's address and app password, test the connection, save the
+Anthropic API key (Claude Haiku 5.5 reads the mail; Anthropic only for now, [ADR 0005](docs/adr/0005-anthropic-only-for-now.md); the
+key is tested when saved: one tiny call and one web search, with the fix named if it fails; Test
+again retries it), and set each Stage's Quiet period in days (Applied 30,
 Screening 14, Interviewing 14, Offer 10 by default). Pick the time zone every date and time is shown
 in there too (Eastern by default). Saved secrets are never shown again, only replaced. Until setup
 finishes, a banner on every page counts the checklist's steps left and resumes it; no mail is read
@@ -68,7 +69,7 @@ connection succeeds.
 
 Each Company gets a Company profile looked up from the web when it is first seen: what it does,
 size, funding, links and its homepage's brand colour, from the LLM in use with web search (at most
-5 searches a lookup on Anthropic and OpenAI). Companies that existed before are looked up once when Sidekiq
+5 searches a lookup). Companies that existed before are looked up once when Sidekiq
 starts with the sync schedule on. Logos need a free Brandfetch client ID, saved in Settings; without
 one, Companies show their initials. See [ADR 0001](docs/adr/0001-company-profiles-from-the-web.md).
 Two Companies whose Company profiles give the same website or LinkedIn page, or where one's website
@@ -95,11 +96,9 @@ shows the Possible matches with This is them and None of these, which marks them
 Search again; a rejected URL is never offered for that person again. This is them, or "Paste their
 LinkedIn URL", looks up their profile in the background, deletes the Apify run once copied, and
 shows it folded under them as "LinkedIn profile", with Look up again and Not them. Once a Contact
-profile arrives, the stronger model of the LLM provider in use (Claude Sonnet 5.5, GPT-6.2 Sol or
-Gemini 3.6 Flash, on the same key) searches the web for their professional work, at most 3
+profile arrives, the stronger model (Claude Sonnet 5.5, on the same key) searches the web for their professional work, at most 3
 searches, and keeps each finding whose source names both them and their Company, for the
-Interviewer briefs. Look up again replaces the findings; a key that can't search finds nothing,
-and while the LLM key is failing the findings wait for it. Then the same model writes an Interviewer
+Interviewer briefs. Look up again replaces the findings, and while the LLM key is failing the findings wait for it. Then the same model writes an Interviewer
 brief for each proposed or scheduled Interview they are on (and for one they are put on later):
 who they are, common ground with the Owner profile, what they are likely to probe (screening
 topics for a recruiter) and openers, linking each bullet based on a web finding to its source. It

@@ -4,14 +4,13 @@
 # again or say "Not them".
 class ContactProfile < ApplicationRecord
   # Web findings (section 6), looked up after the profile arrives (WebFindingsLookup):
-  # looking_up, found, skipped while the LLM key in use can't search (no warning), waiting_for_key
+  # looking_up, found, waiting_for_key
   # while no LLM key is saved or it is failing (LlmKeyCatchUpJob), or failed; nil when never looked
   # up, as in the Demo (section 11). Each lookup starts by clearing what an earlier one kept, so
   # they are replaced on Look up again even when the new one ends with none.
-  WEB_FINDINGS_STATUSES = { looking_up: "looking_up", found: "found", skipped: "skipped",
-                            waiting_for_key: "waiting_for_key", failed: "failed" }.freeze
+  WEB_FINDINGS_STATUSES = { looking_up: "looking_up", found: "found", waiting_for_key: "waiting_for_key", failed: "failed" }.freeze
   # What a refusal of the LLM key in use (LlmKey#refusal, LlmClient::Failed#refusal) does to them.
-  WEB_FINDINGS_HELD_BACK = { not_saved: :waiting_for_key, failing: :waiting_for_key, cant_search: :skipped }.freeze
+  WEB_FINDINGS_HELD_BACK = { not_saved: :waiting_for_key, failing: :waiting_for_key }.freeze
   # Cleared with the LinkedIn facts when a new URL is pasted (assign_url).
   WEB_FINDINGS = %w[web_findings web_findings_status].freeze
 
@@ -145,7 +144,7 @@ class ContactProfile < ApplicationRecord
   end
 
   # Holds its web findings back, with no call, for refusal (WEB_FINDINGS_HELD_BACK): they wait
-  # for the key, or are skipped while it can't search. Returns nil when there is no refusal.
+  # for the key. Returns nil when there is no refusal.
   def web_findings_held_back!(refusal)
     update!(web_findings_status: WEB_FINDINGS_HELD_BACK.fetch(refusal)) if refusal
   end

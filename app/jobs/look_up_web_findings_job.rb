@@ -1,10 +1,8 @@
 # Looks up one Contact profile's web findings (WebFindingsLookup; docs/contact-profiles-spec.md
 # section 6), like LookUpCompanyProfileJob for Company profiles, through the LLM key in use
 # (KeyStatus#use), checked again first: with no key saved, or while it is failing, the findings wait with no call, and catch up
-# once the key passes a test (LlmKeyCatchUpJob); while it is known not to search they are skipped,
-# with no warning anywhere but Settings. A call refused because of the key has marked it failing,
-# and the findings wait too; a search refused for want of billing has marked it
-# unable to search, and they are skipped (ContactProfile#web_findings_held_back! either way).
+# once the key passes a test (LlmKeyCatchUpJob). A call refused because of the key has marked it
+# failing, and the findings wait too (ContactProfile#web_findings_held_back!).
 # Anything else is tried a few more times, then the findings failed. The lookup started by clearing
 # what was found before (ContactProfile#look_up_web_findings_later), so none of these leaves old
 # findings. Each outcome then writes the Contact's Interviewer briefs (section 7). Never in the
@@ -23,8 +21,8 @@ class LookUpWebFindingsJob < ApplicationJob
     write_briefs_after(profile)
   end
 
-  # Its Interviewer briefs are written next (section 7), whatever was found: none while the key
-  # can't search, and those that wait for the key wait too.
+  # Its Interviewer briefs are written next (section 7), whatever was found; those that wait for
+  # the key wait too.
   def self.write_briefs_after(profile)
     InterviewerBriefs.write_later(profile) if ContactProfile.exists?(profile.id)
   end

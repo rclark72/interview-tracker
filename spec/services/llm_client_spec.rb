@@ -20,16 +20,6 @@ RSpec.describe LlmClient do
     expect(body.to_json).to include("Read this.", "An email")
   end
 
-  it "switches provider with the model in Settings" do
-    setting = Setting.current
-    setting.update!(llm_model: "gpt-6-luna", openai_api_key: "sk-openai-spec")
-    stub_request(:post, "https://api.openai.com/v1/responses").to_return(status: 401, body: "{}")
-
-    expect { described_class.new(setting:).call(instructions: "x", input: "y", schema:) }.to raise_error(described_class::Failed)
-    expect(WebMock).to have_requested(:post, "https://api.openai.com/v1/responses")
-      .with(headers: { "Authorization" => "Bearer sk-openai-spec" }) { |request| JSON.parse(request.body).dig("reasoning", "effort") == "low" }
-  end
-
   it "refuses to call without a key for the model in use" do
     expect { described_class.new(setting: Setting.current).call(instructions: "x", input: "y", schema:) }
       .to raise_error(described_class::NotSetUp, /Anthropic/)

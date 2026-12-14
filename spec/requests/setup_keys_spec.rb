@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The checklist's key steps: provider choices, "Where do I find this?" open above the fields, and
+# The checklist's key steps: "Where do I find this?" open above the fields, and
 # Save and test running the same tests as Settings (#118, #119). The test services are stubbed:
 # their own specs cover each outcome, and spec/requests/*key_tests_spec.rb its copy.
 RSpec.describe "Setup checklist keys", type: :request do
@@ -19,36 +19,16 @@ RSpec.describe "Setup checklist keys", type: :request do
       allow(LlmKeyTest).to receive(:call) { |provider| LlmKeyTest::Result.new(provider:, outcome: :works) }
     end
 
-    it "offers each provider with its model and two-month cost, and opens the help above the key" do
+    it "names the model and its two-month cost, and opens the help above the key" do
       get setup_path
 
-      expect(open_step.css(".setup-choice .setup-opt").map { _1.text.squish }).to eq([
-        "Anthropic Claude Haiku 5.5, about $1.60 for two months",
-        "OpenAI GPT-6 Luna, about $1.60 for two months",
-        "Gemini Gemini 3.5 Flash-Lite, about $3 for two months"
-      ])
+      expect(open_step.text.squish).to include("Claude Haiku 5.5, about $1.60 for two months")
+      expect(open_step.css(".setup-choice")).to be_empty
       expect(help["open"]).not_to be_nil
       expect(help.at_css("summary").text).to eq("Where do I find this?")
       expect(help.css("a").map { [ _1.text, _1["href"] ] }).to include([ "Open API keys", "https://platform.claude.com/keys/api-keys" ])
       expect(open_step.at_css("label[for=setup_llm_key]").text).to eq("Anthropic API key")
       expect(open_step.css("details.setup-help, #setup_llm_key").map(&:name)).to eq(%w[details input])
-    end
-
-    it "sets the model in use when the owner chooses a provider" do
-      patch setup_llm_path, params: { provider: "gemini" }
-      show_checklist
-
-      expect(Setting.current.llm_model).to eq("gemini-3.5-flash-lite")
-      expect(open_step.at_css("label[for=setup_llm_key]").text).to eq("Gemini API key")
-      expect(help.text.squish).to include("On the free tier, Google may use and have reviewers read the emails sent through this key; billing stops that.")
-    end
-
-    it "keeps the model picked in Settings when the owner saves a key for the provider already in use" do
-      Setting.current.update!(llm_model: "gemini-3.1-flash-lite")
-
-      patch setup_llm_path, params: { provider: "gemini", key: "AIza-typed" }
-
-      expect(Setting.current).to have_attributes(llm_model: "gemini-3.1-flash-lite", gemini_api_key: "AIza-typed")
     end
 
     it "saves and tests the key, shows the result below it, and shows it as saved" do

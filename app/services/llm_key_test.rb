@@ -1,13 +1,12 @@
 # Tests one provider's saved LLM key (onboarding spec, section 5): one tiny structured call to the
 # model through the extraction path (LlmClient), then one call allowed a single web search, the
 # way Company profile lookups search. Each is reported separately, so a key that reads mail but
-# can't search still counts as working. Neither call is retried: the owner is waiting.
+# whose search failed still counts as working. Neither call is retried: the owner is waiting.
 class LlmKeyTest
-  # Every outcome, with its tone: ok works; warn reads mail but can't search, or may pass in a
-  # minute; bad needs a fix. Settings shows each in its tone's colour.
+  # Every outcome, with its tone: ok works; warn reads mail but the search failed, or may pass in
+  # a minute; bad needs a fix. Settings shows each in its tone's colour.
   OUTCOMES = {
     works: :ok,
-    cant_search: :warn,    # reads mail; the search was refused for billing (a free Gemini key)
     search_failed: :warn,  # reads mail; the search failed for another reason, kept as the reason
     rate_limited: :warn,   # any 429 that isn't no credits
     no_network: :warn,     # the provider couldn't be reached

@@ -1,14 +1,8 @@
 # Stubs the LLM provider's HTTP API with WebMock, from answers recorded in spec/fixtures/files/llm.
 module LlmSpecHelpers
   ANTHROPIC_URL = "https://api.anthropic.com/v1/messages".freeze
-  OPENAI_URL = "https://api.openai.com/v1/responses".freeze
-  GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent".freeze
   # Each provider's endpoint, and the model and key its key test specs save.
-  KEY_TESTS = {
-    "anthropic" => { url: ANTHROPIC_URL, model: "claude-haiku-5-5", key: "sk-ant-spec" },
-    "openai" => { url: OPENAI_URL, model: "gpt-6-luna", key: "sk-openai-spec" },
-    "gemini" => { url: GEMINI_URL, model: "gemini-3.5-flash-lite", key: "gem-spec" }
-  }.freeze
+  KEY_TESTS = { "anthropic" => { url: ANTHROPIC_URL, model: "claude-haiku-5-5", key: "sk-ant-spec" } }.freeze
 
   def llm_setting(model: "claude-haiku-5-5", key: "sk-ant-spec")
     Setting.current.tap { |setting| setting.update!(llm_model: model, anthropic_api_key: key) }
@@ -72,45 +66,22 @@ module LlmSpecHelpers
     { status: 200, headers: { "Content-Type" => "application/json" }, body: }
   end
 
-  def web_search_request?(provider, request)
-    tools = Array(JSON.parse(request.body)["tools"])
-    case provider
-    when "anthropic" then tools.any? { _1["type"].to_s.start_with?("web_search") }
-    when "openai" then tools.any? { _1["type"] == "web_search" }
-    when "gemini" then tools.any? { _1.key?("google_search") }
-    end
+  def web_search_request?(_provider, request)
+    Array(JSON.parse(request.body)["tools"]).any? { _1["type"].to_s.start_with?("web_search") }
   end
 
   private
 
-  # Each provider's error body: https://platform.claude.com/docs/en/api/errors,
-  # https://developers.openai.com/api/docs/guides/error-codes, https://ai.google.dev/gemini-api/docs/api-errors
-  def llm_error_body(provider, status_code, message:, type: nil, code: nil, status: nil)
-    case provider
-    when "anthropic" then { type: "error", error: { type:, message: }, request_id: "req_spec" }
-    when "openai" then { error: { message:, type:, param: nil, code: } }
-    when "gemini" then { error: { code: status_code, message:, status: } }
-    end.to_json
+  # The provider's error body: https://platform.claude.com/docs/en/api/errors
+  def llm_error_body(_provider, _status_code, message:, type: nil)
+    { type: "error", error: { type:, message: }, request_id: "req_spec" }.to_json
   end
 
   def llm_ok_body(provider) = llm_answer_body(provider, { ok: true })
 
-  # Each provider's plain answer with answer as its structured output: Anthropic's messages
-  # (anthropic_body), OpenAI's responses (https://developers.openai.com/api/reference/resources/responses/methods/create)
-  # and Gemini's generateContent (https://ai.google.dev/api/generate-content).
-  def llm_answer_body(provider, answer)
-    case provider
-    when "anthropic" then anthropic_body(answer)
-    when "openai"
-      { id: "resp_spec", object: "response", status: "completed", model: "gpt-6-luna",
-        output: [ { type: "message", id: "msg_spec", status: "completed", role: "assistant",
-                    content: [ { type: "output_text", text: answer.to_json, annotations: [] } ] } ],
-        usage: { input_tokens: 20, output_tokens: 5, total_tokens: 25 } }.to_json
-    when "gemini"
-      { candidates: [ { content: { role: "model", parts: [ { text: answer.to_json } ] }, finishReason: "STOP" } ],
-        usageMetadata: { promptTokenCount: 20, candidatesTokenCount: 5, totalTokenCount: 25 } }.to_json
-    end
-  end
+  # The provider's plain answer with answer as its structured output: Anthropic's messages
+  # (anthropic_body).
+  def llm_answer_body(_provider, answer) = anthropic_body(answer)
 end
 
 # What every provider's key test spec checks: each row's outcome (what the tiny structured call

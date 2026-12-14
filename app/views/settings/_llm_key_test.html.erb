@@ -7,14 +7,6 @@
   <% case result.outcome %>
   <% when :works %>
     <b>Works.</b> Reading mail and searching the web for Company profiles both passed.
-  <% when :cant_search %>
-    <b>Works for reading your mail.</b> Company profiles need billing on this key.
-    <% if provider == "gemini" %>
-      On the free tier, Google may use these emails to improve its products, and its reviewers may
-      read them. Turn on billing to stop that.
-    <% end %>
-    <%= llm_key_test_link(provider, :billing) %><br>
-    <span class="sm">You can carry on: Companies will show without a profile until billing is on.</span>
   <% when :search_failed %>
     <b>Works for reading your mail.</b> The web search test failed (<%= reason %>); Company profiles will retry later.
   <% when :wrong_key, :no_credits %>

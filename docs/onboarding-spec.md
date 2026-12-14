@@ -98,18 +98,17 @@ Wording is the prototype's unless this section says otherwise.
 **Steps**
 - **Time zone**: preselected from the browser, saved on Continue.
 - **Your mail and what it costs**: the prototype's three facts (mail is only read; the filter on
-  this computer sets aside about 4 in 10 emails; the rest go to the chosen LLM, which sees them),
+  this computer sets aside about 4 in 10 emails; the rest go to Anthropic's Claude, which sees them),
   the Brandfetch line, then a table captioned "What reading two months of mail cost on a real inbox
-  of 2,500 emails": Claude Haiku 5.5 or GPT-6 Luna **about $1.60**; Gemini Flash-Lite **about $3**;
+  of 2,500 emails": Claude Haiku 5.5 **about $1.60**;
   after that **about 40¢ per 1,000 new emails, plus about 2¢ per new Company**. "Got it" marks it
   done. These figures are measured, not computed
   ([first Backfill](https://github.com/rclark72/interview-tracker/issues/107),
   [Company profile lookups](https://github.com/rclark72/interview-tracker/issues/112)); a comment
   beside the copy cites both.
-- **LLM key**: provider choices, each showing its model and two-month cost: Anthropic, Claude Haiku
-  5.5, about $1.60; OpenAI, GPT-6 Luna, about $1.60; Gemini, Gemini 3.5 Flash-Lite, about $3.
-  Choosing one sets the model in use; Settings keeps the full model picker. Then the key field and
-  **Save and test** (section 5).
+- **LLM key**: the model and its two-month cost, "Claude Haiku 5.5, about $1.60 for two months".
+  Anthropic is the only provider for now, with no provider or model to pick
+  (`docs/adr/0005-anthropic-only-for-now.md`). Then the key field and **Save and test** (section 5).
 - **First Inbox**: provider choices from `Inbox::PROVIDERS`, then the provider's warning before the
   fields (section 5), then address and app password (plus server fields for Other), then **Save and
   test**.
@@ -118,7 +117,7 @@ Wording is the prototype's unless this section says otherwise.
 
 **"Where do I find this?"** Short numbered steps with deep links to the provider's own pages, no
 screenshots.
-- Anthropic, OpenAI, Gemini, Gmail, Fastmail and Brandfetch: the prototype's `LLM_HELP` and
+- Anthropic, Gmail, Fastmail and Brandfetch: the prototype's `LLM_HELP` and
   `INBOX_HELP`.
 - Yahoo: "Turn on 2-Step Verification, then open Account Security, External connections, Create
   app password." Link `login.yahoo.com/account/security`; note to use a browser that has been
@@ -130,8 +129,6 @@ screenshots.
   Application-Specific Password in Zoho Accounts, Security."
 - Other: the existing note, "Use the server, port and app password your mail provider gives for
   IMAP."
-- Gemini adds one line: on the free tier Google may use and have reviewers read the emails sent
-  through the key; billing stops that.
 - The help links in #113 and the research doc are the sources; keep them in a comment beside the
   copy.
 
@@ -142,22 +139,17 @@ Source: [Dead ends](https://github.com/rclark72/interview-tracker/issues/110), c
 
 - Saving an LLM key, an Inbox password or a Brandfetch client ID runs its test straight away, in
   the checklist and in Settings alike. **Test again** stays. A key that fails is still saved.
-- Results show below the fields: green (works), amber (works for mail but can't search; rate
+- Results show below the fields: green (works), amber (works for mail but the search failed; rate
   limited), pink (wrong key, no credits, login refused, Brandfetch rejected). Every failure names
   the fix with a deep link and ends "Saved anyway, so you can Test again without pasting it."
 
-**LLM key test**: one tiny structured call to the chosen model through the extraction path, plus
+**LLM key test**: one tiny structured call to the model in use through the extraction path, plus
 one call with a single web search, reported separately. Outcomes:
 - Works.
-- Works but can't search, because of billing (for example a free Gemini key): amber, "Works for
-  reading your mail. Company profiles need billing on this key." For Gemini it adds "On the free
-  tier, Google may use these emails to improve its products, and its reviewers may read them. Turn
-  on billing to stop that." Never blocks setup.
 - Search failed for another reason: amber, "Works for reading your mail. The web search test
   failed ({reason}); Company profiles will retry later."
 - Wrong key (401).
-- No credits: Anthropic 402 `billing_error`; OpenAI 429 `credit_balance_exhausted`. Never shown as
-  a rate limit.
+- No credits: Anthropic 402 `billing_error`. Never shown as a rate limit.
 - Rate limited (any other 429): amber.
 - No network: "Couldn't reach {provider}. Check this computer is online, then Test again."
 
@@ -209,8 +201,6 @@ Source: [Dead ends](https://github.com/rclark72/interview-tracker/issues/110).
 - When it passes again: unprocessed Emails are extracted, and lookups that failed because of the
   key are retried ("nothing reliable was found" is left alone). Once search passes, every Company
   without a profile is looked up.
-- While the key in use is known not to search, lookups are skipped and the Company shows "Company
-  profile needs billing on your Gemini key" with a link to the key, no Flag.
 
 ## 8. Demo
 
@@ -269,10 +259,10 @@ Existing conventions hold: WebMock blocks the network, `FakeImap` stands in thro
 - System specs only need the "works" responses; every failure is covered below.
 
 **Key tests**
-- LLM: one table-driven service spec per provider (Anthropic, OpenAI, Gemini). WebMock returns a
-  status and body for each outcome: works, can't search, wrong key, no credits, rate limited; no
+- LLM: one table-driven service spec for Anthropic's key. WebMock returns a
+  status and body for each outcome: works, search failed, wrong key, no credits, rate limited; no
   network is `to_timeout` or `to_raise(SocketError)`. The spec asserts the outcome, not the copy.
-- Error fixtures are hand-written from each provider's error docs, with the doc URL in a comment
+- Error fixtures are hand-written from the provider's error docs, with the doc URL in a comment
   beside each, since real no-credit or free-tier accounts can't be kept for recording.
 - Inboxes: `FakeImap`'s `refuse_login:` gets a table of each `Inbox::PROVIDERS` provider's real NO
   text, plus a connect-level failure for no network. One table-driven `InboxConnectionTest` spec

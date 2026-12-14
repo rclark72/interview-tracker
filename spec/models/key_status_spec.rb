@@ -56,15 +56,6 @@ RSpec.describe KeyStatus do
                        .tap { _1.blamed = LlmKey.refused!(_1) }
     end
 
-    it "holds a lookup back while the key can't search, and blames the key for a search refused for billing" do
-      llm_setting
-      key.use(:lookup, hold_back:) { raise refused(:cant_search) }
-      key.use(:lookup, hold_back:) { raise "never called" }
-
-      expect(holds).to eq([ [ :cant_search, nil ], [ :cant_search, nil ] ])
-      expect(key.allows?(:extraction)).to be(true)
-    end
-
     it "blames only the key that made a refused call, and raises a refusal of a key replaced since" do
       llm_setting
 

@@ -1,11 +1,9 @@
 # Looks up one Company's Company profile (CompanyProfileLookup). A failed call is tried a few
 # more times, then the profile says why it has nothing. The call is made through the LLM key in use
 # (KeyStatus#use), checked again as it may have changed since the lookup was queued: with no key
-# saved, while it is failing or while it is known not to search, the lookup is held back with no
-# call (CompanyProfile.held_back!). A call refused because of the key (wrong key or no credits) has
-# marked the key failing and stops at once, with the profile failed because of the key, to be tried
-# again once the key is fixed. A search refused for want of billing (a Gemini key without it) has
-# marked the key unable to search, and the lookup is skipped, not failed.
+# saved or while it is failing, the lookup is held back with no call (CompanyProfile.held_back!). A
+# call refused because of the key (wrong key or no credits) has marked the key failing and stops at
+# once, with the profile failed because of the key, to be tried again once the key is fixed.
 class LookUpCompanyProfileJob < ApplicationJob
   ATTEMPTS = 3
 
