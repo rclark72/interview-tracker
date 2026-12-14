@@ -55,6 +55,8 @@ Rails.application.routes.draw do
       # A Contact's parts in the People list: set by hand, which locks them (update), or unlocked.
       resources :parts, only: %i[update destroy], param: :contact_id
       resource :notes, only: :update
+      # What's next: Add a follow-up (create); Done, Not needed and Reopen (update, by state).
+      resources :follow_ups, only: %i[create update]
       # Names the Company while it is still unknown.
       resource :company, only: :update
       # A hand merge: pick the other one, then confirm what the Merge keeps.

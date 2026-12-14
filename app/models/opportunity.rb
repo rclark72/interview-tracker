@@ -132,6 +132,11 @@ class Opportunity < ApplicationRecord
     Stage::CAN_GO_QUIET.include?(stage) && next_follow_up.nil? && next_interview.nil?
   end
 
+  # Its open Follow-ups for What's next: soonest due first, undated ones last.
+  def open_follow_ups
+    follow_ups.open.includes(:email, :interview).order(Arel.sql("due_on IS NULL"), :due_on, :id)
+  end
+
   # Its open Deadline Follow-ups, soonest first.
   def open_deadlines
     follow_ups.open.deadline.order(:due_on, :id)

@@ -21,6 +21,21 @@ module OpportunitiesHelper
     [ interview.kind.humanize, interview.status, time ].compact.join(" · ")
   end
 
+  # Where a Follow-up came from: the Email that asked (a link to it among the Conversations), the
+  # Interview it is for, or the owner.
+  def follow_up_source(follow_up)
+    if follow_up.from_email? && follow_up.email
+      safe_join([ "from ", link_to(follow_up.email.subject.presence || "(no subject)", "##{dom_id(follow_up.email)}") ])
+    elsif follow_up.from_interview? && follow_up.interview
+      "for #{interview_title(follow_up.interview)}"
+    else
+      "added by you"
+    end
+  end
+
+  # A Follow-up's due date as the owner reads it: "due Thu 10 Dec".
+  def follow_up_due(date) = "due #{date.strftime("%a %-d %b")}"
+
   # When an Interview is, or was, as the owner reads it: "Wed 9 Dec, 1:00 PM".
   def interview_time(time)
     time.in_time_zone.strftime("%a %-d %b, %-I:%M %p")

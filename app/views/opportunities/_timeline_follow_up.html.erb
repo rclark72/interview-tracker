@@ -3,3 +3,5 @@
 <% if item.closed_by_email %>
   <span class="mute sm">closed by <%= link_to item.closed_by_email.subject.presence || "(no subject)", "##{dom_id(item.closed_by_email)}" %></span>
 <% end %>
+<%= button_to "Reopen", opportunity_follow_up_path(item.opportunity_id, item), method: :patch,
+      params: { state: "open" }, form_class: "inline", class: "link sm" %>
