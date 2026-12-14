@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # What's next on Home (release one spec, section 12): the week strip's Follow-ups and each card's
-# next Interview, else next Follow-up, else Waiting on them.
+# next Interview, else next Follow-up, else waiting on the other side ("Waiting on them").
 RSpec.describe "What's next on Home", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 

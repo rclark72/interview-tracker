@@ -133,4 +133,19 @@ RSpec.describe FollowUp do
 
     expect { opportunity.destroy! }.to change(described_class, :count).by(-1)
   end
+
+  describe "overdue" do
+    let(:today) { Date.new(2026, 12, 8) }
+
+    it "is an open Follow-up due before today" do
+      late = opportunity.follow_ups.add_by_hand!(what: "Send portfolio", due_on: today - 1)
+      due_today = opportunity.follow_ups.add_by_hand!(what: "Send references", due_on: today)
+      undated = opportunity.follow_ups.add_by_hand!(what: "Read the blog", due_on: nil)
+      closed = opportunity.follow_ups.add_by_hand!(what: "Book the call", due_on: today - 2).tap(&:done!)
+
+      expect(late.overdue?(today)).to be(true)
+      expect([ due_today, undated, closed ].map { _1.overdue?(today) }).to all(be(false))
+      expect(FollowUp.overdue(today)).to eq([ late ])
+    end
+  end
 end

@@ -18,7 +18,9 @@ RSpec.describe "What's next on the Opportunity page", type: :request do
                                      due_on: Date.new(2026, 12, 9))
       opportunity.follow_ups.create!(kind: :reply_owed, source: :email, email: ask, what: "Send times for a call",
                                      due_on: Date.new(2026, 12, 7))
+      opportunity.follow_ups.create!(kind: :thank_you, source: :interview, interview:, what: "Thank the panel")
       opportunity.follow_ups.add_by_hand!(what: "Sent already", due_on: nil).done!
+      opportunity.follow_ups.create!(kind: :thank_you, source: :interview, interview:, what: "Thank Priya").done!
 
       get opportunity_path(opportunity)
 
@@ -26,14 +28,53 @@ RSpec.describe "What's next on the Opportunity page", type: :request do
       expect(items.map { _1.at_css(".grow").text.squish }).to eq([
         "Reply owed: Send times for a call from Times for a call? · due Mon 7 Dec",
         "Prep: Prepare for the technical for Technical · scheduled · Thu 10 Dec, 2:00 PM · due Wed 9 Dec",
-        "Own: Read the engineering blog added by you"
+        "Own: Read the engineering blog added by you",
+        "Thank-you: Thank the panel for Technical · scheduled · Thu 10 Dec, 2:00 PM"
       ])
       expect(items.first.at_css(".overdue").text).to eq("due Mon 7 Dec")
       expect(items[1].at_css(".overdue")).to be_nil
       expect(items.first.at_css("a")["href"]).to eq("#email_#{ask.id}")
       expect(items.first.css("button").map(&:text)).to eq([ "Done", "Not needed" ])
       expect(response.body).to include("Add a follow-up")
+      timeline = Nokogiri::HTML(response.body).css(".tl li").map { _1.text.squish }
+      expect(timeline).to include(a_string_including("Thank-you: Thank Priya done Reopen"))
     end
+  end
+
+  it "names the kind of source of a Follow-up whose Email or Interview is gone" do
+    ask = Email.create!(email_attributes(subject: "Times for a call?"))
+    interview = Interview.create!(opportunity:, kind: :technical, status: :scheduled, starts_at: 2.days.from_now)
+    opportunity.follow_ups.create!(kind: :reply_owed, source: :email, email: ask, what: "Send times for a call")
+    opportunity.follow_ups.create!(kind: :prep, source: :interview, interview:, what: "Prepare for the technical")
+    ask.destroy!
+    interview.destroy!
+
+    get opportunity_path(opportunity)
+
+    expect(Nokogiri::HTML(response.body).css(".nx-item .grow").map { _1.text.squish }).to eq([
+      "Reply owed: Send times for a call from an Email",
+      "Prep: Prepare for the technical for an Interview"
+    ])
+  end
+
+  it "offers no Add a follow-up or Reopen at a final Stage, and refuses both" do
+    rejected = Opportunity.start!(stage: "rejected", company: Company.create!(name: "Quarry Labs"))
+    closed = rejected.follow_ups.add_by_hand!(what: "Send portfolio", due_on: nil).tap(&:not_needed!)
+
+    get opportunity_path(rejected)
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css(".tl li:contains('Send portfolio')")).to be_present
+    expect(page.css("form[action='#{opportunity_follow_ups_path(rejected)}']")).to be_empty
+    expect(page.css("form[action='#{opportunity_follow_up_path(rejected, closed)}']")).to be_empty
+
+    post opportunity_follow_ups_path(rejected), params: { what: "Send references", due_on: "" }
+    expect(response).to redirect_to(opportunity_path(rejected))
+    expect(flash[:alert]).to be_present
+
+    patch opportunity_follow_up_path(rejected, closed), params: { state: "open" }
+    expect(response).to redirect_to(opportunity_path(rejected))
+    expect(flash[:alert]).to be_present
+    expect(rejected.follow_ups.reload.map(&:state)).to eq([ "not_needed" ])
   end
 
   it "adds an Own Follow-up by hand" do

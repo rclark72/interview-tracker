@@ -38,17 +38,8 @@ module HomeHelper
     "#{interview.kind.humanize} · #{interview.starts_at.strftime('%a %-d %b, %-I:%M %p')}"
   end
 
-  def follow_up_overdue?(follow_up)
-    follow_up.due_on.present? && follow_up.due_on < Date.current
-  end
-
-  # A card's next Follow-up: what the owner owes, and when, or that it is overdue.
-  def follow_up_label(follow_up)
-    due = follow_up_overdue?(follow_up) ? "overdue" : follow_up.due_on&.strftime("%a %-d %b")
-    [ "You: #{follow_up.what}", due ].compact.join(" · ")
-  end
-
-  # Waiting on them, with the Quiet period counting down (release one spec, section 11).
+  # The card of an Opportunity waiting on the other side, with its Quiet period counting down
+  # (release one spec, section 11). "Waiting on them" is the spec's own copy.
   def waiting_label(countdown)
     return "Waiting on them" unless countdown
 
