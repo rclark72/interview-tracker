@@ -25,7 +25,9 @@ RSpec.describe "What's next on Home", type: :request do
       interviewing.follow_ups.add_by_hand!(what: "Read the paper", due_on: today + 1)
       Interview.create!(opportunity: interviewing, kind: :technical, status: :scheduled,
                         starts_at: Time.zone.local(2026, 12, 11, 14))
-      waiting = opportunity("offer", "Glasshouse")
+      waiting = Opportunity.start!(stage: "offer", company: Company.create!(name: "Glasshouse"),
+                                   role_title: "Glasshouse role", at: Time.zone.local(2026, 11, 20, 9))
+      waiting.emails << Email.create!(email_attributes(sent_at: Time.zone.local(2026, 12, 5, 9)))
       waiting.follow_ups.add_by_hand!(what: "Say thanks", due_on: today - 3).done!
       opportunity("prospect", "Lumen")
 
@@ -38,7 +40,7 @@ RSpec.describe "What's next on Home", type: :request do
       expect(card("Quarry Labs").at_css(".nl.you.late").text).to eq("You: Send the references · overdue")
       expect(card("Northwind Freight").at_css(".nl.you:not(.late)").text).to eq("You: Book the call · Thu 10 Dec")
       expect(card("Orbit Works").at_css(".nl.int").text).to start_with("Technical · Fri 11 Dec")
-      expect(card("Glasshouse").at_css(".nl.them").text).to eq("Waiting on them")
+      expect(card("Glasshouse").at_css(".nl.them").text).to eq("Waiting on them · quiet since 5 Dec, Ghosted on 15 Dec")
       expect(card("Lumen").at_css(".nl")).to be_nil
     end
   end
