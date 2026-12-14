@@ -12,7 +12,7 @@ class StageBoard
     open + [ closed ]
   end
 
-  # The Quiet period counting down on a card that is waiting on them, else nil.
+  # The Quiet period counting down on the card of an Opportunity waiting on the other side, else nil.
   def countdown(opportunity)
     @countdowns ||= QuietPeriod.countdowns(opportunities)
     @countdowns[opportunity.id]

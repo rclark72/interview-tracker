@@ -8,6 +8,8 @@ class FollowUp < ApplicationRecord
   KINDS = { reply_owed: "reply_owed", deadline: "deadline", prep: "prep", thank_you: "thank_you", own: "own" }.freeze
   SOURCES = { email: "email", interview: "interview", by_hand: "by_hand" }.freeze
   STATES = { open: "open", done: "done", not_needed: "not_needed" }.freeze
+  # The kinds that are asks (the asks scope).
+  ASK_KINDS = %w[reply_owed deadline].freeze
 
   # Why a Follow-up closed. Everything but by_hand is an automatic close.
   CLOSED_REASONS = %w[
@@ -30,9 +32,11 @@ class FollowUp < ApplicationRecord
   validates :interview, presence: true, if: :from_interview?, on: :create
 
   scope :closed, -> { where.not(state: :open) }
+  # Open and due before today.
+  scope :overdue, ->(today = Date.current) { open.where(due_on: ...today) }
   # The owner's asks: a reply or a Deadline the other side is waiting on. Open ones pause the
   # Quiet period.
-  scope :asks, -> { where(kind: %i[reply_owed deadline]) }
+  scope :asks, -> { where(kind: ASK_KINDS) }
   # Closed because something happened: mail, an Interview, a Stage, or the owner. The backfill
   # rule closing an ask that was already old says nothing happened, so it doesn't count.
   scope :closed_by_events, -> { closed.where.not(closed_reason: "stale_backfill") }
@@ -43,6 +47,13 @@ class FollowUp < ApplicationRecord
   end
 
   def closed? = !open?
+
+  def ask? = ASK_KINDS.include?(kind)
+
+  def overdue?(today = Date.current) = open? && due_on.present? && due_on < today
+
+  # Where it sorts among open Follow-ups: soonest due first, undated ones last.
+  def due_order = [ due_on ? 0 : 1, due_on&.jd.to_i, id ]
 
   def done! = close!(:done, reason: :by_hand)
 

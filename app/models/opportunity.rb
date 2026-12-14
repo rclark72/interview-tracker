@@ -122,19 +122,19 @@ class Opportunity < ApplicationRecord
 
   # The owner's open Follow-up due soonest. Reads loaded Follow-ups when they are loaded.
   def next_follow_up
-    follow_ups.select(&:open?).min_by { [ _1.due_on ? 0 : 1, _1.due_on&.jd.to_i, _1.id ] }
+    follow_ups.select(&:open?).min_by(&:due_order)
   end
 
   # Waiting on the other side (release one spec, section 11): open and past Prospect, with no open
   # Follow-up and no scheduled Interview ahead, so its Quiet period is what counts down. Computed,
-  # never stored.
-  def waiting_on_them?
+  # never stored; the one rule for it.
+  def waiting_on_the_other_side?
     Stage::CAN_GO_QUIET.include?(stage) && next_follow_up.nil? && next_interview.nil?
   end
 
-  # Its open Follow-ups for What's next: soonest due first, undated ones last.
+  # Its open Follow-ups for What's next, in the same order as next_follow_up.
   def open_follow_ups
-    follow_ups.open.includes(:email, :interview).order(Arel.sql("due_on IS NULL"), :due_on, :id)
+    follow_ups.open.includes(:email, :interview).sort_by(&:due_order)
   end
 
   # Its open Deadline Follow-ups, soonest first.

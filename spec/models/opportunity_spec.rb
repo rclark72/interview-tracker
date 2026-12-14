@@ -79,12 +79,14 @@ RSpec.describe Opportunity do
       follow_up(opportunity, due_on: Date.new(2026, 11, 1)).done!
       soonest = follow_up(opportunity, due_on: Date.new(2026, 11, 5))
       follow_up(opportunity, due_on: Date.new(2026, 11, 9))
+      follow_up(opportunity, due_on: nil)
 
       expect(opportunity.next_follow_up).to eq(soonest)
       expect(Opportunity.includes(:follow_ups).find(opportunity.id).next_follow_up).to eq(soonest)
+      expect(opportunity.open_follow_ups.first).to eq(soonest)
     end
 
-    it "is waiting on them past Prospect with no open Follow-up and no scheduled Interview ahead" do
+    it "is waiting on the other side past Prospect with no open Follow-up and no scheduled Interview ahead" do
       travel_to(now) do
         waiting = start(:screening)
         follow_up(waiting, due_on: Date.new(2026, 11, 1)).done!
@@ -94,8 +96,8 @@ RSpec.describe Opportunity do
           Interview.create!(opportunity: _1, kind: :technical, status: :scheduled, starts_at: now + 1.day)
         end
 
-        expect(waiting).to be_waiting_on_them
-        expect([ start(:prospect), start(:rejected), with_follow_up, with_interview ]).to all(satisfy { !_1.waiting_on_them? })
+        expect(waiting).to be_waiting_on_the_other_side
+        expect([ start(:prospect), start(:rejected), with_follow_up, with_interview ]).to all(satisfy { !_1.waiting_on_the_other_side? })
       end
     end
   end

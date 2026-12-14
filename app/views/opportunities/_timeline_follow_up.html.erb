@@ -1,7 +1,10 @@
-<%= item.kind.humanize %>: <%= item.what %>
+<%= follow_up_kind(item) %>: <%= item.what %>
 <span class="mute sm"><%= item.state.humanize(capitalize: false) %></span>
 <% if item.closed_by_email %>
   <span class="mute sm">closed by <%= link_to item.closed_by_email.subject.presence || "(no subject)", "##{dom_id(item.closed_by_email)}" %></span>
 <% end %>
-<%= button_to "Reopen", opportunity_follow_up_path(item.opportunity_id, item), method: :patch,
-      params: { state: "open" }, form_class: "inline", class: "link sm" %>
+<%# At a final Stage every Follow-up stays closed (release one spec, section 10). %>
+<% unless item.opportunity.final? %>
+  <%= button_to "Reopen", opportunity_follow_up_path(item.opportunity_id, item), method: :patch,
+        params: { state: "open" }, form_class: "inline", class: "link sm" %>
+<% end %>

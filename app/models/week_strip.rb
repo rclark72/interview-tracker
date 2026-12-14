@@ -14,7 +14,7 @@ class WeekStrip
 
   # Open Follow-ups due before today, the oldest first.
   def overdue
-    follow_ups.where(due_on: ...@today).to_a
+    follow_ups.overdue(@today).to_a
   end
 
   def days

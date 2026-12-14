@@ -12,7 +12,7 @@ RSpec.describe QuietPeriod do
   end
 
   def countdown(opportunity, at: now)
-    described_class.new(opportunity).countdown(at)
+    travel_to(at) { described_class.new(opportunity).countdown }
   end
 
   describe "#countdown" do

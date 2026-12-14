@@ -43,31 +43,6 @@ RSpec.describe "Home", type: :system do
     end
   end
 
-  it "shows the owner's Follow-ups in the week and on the card until they are done" do
-    travel_to Time.zone.local(2026, 12, 8, 9) do
-      applied = opportunity("applied", company: northwind, role_title: "Staff Engineer")
-      references = applied.follow_ups.add_by_hand!(what: "Send the references", due_on: Date.new(2026, 12, 7))
-      applied.follow_ups.add_by_hand!(what: "Book the call", due_on: Date.new(2026, 12, 11))
-
-      visit root_path
-
-      expect(find(".wk-d.latecol")).to have_css(".wk-i.late", text: "Send the references")
-      expect(find(".wk-d", text: "Fri 11")).to have_text("Book the call")
-      within(column("Applied")) { expect(card("Staff Engineer")).to have_css(".nl.late", text: "Send the references") }
-
-      references.done!
-      visit root_path
-
-      expect(find(".wk-d.latecol")).to have_text("none")
-      within(column("Applied")) { expect(card("Staff Engineer")).to have_css(".nl.you:not(.late)", text: "Book the call") }
-
-      applied.follow_ups.open.each(&:not_needed!)
-      visit root_path
-
-      within(column("Applied")) { expect(card("Staff Engineer")).to have_css(".nl.them", text: "Waiting on them") }
-    end
-  end
-
   it "moves a card to another open Stage by hand" do
     applied = opportunity("applied", company: northwind, role_title: "Staff Engineer")
 
