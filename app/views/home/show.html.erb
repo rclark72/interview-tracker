@@ -18,7 +18,11 @@
 <section class="week" aria-label="This week">
   <div class="wk-d latecol">
     <div class="wk-h">Overdue</div>
-    <span class="sm mute">none</span>
+    <% overdue = @week.overdue %>
+    <% overdue.each do |follow_up| %>
+      <%= render "week_follow_up", follow_up:, late: true %>
+    <% end %>
+    <% if overdue.empty? %><span class="sm mute">none</span><% end %>
   </div>
   <% @week.days.each do |day| %>
     <div class="wk-d <%= "today" if day.today? %>">
@@ -28,6 +32,9 @@
           <b><%= interview.opportunity.display_name %></b><br>
           <%= interview.starts_at.strftime("%-I:%M %p") %> · <%= interview.kind.humanize %>
         </div>
+      <% end %>
+      <% day.follow_ups.each do |follow_up| %>
+        <%= render "week_follow_up", follow_up:, late: false %>
       <% end %>
     </div>
   <% end %>
