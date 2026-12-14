@@ -179,6 +179,13 @@ img.pm-av { object-fit: cover; }
 .rc .fold form { display: grid; gap: 4px; margin-top: 4px; }
 .rc .fold select { max-width: 100%; width: 100%; }
 
+/* What's next: the owner's open Follow-ups, each with Done and Not needed, then Add a follow-up. */
+.nx-item { display: flex; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.nx-item:first-child { border-top: 0; }
+.overdue { color: var(--hot); font-weight: 600; }
+.nx-add { margin-top: 8px; }
+.nx-add form { margin-top: 6px; }
+
 .tl { list-style: none; margin: 0; padding: 0; }
 .tl li { display: grid; grid-template-columns: 56px 18px minmax(0, 1fr); gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
 .tl li:first-child { border-top: 0; }

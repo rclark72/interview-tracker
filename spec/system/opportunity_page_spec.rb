@@ -101,6 +101,34 @@ RSpec.describe "Opportunity page", type: :system do
     end
   end
 
+  it "adds a Follow-up by hand, closes it as Done, reopens it and closes it as Not needed" do
+    travel_to Time.zone.local(2026, 12, 8, 9) do
+      visit opportunity_path(opportunity)
+
+      within("section", text: "What's next") do
+        find("summary", text: "Add a follow-up").click
+        fill_in "What", with: "Send portfolio"
+        fill_in "Due", with: "2026-12-10"
+        click_button "Add"
+      end
+
+      within("section", text: "What's next") do
+        expect(page).to have_css("li", text: "Send portfolio")
+        within("li", text: "Send portfolio") { click_button "Done" }
+      end
+      within("section", text: "What's next") { expect(page).to have_no_text("Send portfolio") }
+      expect(opportunity.follow_ups.sole).to have_attributes(kind: "own", source: "by_hand", state: "done",
+                                                             due_on: Date.new(2026, 12, 10))
+
+      within(".tl li", text: "Own: Send portfolio") { click_button "Reopen" }
+      within("section", text: "What's next") do
+        within("li", text: "Send portfolio") { click_button "Not needed" }
+      end
+      within(".tl") { expect(page).to have_css("li", text: "Own: Send portfolio not needed") }
+      expect(opportunity.follow_ups.sole).to be_not_needed
+    end
+  end
+
   it "shows the Opportunity's Stage, Interviews, timeline and Company at a glance" do
     travel_to Time.zone.local(2026, 12, 8, 9) do
       harbor = Agency.create!(name: "Harborline Talent")

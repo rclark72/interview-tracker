@@ -55,7 +55,10 @@
         <%= render "review/list", items: review, from: "opportunity", prefix: "page" %>
       </section>
     <% end %>
-    <%# What's next and Follow-ups join this column with their own slices. %>
+    <section class="panel pad" aria-labelledby="next-heading">
+      <h2 id="next-heading">What's next</h2>
+      <%= render "next", opportunity: o %>
+    </section>
     <section class="panel pad" aria-labelledby="interviews-heading">
       <h2 id="interviews-heading">Interviews</h2>
       <% if o.interviews.any? %>
