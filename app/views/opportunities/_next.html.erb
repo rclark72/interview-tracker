@@ -1,0 +1,40 @@
+<%# What's next (release one spec, section 12): the owner's open Follow-ups, soonest due first,
+    each with where it came from, its due date (pink when overdue), Done and Not needed; then Add a
+    follow-up, except at a final Stage, where every Follow-up has closed (section 10). Closed ones move
+    to the timeline, where they can be reopened before a final Stage. %>
+<% follow_ups = opportunity.open_follow_ups %>
+<% if follow_ups.any? %>
+  <ul class="plain nx">
+    <% follow_ups.each do |follow_up| %>
+      <li id="<%= dom_id(follow_up) %>" class="nx-item">
+        <div class="grow">
+          <div><b><%= follow_up_kind(follow_up) %>:</b> <%= follow_up.what %></div>
+          <div class="sm mute">
+            <%= follow_up_source(follow_up) %>
+            <% if follow_up.due_on %>
+              · <span class="<%= "overdue" if follow_up.overdue? %>"><%= follow_up_due(follow_up) %></span>
+            <% end %>
+          </div>
+        </div>
+        <%= button_to "Done", opportunity_follow_up_path(opportunity, follow_up), method: :patch,
+              params: { state: "done" }, form_class: "inline" %>
+        <%= button_to "Not needed", opportunity_follow_up_path(opportunity, follow_up), method: :patch,
+              params: { state: "not_needed" }, form_class: "inline" %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="mute">Nothing you owe right now.</p>
+<% end %>
+<% unless opportunity.final? %>
+<details class="nx-add">
+  <summary>Add a follow-up</summary>
+  <%= form_with url: opportunity_follow_ups_path(opportunity), class: "row" do %>
+    <%= label_tag :what, "What", class: "sm mute" %>
+    <%= text_field_tag :what, nil, required: true, class: "grow", placeholder: "Send my portfolio" %>
+    <%= label_tag :due_on, "Due", class: "sm mute" %>
+    <%= date_field_tag :due_on %>
+    <button>Add</button>
+  <% end %>
+</details>
+<% end %>

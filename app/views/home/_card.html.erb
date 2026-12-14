@@ -20,5 +20,9 @@
     <div class="role"><span class="st st-<%= opportunity.stage %>"><%= stage_label(opportunity.stage) %></span></div>
   <% elsif (interview = opportunity.next_interview) %>
     <div class="nl int"><%= interview_label(interview) %></div>
+  <% elsif (follow_up = opportunity.next_follow_up) %>
+    <div class="nl you <%= "late" if follow_up.overdue? %>"><%= follow_up_label(follow_up) %></div>
+  <% elsif opportunity.waiting_on_the_other_side? %>
+    <div class="nl them"><%= waiting_label(countdown) %></div>
   <% end %>
 </div>

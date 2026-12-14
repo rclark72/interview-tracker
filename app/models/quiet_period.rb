@@ -4,14 +4,44 @@ class QuietPeriod
   # The Quiet period counting down: "quiet since <date>, Ghosted on <date>". Computed, never stored.
   Countdown = Data.define(:quiet_since, :ghosted_on)
 
-  def initialize(opportunity, setting: Setting.current)
-    @opportunity = opportunity
-    @length = setting.quiet_period_length(opportunity.stage)
+  # The countdown of every Opportunity on the Home board that is waiting on the other side, keyed by
+  # id. The Opportunities come with their Interviews and Follow-ups loaded, which settle who is
+  # waiting, and the clock's restarts are read in the same few queries however many there are.
+  def self.countdowns(opportunities, setting: Setting.current)
+    waiting = opportunities.select(&:waiting_on_the_other_side?)
+    restarts = restarts_by_opportunity(waiting.map(&:id))
+    waiting.to_h { [ _1.id, new(_1, setting:, restarts: restarts.fetch(_1.id, [])).countdown ] }.compact
   end
 
-  # While the owner owes a reply or has a Deadline, the clock waits.
+  # Every moment each Opportunity's clock starts or restarts: its start, incoming related Emails,
+  # hand Stage changes, Interviews that take place (from their time) and the end of a pause. A
+  # scheduled Interview still ahead holds the clock off until it has taken place. Proposed and
+  # cancelled Interviews, the owner's sent mail and asks closed by no event don't count.
+  def self.restarts_by_opportunity(ids)
+    [
+      StageChange.where(opportunity_id: ids, from_stage: nil).group(:opportunity_id).minimum(:changed_at),
+      Email.incoming.joins(:opportunity_emails).where(opportunity_emails: { opportunity_id: ids })
+           .group("opportunity_emails.opportunity_id").maximum(:sent_at),
+      StageChange.by_hand.where(opportunity_id: ids).group(:opportunity_id).maximum(:changed_at),
+      Interview.where(opportunity_id: ids, status: %i[scheduled done]).group(:opportunity_id).maximum(:starts_at),
+      FollowUp.asks.closed_by_events.where(opportunity_id: ids).group(:opportunity_id).maximum(:closed_at)
+    ].each_with_object({}) do |times, restarts|
+      times.each { |id, time| (restarts[id] ||= []) << time if time }
+    end
+  end
+
+  # restarts: the clock's restarts when already read (restarts_by_opportunity), else read here.
+  def initialize(opportunity, setting: Setting.current, restarts: nil)
+    @opportunity = opportunity
+    @length = setting.quiet_period_length(opportunity.stage)
+    @restarts = restarts
+  end
+
+  # While the owner owes a reply or has a Deadline, the clock waits. Reads loaded Follow-ups when
+  # they are loaded.
   def paused?
-    @opportunity.follow_ups.open.asks.exists?
+    follow_ups = @opportunity.follow_ups
+    follow_ups.loaded? ? follow_ups.any? { _1.open? && _1.ask? } : follow_ups.open.asks.exists?
   end
 
   # When the clock last restarted, or nil when it isn't running: at a Stage that never becomes
@@ -19,7 +49,7 @@ class QuietPeriod
   def quiet_since
     return @quiet_since if defined?(@quiet_since)
 
-    @quiet_since = (restarts.compact.max unless @length.nil? || paused?)
+    @quiet_since = (restarts.max unless @length.nil? || paused?)
   end
 
   # When the Opportunity becomes Ghosted, or nil when the clock isn't running.
@@ -31,29 +61,17 @@ class QuietPeriod
     runs_out_at.present? && runs_out_at <= now
   end
 
-  # The Quiet period counting down at a moment, or nil while the Opportunity isn't waiting on the
-  # other side: the clock isn't running, the owner has any open Follow-up, or a scheduled Interview
-  # is still ahead.
-  def countdown(now)
-    return if quiet_since.nil? || @opportunity.follow_ups.open.exists?
-    return if @opportunity.interviews.scheduled.where(starts_at: now..).exists?
+  # The Quiet period counting down, or nil while the Opportunity isn't waiting on the other side
+  # (Opportunity#waiting_on_the_other_side?) or the clock isn't running.
+  def countdown
+    return unless @opportunity.waiting_on_the_other_side? && quiet_since
 
     Countdown.new(quiet_since: quiet_since.to_date, ghosted_on: runs_out_at.to_date)
   end
 
   private
 
-  # Every moment the clock starts or restarts: the Opportunity's start, incoming related Emails,
-  # hand Stage changes, Interviews that take place (from their time) and the end of a pause. A
-  # scheduled Interview still ahead holds the clock off until it has taken place. Proposed and
-  # cancelled Interviews, the owner's sent mail and asks closed by no event don't count.
   def restarts
-    [
-      @opportunity.stage_changes.where(from_stage: nil).minimum(:changed_at),
-      @opportunity.emails.incoming.maximum(:sent_at),
-      @opportunity.stage_changes.by_hand.maximum(:changed_at),
-      @opportunity.interviews.where(status: %i[scheduled done]).maximum(:starts_at),
-      @opportunity.follow_ups.asks.closed_by_events.maximum(:closed_at)
-    ]
+    @restarts ||= self.class.restarts_by_opportunity([ @opportunity.id ]).fetch(@opportunity.id, [])
   end
 end

@@ -18,7 +18,11 @@
 <section class="week" aria-label="This week">
   <div class="wk-d latecol">
     <div class="wk-h">Overdue</div>
-    <span class="sm mute">none</span>
+    <% overdue = @week.overdue %>
+    <% overdue.each do |follow_up| %>
+      <%= render "week_follow_up", follow_up:, late: true %>
+    <% end %>
+    <% if overdue.empty? %><span class="sm mute">none</span><% end %>
   </div>
   <% @week.days.each do |day| %>
     <div class="wk-d <%= "today" if day.today? %>">
@@ -29,6 +33,9 @@
           <%= interview.starts_at.strftime("%-I:%M %p") %> · <%= interview.kind.humanize %>
         </div>
       <% end %>
+      <% day.follow_ups.each do |follow_up| %>
+        <%= render "week_follow_up", follow_up:, late: false %>
+      <% end %>
     </div>
   <% end %>
 </section>
@@ -38,7 +45,8 @@
     <div class="col" data-board-target="column" data-board-stage-param="<%= column.stage %>">
       <h3><%= stage_label(column.stage) %> <span class="mute"><%= column.opportunities.size %></span></h3>
       <% column.opportunities.each do |opportunity| %>
-        <%= render "card", opportunity:, closed: column.closed?, review: @review.open_items?(opportunity) %>
+        <%= render "card", opportunity:, closed: column.closed?, review: @review.open_items?(opportunity),
+                            countdown: @board.countdown(opportunity) %>
       <% end %>
     </div>
   <% end %>

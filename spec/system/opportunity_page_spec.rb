@@ -101,6 +101,57 @@ RSpec.describe "Opportunity page", type: :system do
     end
   end
 
+  it "adds, closes and reopens Follow-ups by hand, and the card and week on Home follow along" do
+    travel_to Time.zone.local(2026, 12, 8, 9) do
+      home_card = -> { visit root_path; find(".card", text: "Staff Engineer") }
+      overdue = -> { find(".week .wk-d.latecol") }
+      add = lambda do |what, due|
+        within("section", text: "What's next") do
+          find("summary", text: "Add a follow-up").click
+          fill_in "What", with: what
+          fill_in "Due", with: due
+          click_button "Add"
+        end
+        within("section", text: "What's next") { expect(page).to have_css("li", text: what) }
+      end
+
+      visit opportunity_path(opportunity)
+      add.call("Send portfolio", "2026-12-10")
+      expect(opportunity.follow_ups.sole).to have_attributes(kind: "own", source: "by_hand", state: "open",
+                                                             due_on: Date.new(2026, 12, 10))
+      expect(home_card.call).to have_css(".nl.you:not(.late)", text: "Send portfolio")
+      expect(find(".week .wk-d", text: "Thu 10")).to have_css(".wk-i.you", text: "Send portfolio")
+
+      click_link "Northwind Freight"
+      add.call("Send references", "2026-12-07")
+      expect(home_card.call).to have_css(".nl.you.late", text: "Send references")
+      expect(overdue.call).to have_css(".wk-i.late", text: "Send references")
+
+      click_link "Northwind Freight"
+      within("section", text: "What's next") do
+        within("li", text: "Send references") { click_button "Done" }
+      end
+      within("section", text: "What's next") { expect(page).to have_no_text("Send references") }
+      expect(home_card.call).to have_css(".nl.you:not(.late)", text: "Send portfolio")
+      expect(overdue.call).to have_no_css(".wk-i")
+
+      click_link "Northwind Freight"
+      within("section", text: "What's next") do
+        within("li", text: "Send portfolio") { click_button "Not needed" }
+      end
+      within(".tl") { expect(page).to have_css("li", text: "Send portfolio") }
+      expect(opportunity.follow_ups.order(:id).map(&:state)).to eq(%w[not_needed done])
+      expect(home_card.call).to have_css(".nl.them")
+
+      click_link "Northwind Freight"
+      within(".tl li", text: "Send references") { click_button "Reopen" }
+      within("section", text: "What's next") { expect(page).to have_css("li", text: "Send references") }
+      expect(home_card.call).to have_css(".nl.you.late", text: "Send references")
+      expect(overdue.call).to have_css(".wk-i.late", text: "Send references")
+      expect(opportunity.follow_ups.order(:id).map(&:state)).to eq(%w[not_needed open])
+    end
+  end
+
   it "shows the Opportunity's Stage, Interviews, timeline and Company at a glance" do
     travel_to Time.zone.local(2026, 12, 8, 9) do
       harbor = Agency.create!(name: "Harborline Talent")

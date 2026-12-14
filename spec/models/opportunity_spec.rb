@@ -67,6 +67,41 @@ RSpec.describe Opportunity do
     expect(opportunity.people_on_no_interview).to contain_exactly(on_no_interview, recruiter)
   end
 
+  describe "what's next" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    def follow_up(opportunity, due_on:)
+      opportunity.follow_ups.add_by_hand!(what: "Send the references", due_on:)
+    end
+
+    it "picks the open Follow-up due soonest as the next one" do
+      opportunity = start(:applied)
+      follow_up(opportunity, due_on: Date.new(2026, 11, 1)).done!
+      soonest = follow_up(opportunity, due_on: Date.new(2026, 11, 5))
+      follow_up(opportunity, due_on: Date.new(2026, 11, 9))
+      follow_up(opportunity, due_on: nil)
+
+      expect(opportunity.next_follow_up).to eq(soonest)
+      expect(Opportunity.includes(:follow_ups).find(opportunity.id).next_follow_up).to eq(soonest)
+      expect(opportunity.open_follow_ups.first).to eq(soonest)
+    end
+
+    it "is waiting on the other side past Prospect with no open Follow-up and no scheduled Interview ahead" do
+      travel_to(now) do
+        waiting = start(:screening)
+        follow_up(waiting, due_on: Date.new(2026, 11, 1)).done!
+        Interview.create!(opportunity: waiting, kind: :technical, status: :cancelled, starts_at: now + 1.day)
+        with_follow_up = start(:applied).tap { follow_up(_1, due_on: Date.new(2026, 11, 5)) }
+        with_interview = start(:interviewing).tap do
+          Interview.create!(opportunity: _1, kind: :technical, status: :scheduled, starts_at: now + 1.day)
+        end
+
+        expect(waiting).to be_waiting_on_the_other_side
+        expect([ start(:prospect), start(:rejected), with_follow_up, with_interview ]).to all(satisfy { !_1.waiting_on_the_other_side? })
+      end
+    end
+  end
+
   it "holds Role fields with a known employment type" do
     opportunity = start(:applied)
 

@@ -38,6 +38,15 @@ module HomeHelper
     "#{interview.kind.humanize} · #{interview.starts_at.strftime('%a %-d %b, %-I:%M %p')}"
   end
 
+  # The card of an Opportunity waiting on the other side, with its Quiet period counting down
+  # (release one spec, section 11). "Waiting on them" is the spec's own copy.
+  def waiting_label(countdown)
+    return "Waiting on them" unless countdown
+
+    "Waiting on them · quiet since #{countdown.quiet_since.strftime('%-d %b')}, " \
+      "Ghosted on #{countdown.ghosted_on.strftime('%-d %b')}"
+  end
+
   def week_day_label(day)
     label = day.date.strftime("%a %-d")
     day.today? ? "#{label} · today" : label
