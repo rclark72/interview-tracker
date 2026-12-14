@@ -45,7 +45,8 @@
     <div class="col" data-board-target="column" data-board-stage-param="<%= column.stage %>">
       <h3><%= stage_label(column.stage) %> <span class="mute"><%= column.opportunities.size %></span></h3>
       <% column.opportunities.each do |opportunity| %>
-        <%= render "card", opportunity:, closed: column.closed?, review: @review.open_items?(opportunity) %>
+        <%= render "card", opportunity:, closed: column.closed?, review: @review.open_items?(opportunity),
+                            countdown: @board.countdown(opportunity) %>
       <% end %>
     </div>
   <% end %>

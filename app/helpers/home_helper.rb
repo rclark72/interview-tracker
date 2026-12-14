@@ -48,6 +48,14 @@ module HomeHelper
     [ "You: #{follow_up.what}", due ].compact.join(" · ")
   end
 
+  # Waiting on them, with the Quiet period counting down (release one spec, section 11).
+  def waiting_label(countdown)
+    return "Waiting on them" unless countdown
+
+    "Waiting on them · quiet since #{countdown.quiet_since.strftime('%-d %b')}, " \
+      "Ghosted on #{countdown.ghosted_on.strftime('%-d %b')}"
+  end
+
   def week_day_label(day)
     label = day.date.strftime("%a %-d")
     day.today? ? "#{label} · today" : label

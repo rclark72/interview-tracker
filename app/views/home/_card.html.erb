@@ -23,6 +23,6 @@
   <% elsif (follow_up = opportunity.next_follow_up) %>
     <div class="nl you <%= "late" if follow_up_overdue?(follow_up) %>"><%= follow_up_label(follow_up) %></div>
   <% elsif opportunity.waiting_on_them? %>
-    <div class="nl them">Waiting on them</div>
+    <div class="nl them"><%= waiting_label(countdown) %></div>
   <% end %>
 </div>

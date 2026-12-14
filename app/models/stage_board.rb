@@ -12,9 +12,15 @@ class StageBoard
     open + [ closed ]
   end
 
+  # The Quiet period counting down on a card that is waiting on them, else nil.
+  def countdown(opportunity)
+    @countdowns ||= QuietPeriod.countdowns(opportunities)
+    @countdowns[opportunity.id]
+  end
+
   private
 
   def opportunities
-    Opportunity.unmerged.includes({ company: %i[profile domains] }, :agency, :interviews, :follow_ups).order(updated_at: :desc)
+    @opportunities ||= Opportunity.unmerged.includes({ company: %i[profile domains] }, :agency, :interviews, :follow_ups).order(updated_at: :desc)
   end
 end

@@ -4,6 +4,38 @@ class QuietPeriod
   # The Quiet period counting down: "quiet since <date>, Ghosted on <date>". Computed, never stored.
   Countdown = Data.define(:quiet_since, :ghosted_on)
 
+  # The countdown of every Opportunity on the Home board that is waiting on them, keyed by id. The
+  # Opportunities come with their Interviews and Follow-ups loaded, which settle who is waiting, and
+  # the clock's restarts are read in the same few queries however many Opportunities there are.
+  def self.countdowns(opportunities, setting: Setting.current)
+    waiting = opportunities.select(&:waiting_on_them?)
+    restarts = restarts_by_opportunity(waiting.map(&:id))
+    waiting.each_with_object({}) do |opportunity, countdowns|
+      length = setting.quiet_period_length(opportunity.stage)
+      quiet_since = restarts.fetch(opportunity.id, []).max
+      next if length.nil? || quiet_since.nil?
+
+      countdowns[opportunity.id] = Countdown.new(quiet_since: quiet_since.to_date, ghosted_on: (quiet_since + length).to_date)
+    end
+  end
+
+  # Every moment each Opportunity's clock starts or restarts: its start, incoming related Emails,
+  # hand Stage changes, Interviews that take place (from their time) and the end of a pause. A
+  # scheduled Interview still ahead holds the clock off until it has taken place. Proposed and
+  # cancelled Interviews, the owner's sent mail and asks closed by no event don't count.
+  def self.restarts_by_opportunity(ids)
+    [
+      StageChange.where(opportunity_id: ids, from_stage: nil).group(:opportunity_id).minimum(:changed_at),
+      Email.incoming.joins(:opportunity_emails).where(opportunity_emails: { opportunity_id: ids })
+           .group("opportunity_emails.opportunity_id").maximum(:sent_at),
+      StageChange.by_hand.where(opportunity_id: ids).group(:opportunity_id).maximum(:changed_at),
+      Interview.where(opportunity_id: ids, status: %i[scheduled done]).group(:opportunity_id).maximum(:starts_at),
+      FollowUp.asks.closed_by_events.where(opportunity_id: ids).group(:opportunity_id).maximum(:closed_at)
+    ].each_with_object({}) do |times, restarts|
+      times.each { |id, time| (restarts[id] ||= []) << time if time }
+    end
+  end
+
   def initialize(opportunity, setting: Setting.current)
     @opportunity = opportunity
     @length = setting.quiet_period_length(opportunity.stage)
@@ -19,7 +51,7 @@ class QuietPeriod
   def quiet_since
     return @quiet_since if defined?(@quiet_since)
 
-    @quiet_since = (restarts.compact.max unless @length.nil? || paused?)
+    @quiet_since = (restarts.max unless @length.nil? || paused?)
   end
 
   # When the Opportunity becomes Ghosted, or nil when the clock isn't running.
@@ -43,17 +75,7 @@ class QuietPeriod
 
   private
 
-  # Every moment the clock starts or restarts: the Opportunity's start, incoming related Emails,
-  # hand Stage changes, Interviews that take place (from their time) and the end of a pause. A
-  # scheduled Interview still ahead holds the clock off until it has taken place. Proposed and
-  # cancelled Interviews, the owner's sent mail and asks closed by no event don't count.
   def restarts
-    [
-      @opportunity.stage_changes.where(from_stage: nil).minimum(:changed_at),
-      @opportunity.emails.incoming.maximum(:sent_at),
-      @opportunity.stage_changes.by_hand.maximum(:changed_at),
-      @opportunity.interviews.where(status: %i[scheduled done]).maximum(:starts_at),
-      @opportunity.follow_ups.asks.closed_by_events.maximum(:closed_at)
-    ]
+    self.class.restarts_by_opportunity([ @opportunity.id ]).fetch(@opportunity.id, [])
   end
 end
