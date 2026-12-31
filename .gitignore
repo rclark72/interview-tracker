@@ -1,4 +1,5 @@
 .env
+.envrc
 .env.*
 *.eml
 # Made-up fixture messages for specs; real sample emails are never committed.
